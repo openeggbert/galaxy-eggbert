@@ -1,0 +1,56 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+    "configurePresets": [
+        {
+            "name": "linux",
+            "displayName": "Linux: OpenGL ES 3.0 first, desktop OpenGL 3.3 otherwise",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "GALAXY_EGGBERT_GRAPHICS": "GLES3" },
+            "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+        },
+        {
+            "name": "linux-gl33",
+            "inherits": "linux",
+            "displayName": "Linux: desktop OpenGL 3.3 first",
+            "binaryDir": "${sourceDir}/build-gl33",
+            "cacheVariables": { "GALAXY_EGGBERT_GRAPHICS": "GL33" }
+        },
+        {
+            "name": "linux-asan",
+            "inherits": "linux",
+            "displayName": "Linux: with AddressSanitizer and UndefinedBehaviorSanitizer",
+            "binaryDir": "${sourceDir}/build-asan",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "GALAXY_EGGBERT_SANITIZE": "ON" }
+        },
+        {
+            "name": "windows",
+            "displayName": "Windows, built on Linux with MinGW-w64: desktop OpenGL 3.3",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build-windows",
+            "toolchainFile": "${sourceDir}/cmake/toolchains/mingw-w64.cmake",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "GALAXY_EGGBERT_GRAPHICS": "GL33" }
+        },
+        {
+            "name": "web",
+            "displayName": "Web page: WebGL 2 (needs the Emscripten SDK; EMSDK names its folder)",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build-web",
+            "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "GALAXY_EGGBERT_GRAPHICS": "WEBGL2" }
+        }
+    ],
+    "buildPresets": [
+        { "name": "linux", "configurePreset": "linux", "jobs": 4 },
+        { "name": "linux-gl33", "configurePreset": "linux-gl33", "jobs": 4 },
+        { "name": "linux-asan", "configurePreset": "linux-asan", "jobs": 4 },
+        { "name": "windows", "configurePreset": "windows", "jobs": 4 },
+        { "name": "web", "configurePreset": "web", "jobs": 4 }
+    ],
+    "testPresets": [
+        { "name": "linux", "configurePreset": "linux", "output": { "outputOnFailure": true }, "execution": { "jobs": 4 } },
+        { "name": "linux-gl33", "configurePreset": "linux-gl33", "output": { "outputOnFailure": true }, "execution": { "jobs": 4 } },
+        { "name": "linux-asan", "configurePreset": "linux-asan", "output": { "outputOnFailure": true }, "execution": { "jobs": 4 } }
+    ]
+}

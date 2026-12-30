@@ -1,5 +1,5 @@
 #include "GalaxyBrowserScreen.hpp"
-#include <GalaxyEggbert/Game/TextureScale.hpp>
+#include <GalaxyEggbert/Game/ScaledTexture.hpp>
 
 #include "CustomWorldStorage.hpp"
 #include "PlatformFiles.hpp"
@@ -10,8 +10,10 @@
 #include <algorithm>
 #include <utility>
 
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Input/ButtonState.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 namespace GalaxyEggbert::Editor
 {
@@ -172,7 +174,7 @@ namespace GalaxyEggbert::Editor
         name_ = GalaxyName(gamerSlot_);
     }
 
-    void GalaxyBrowserScreen::TypeKey(Microsoft::Xna::Framework::Input::Keys key, bool shift)
+    void GalaxyBrowserScreen::TypeKey(Input::Key key, bool shift)
     {
         if (!naming_) return;
         if (GalaxyEggbert::Game::ScreenKeyboard::TypeKey(key, shift, nameDraft_, kGalaxyNameMax) ==
@@ -289,12 +291,12 @@ namespace GalaxyEggbert::Editor
     }
 
     GalaxyBrowserScreen::UpdateResult GalaxyBrowserScreen::Update(
-        const Microsoft::Xna::Framework::Input::MouseState& mouse, bool backPressed)
+        const Input::MouseState& mouse, bool backPressed)
     {
         using GalaxyEggbert::Game::QuadBatch::InRect;
-        const bool down = mouse.getLeftButtonProperty() == Microsoft::Xna::Framework::Input::ButtonState::Pressed;
-        const float x = static_cast<float>(mouse.getXProperty());
-        const float y = static_cast<float>(mouse.getYProperty());
+        const bool down = mouse.left;
+        const float x = static_cast<float>(mouse.x);
+        const float y = static_cast<float>(mouse.y);
         mouseX_ = x;
         mouseY_ = y;
         UpdateResult result;
@@ -512,38 +514,22 @@ namespace GalaxyEggbert::Editor
         return result;
     }
 
-    void GalaxyBrowserScreen::EnsureLoaded(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    void GalaxyBrowserScreen::EnsureLoaded()
     {
         if (loaded_) return;
-        using Microsoft::Xna::Framework::Graphics::BasicEffect;
-        using Microsoft::Xna::Framework::Graphics::Texture2D;
         if (!std::filesystem::exists("Content/icons/text.png") || !std::filesystem::exists("Content/icons/pad.png"))
             return;
-        {
-            int scale = 1;
-            textTexture_ = Texture2D(Game::ScaledContentPath("Content/icons/text.png", &scale), device);
-            Game::SetTextureScale(&textTexture_, scale);
-        }
-        textEffect_ = std::make_unique<BasicEffect>(device);
-        textEffect_->VertexColorEnabled = false;
-        textEffect_->setTextureEnabledProperty(true);
-        textEffect_->setTextureProperty(&textTexture_);
-        {
-            int scale = 1;
-            padTexture_ = Texture2D(Game::ScaledContentPath("Content/icons/pad.png", &scale), device);
-            Game::SetTextureScale(&padTexture_, scale);
-        }
-        padEffect_ = std::make_unique<BasicEffect>(device);
-        padEffect_->VertexColorEnabled = false;
-        padEffect_->setTextureEnabledProperty(true);
-        padEffect_->setTextureProperty(&padTexture_);
+        Game::LoadScaledTexture(textTexture_, "Content/icons/text.png");
+        textMaterial_.texture = &textTexture_;
+        Game::LoadScaledTexture(padTexture_, "Content/icons/pad.png");
+        padMaterial_.texture = &padTexture_;
         loaded_ = true;
     }
 
-    void GalaxyBrowserScreen::Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportWidth,
+    void GalaxyBrowserScreen::Draw(Render::Device& device, int viewportWidth,
                                    int viewportHeight)
     {
-        EnsureLoaded(device);
+        EnsureLoaded();
         if (!loaded_) return;
         using GalaxyEggbert::Game::QuadBatch::FlushQuads;
         using GalaxyEggbert::Game::QuadBatch::InRect;
@@ -600,7 +586,7 @@ namespace GalaxyEggbert::Editor
             return y;
         };
 
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
+        device.state.blend = Render::Blend::Alpha;
         icon(panels, {10.0f, 10.0f, 590.0f, 470.0f}, kIconPanel);
         if (naming_)
             for (int layer = 0; layer < 2; ++layer) icon(panels, NameRect(), kIconPanel); // the field being typed in
@@ -668,12 +654,12 @@ namespace GalaxyEggbert::Editor
         std::vector<Quad> focus;
         if (focus_)
             icon(focus, {focus_->x0 - 4.0f, focus_->y0 - 4.0f, focus_->x1 + 4.0f, focus_->y1 + 4.0f}, kIconBlank);
-        FlushQuads(device, *padEffect_, padRenderer_, panels, viewportWidth, viewportHeight, kPanelOpacity);
-        FlushQuads(device, *padEffect_, padRenderer_, buttons, viewportWidth, viewportHeight, 1.0f);
-        FlushQuads(device, *padEffect_, padRenderer_, keyGround, viewportWidth, viewportHeight, kPanelOpacity);
-        FlushQuads(device, *padEffect_, padRenderer_, keys, viewportWidth, viewportHeight, 1.0f);
-        FlushQuads(device, *padEffect_, padRenderer_, pressed, viewportWidth, viewportHeight, kPressedOpacity);
-        FlushQuads(device, *padEffect_, padRenderer_, focus, viewportWidth, viewportHeight, kPressedOpacity);
+        FlushQuads(device, padMaterial_, padRenderer_, panels, viewportWidth, viewportHeight, kPanelOpacity);
+        FlushQuads(device, padMaterial_, padRenderer_, buttons, viewportWidth, viewportHeight, 1.0f);
+        FlushQuads(device, padMaterial_, padRenderer_, keyGround, viewportWidth, viewportHeight, kPanelOpacity);
+        FlushQuads(device, padMaterial_, padRenderer_, keys, viewportWidth, viewportHeight, 1.0f);
+        FlushQuads(device, padMaterial_, padRenderer_, pressed, viewportWidth, viewportHeight, kPressedOpacity);
+        FlushQuads(device, padMaterial_, padRenderer_, focus, viewportWidth, viewportHeight, kPressedOpacity);
 
         const std::string player = Game::TrFormat(" - Player {0}", {std::string(1, static_cast<char>('A' + gamerSlot_))});
         if (naming_)
@@ -783,8 +769,8 @@ namespace GalaxyEggbert::Editor
         centred(labels, armedGalaxyDelete_ ? Game::Tr("Delete all? Again") : Game::Tr("Delete galaxy"), DeleteGalaxyRect(),
                 (DeleteGalaxyRect().y0 + DeleteGalaxyRect().y1 - kGlyphCellPx * 0.4f) * 0.5f, 0.4f);
         if (!message_.empty()) text(labels, message_, 22.0f, 446.0f, 0.4f);
-        FlushQuads(device, *textEffect_, textRenderer_, labels, viewportWidth, viewportHeight, 1.0f);
-        FlushQuads(device, *textEffect_, textRenderer_, faint, viewportWidth, viewportHeight, kFaintOpacity);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        FlushQuads(device, textMaterial_, textRenderer_, labels, viewportWidth, viewportHeight, 1.0f);
+        FlushQuads(device, textMaterial_, textRenderer_, faint, viewportWidth, viewportHeight, kFaintOpacity);
+        device.state.blend = Render::Blend::Opaque;
     }
 }

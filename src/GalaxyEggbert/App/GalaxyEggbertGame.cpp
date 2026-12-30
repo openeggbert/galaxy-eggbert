@@ -4,7 +4,14 @@
 #include "NetGame.hpp"
 
 #include <GalaxyEggbert/Game/WaterSurface.hpp>
-#include <System/Globalization/CultureInfo.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Image.hpp>
+#include <GalaxyEggbert/Render/ScreenLayout.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 #include <GalaxyEggbert/Game/CheatConfig.hpp>
 #include <GalaxyEggbert/Game/DebugOverlay.hpp>
 
@@ -37,22 +44,9 @@
 #include <GalaxyEggbert/Game/ObjectVerticalPlacement.hpp>
 #include <GalaxyEggbert/Game/TerrainLighting.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
-#include <Microsoft/Xna/Framework/Graphics/RasterizerState.hpp>
-#include <Microsoft/Xna/Framework/Color.hpp>
-#include <Microsoft/Xna/Framework/Input/GamePad.hpp>
-#include <Microsoft/Xna/Framework/Input/Keyboard.hpp>
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
-#include <Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp>
-#include <Microsoft/Xna/Framework/Rectangle.hpp>
-#include <Microsoft/Xna/Framework/Graphics/ModelMeshPart.hpp>
-#include <Microsoft/Xna/Framework/Graphics/PrimitiveType.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/SamplerState.hpp>
 
 #include <algorithm>
-#include <Microsoft/Xna/Framework/BoundingFrustum.hpp>
-#include <Microsoft/Xna/Framework/BoundingSphere.hpp>
-#include <Microsoft/Xna/Framework/ContainmentType.hpp>
 #include <chrono>
 #include <unordered_set>
 #include <cmath>
@@ -75,16 +69,11 @@
 #include <mach-o/dyld.h>
 #endif
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     using namespace GalaxyEggbert::Game;
-    using namespace GalaxyEggbert::CNA::detail;
+    using namespace GalaxyEggbert::App::detail;
 
-
-    GalaxyEggbert::Game::GamepadFrame detail::ReadGamepadFrame()
-    {
-        return ReadGamepadFrameImpl();
-    }
 
     bool detail::TryGetPatrolIcon(GalaxyEggbert::Def::ObjectType type, bool patrolGoesLeftFromStart, int patrolStep,
                                   int patrolTimeTicks, int& outIcon)
@@ -97,46 +86,20 @@ namespace GalaxyEggbert::CNA
         return GalaxyEggbert::Def::SpeedFactor(speed);
     }
 
-    // GetBackBufferData()'s no-rect overload reads the WHOLE backbuffer, and CNA sizes
-    // that read from PresentationParameters.BackBufferWidth/Height. The three one-shot
-    // captures below used to size their arrays from Viewport instead. Those are not the
-    // same rectangle: EasyGL runs a FixedHeightDynamicWidth virtual resolution, so on a
-    // window resize the Viewport becomes the LOGICAL size (height pinned to 480, width
-    // following the window's aspect) while the backbuffer stays at its 800x480 virtual
-    // resolution. Resize the window narrower than 800:480 mid-startup and the array came
-    // out smaller than the backbuffer, so CNA threw "GetBackBufferData: data array too
-    // small for requested region" -- an uncaught std::runtime_error, i.e. a hard SIGABRT
-    // (user-reported 2026-08-21, reproduced by resizing during startup).
-    //
-    // Ask for the backbuffer's own size, which is what the call actually reads.
-    void detail::GetBackBufferSize(
-        const Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int& w, int& h)
-    {
-        const auto& pp = device.getPresentationParametersProperty();
-        w = static_cast<int>(pp.getBackBufferWidthProperty());
-        h = static_cast<int>(pp.getBackBufferHeightProperty());
-    }
-
     // A saved world's thumbnail (ED-0013): the editor's view as drawn, the middle of the frame
     // -- a square clear of the palette (left), the status lines (top) and the bar (bottom) --
     // averaged down to 64 x 64, written beside the world (CustomWorldStorage ThumbnailPath).
-    void detail::SaveEditorThumbnail(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                     const std::filesystem::path& path)
+    void detail::SaveEditorThumbnail(const Render::Device& device, const std::filesystem::path& path)
     {
-        using Microsoft::Xna::Framework::Color;
-        int w = 0, h = 0;
-        GetBackBufferSize(device, w, h);
-        if (w <= 0 || h <= 0)
-        {
-            return;
-        }
-        std::vector<Color> frame(static_cast<std::size_t>(w) * static_cast<std::size_t>(h), Color(0, 0, 0, 0));
-        device.GetBackBufferData(frame.data(), 0, static_cast<int>(frame.size()));
+        using Math::Color;
+        const Render::Image frame = device.ReadPicture();
+        const int w = frame.width;
+        const int h = frame.height;
         constexpr int kSize = 64;
         const int side = std::min(w, h * 3 / 4);
         const int x0 = (w - side) / 2;
         const int y0 = std::min(h * 3 / 20, h - side);
-        std::vector<Color> small(static_cast<std::size_t>(kSize * kSize), Color(0, 0, 0, 255));
+        Render::Image small(kSize, kSize, Color(0, 0, 0, 255));
         for (int ty = 0; ty < kSize; ++ty)
         {
             for (int tx = 0; tx < kSize; ++tx)
@@ -146,29 +109,28 @@ namespace GalaxyEggbert::CNA
                 {
                     for (int x = x0 + tx * side / kSize; x < x0 + (tx + 1) * side / kSize; ++x)
                     {
-                        const Color& c = frame[static_cast<std::size_t>(y) * static_cast<std::size_t>(w) +
-                                               static_cast<std::size_t>(x)];
-                        r += c.getRProperty();
-                        g += c.getGProperty();
-                        b += c.getBProperty();
+                        const Color& c = frame.At(x, y);
+                        r += c.r;
+                        g += c.g;
+                        b += c.b;
                         ++n;
                     }
                 }
                 if (n != 0)
                 {
-                    small[static_cast<std::size_t>(ty * kSize + tx)] =
+                    small.At(tx, ty) =
                         Color(static_cast<int>(r / n), static_cast<int>(g / n), static_cast<int>(b / n), 255);
                 }
             }
         }
-        Microsoft::Xna::Framework::Graphics::Texture2D thumbnail(device, kSize, kSize);
-        thumbnail.SetData(small.data(), static_cast<int>(small.size()));
-        thumbnail.SaveAsPng(path.string());
+        Render::SavePng(small, path.string());
     }
 
     GalaxyEggbertGame::GalaxyEggbertGame()
+        : window_("Galaxy Eggbert", {Render::kScreenWidth, Render::kScreenHeight}),
+          device_(window_.PixelSize().width, window_.PixelSize().height),
+          input_(window_)
     {
-        Game::getWindowProperty().setTitleProperty("Galaxy Eggbert");
         if (const char* perf = std::getenv("GALAXY_PERF"); perf != nullptr && *perf == '1')
         {
             perfEnabled_ = true;
@@ -177,29 +139,19 @@ namespace GalaxyEggbert::CNA
         {
             modelCulling_ = false;
         }
-        // Standard XNA pattern: the manager must be constructed and the
-        // required profile selected before Run() initializes the device.
-        // Galaxy's screenshot/golden-capture diagnostics use
-        // GetBackBufferData, which is a HiDef-only XNA operation.  Leaving
-        // CNA's default Reach profile selected made the first diagnostic
-        // frame terminate both the OpenGL 3.3 and WebGL 2 builds.
-        graphics_ = std::make_unique<Microsoft::Xna::Framework::GraphicsDeviceManager>(this);
-        graphics_->setGraphicsProfileProperty(
-            Microsoft::Xna::Framework::Graphics::GraphicsProfile::HiDef);
         saveData_.Load();
-        ApplyLanguage(); // CNA's Game has taken the system's languages by now
-        graphics_->setIsFullScreenProperty(saveData_.GetFullscreen());
-        camera_.SetLookAt(Microsoft::Xna::Framework::Vector3(0.0f, 2.0f, 5.0f), cameraTarget_);
-        // The network game where CNA has networking (not the web): the menu's Multiplayer.
+        ApplyLanguage();
+        window_.SetFullscreen(saveData_.GetFullscreen());
+        camera_.SetLookAt(Math::Vec3(0.0f, 2.0f, 5.0f), cameraTarget_);
+        // The network game where there is one (not on the web): the menu's Multiplayer.
         inputPad_.SetMultiplayerShown(NetSession::Available());
-        // CNA probes the platform each time: cache the device capability before either Setup can
-        // open, independently of the saved option. Keep that option for saves moved to a phone.
-        accelSupported_ = Microsoft::Devices::Sensors::Accelerometer::getIsSupportedProperty();
+        // Asked once, before either Setup can open, independently of the saved option. Keep that option for saves moved to a phone.
+        accelSupported_ = input_.HasAccelerometer();
         inputPad_.SetAccelerometerSupported(accelSupported_);
         std::cout << "GalaxyEggbertCNA: accelerometer " << (accelSupported_ ? "present" : "not present")
                   << "." << std::endl;
-        keyInputToken_ = Microsoft::Xna::Framework::Input::Keyboard::KeyDownEXT.Add([this](auto key) {
-            using Microsoft::Xna::Framework::Input::Keys;
+        input_.onKeyDown = [this](Input::Key key) {
+            using Input::Key;
             // A demo or the menu's idle timer sees presses shorter than an update (DemoLiveInput);
             // a demo's typed letters are not cheats.
             if (!SuppressLiveInput() && (demoActive_ || phase_ == GalaxyEggbert::Def::GamePhase::Init))
@@ -210,16 +162,16 @@ namespace GalaxyEggbert::CNA
             if (recordingSaveOpen_ && !SuppressLiveInput())
             {
                 // A recording's name typed in the save panel (it can open during a fade).
-                if (key == Keys::LeftShift || key == Keys::RightShift)
+                if (key == Key::LeftShift || key == Key::RightShift)
                 {
                     typedShiftPending_ = true;
                     return;
                 }
                 if (browserTypedKeys_.size() < 64)
                 {
-                    const auto keys = Microsoft::Xna::Framework::Input::Keyboard::GetState();
-                    browserTypedKeys_.emplace_back(key, typedShiftPending_ || keys.IsKeyDown(Keys::LeftShift) ||
-                                                            keys.IsKeyDown(Keys::RightShift));
+                    const auto keys = input_.Keyboard();
+                    browserTypedKeys_.emplace_back(key, typedShiftPending_ || keys.IsDown(Key::LeftShift) ||
+                                                            keys.IsDown(Key::RightShift));
                 }
                 typedShiftPending_ = false;
                 return;
@@ -231,19 +183,19 @@ namespace GalaxyEggbert::CNA
                 if (!worldEditor_.IsBrowsing()) editorCommandKeys_.Record(key);
                 else if (worldEditor_.WantsText() && browserTypedKeys_.size() < 64)
                 {
-                    if (key == Keys::LeftShift || key == Keys::RightShift)
+                    if (key == Key::LeftShift || key == Key::RightShift)
                     {
                         typedShiftPending_ = true;
                         return;
                     }
-                    const auto keys = Microsoft::Xna::Framework::Input::Keyboard::GetState();
-                    browserTypedKeys_.emplace_back(key, typedShiftPending_ || keys.IsKeyDown(Keys::LeftShift) ||
-                                                            keys.IsKeyDown(Keys::RightShift));
+                    const auto keys = input_.Keyboard();
+                    browserTypedKeys_.emplace_back(key, typedShiftPending_ || keys.IsDown(Key::LeftShift) ||
+                                                            keys.IsDown(Key::RightShift));
                     typedShiftPending_ = false;
                 }
                 return;
             }
-            if (key == Keys::Enter && NetMatchActive() && !NetWantsText() &&
+            if (key == Key::Enter && NetMatchActive() && !NetWantsText() &&
                 phase_ == GalaxyEggbert::Def::GamePhase::Play && !autoplay_)
             {
                 NetStartMatchTyping(); // a chat line over the play (Q-022)
@@ -252,54 +204,51 @@ namespace GalaxyEggbert::CNA
             if (NetWantsText())
             {
                 // A line of the network game's chat being typed (the lobby, or over a match's play).
-                if (key == Keys::LeftShift || key == Keys::RightShift)
+                if (key == Key::LeftShift || key == Key::RightShift)
                 {
                     typedShiftPending_ = true;
                     return;
                 }
-                const auto keys = Microsoft::Xna::Framework::Input::Keyboard::GetState();
-                NetTypedKey(key, typedShiftPending_ || keys.IsKeyDown(Keys::LeftShift) || keys.IsKeyDown(Keys::RightShift));
+                const auto keys = input_.Keyboard();
+                NetTypedKey(key, typedShiftPending_ || keys.IsDown(Key::LeftShift) || keys.IsDown(Key::RightShift));
                 typedShiftPending_ = false;
                 return;
             }
             if (nicknameEditing_ && browserTypedKeys_.size() < 64)
             {
                 // The Setup's nickname being typed.
-                if (key == Keys::LeftShift || key == Keys::RightShift)
+                if (key == Key::LeftShift || key == Key::RightShift)
                 {
                     typedShiftPending_ = true;
                     return;
                 }
-                const auto keys = Microsoft::Xna::Framework::Input::Keyboard::GetState();
-                browserTypedKeys_.emplace_back(key, typedShiftPending_ || keys.IsKeyDown(Keys::LeftShift) ||
-                                                        keys.IsKeyDown(Keys::RightShift));
+                const auto keys = input_.Keyboard();
+                browserTypedKeys_.emplace_back(key, typedShiftPending_ || keys.IsDown(Key::LeftShift) ||
+                                                        keys.IsDown(Key::RightShift));
                 typedShiftPending_ = false;
                 return;
             }
             if (demoNaming_ && demoSlotsShown_ && browserTypedKeys_.size() < 64)
             {
                 // A demo's name being typed (the demo positions over Pause or from the menu).
-                if (key == Keys::LeftShift || key == Keys::RightShift)
+                if (key == Key::LeftShift || key == Key::RightShift)
                 {
                     typedShiftPending_ = true;
                     return;
                 }
-                const auto keys = Microsoft::Xna::Framework::Input::Keyboard::GetState();
-                browserTypedKeys_.emplace_back(key, typedShiftPending_ || keys.IsKeyDown(Keys::LeftShift) ||
-                                                        keys.IsKeyDown(Keys::RightShift));
+                const auto keys = input_.Keyboard();
+                browserTypedKeys_.emplace_back(key, typedShiftPending_ || keys.IsDown(Key::LeftShift) ||
+                                                        keys.IsDown(Key::RightShift));
                 typedShiftPending_ = false;
                 return;
             }
             if (!GalaxyEggbert::Game::kCheatsEnabled || phase_ != GalaxyEggbert::Def::GamePhase::Play) return;
-            if (key >= Keys::A && key <= Keys::Z && pendingCheatLetters_.size() < 256)
-                pendingCheatLetters_.push_back(static_cast<char>('a' + int(key) - int(Keys::A)));
-        });
+            if (key >= Key::A && key <= Key::Z && pendingCheatLetters_.size() < 256)
+                pendingCheatLetters_.push_back(static_cast<char>('a' + int(key) - int(Key::A)));
+        };
     }
 
-    GalaxyEggbertGame::~GalaxyEggbertGame()
-    {
-        Microsoft::Xna::Framework::Input::Keyboard::KeyDownEXT.Remove(keyInputToken_);
-    }
+    GalaxyEggbertGame::~GalaxyEggbertGame() = default;
 
     void GalaxyEggbertGame::AdvanceAfterWin()
     {
@@ -343,7 +292,7 @@ namespace GalaxyEggbert::CNA
         // AUTOPLAY_REALTIME=1 keeps the 60 Hz pacing, for watching or screenshotting a run
         // (tools/qa_live.sh with --autoplay).
         const char* realtime = std::getenv("AUTOPLAY_REALTIME");
-        setIsFixedTimeStepProperty(realtime != nullptr && std::strcmp(realtime, "1") == 0);
+        clock_.SetPaced(realtime != nullptr && std::strcmp(realtime, "1") == 0);
         // AUTOPLAY_SHOTS=N saves the frame every N ticks into autoplay_shots/ (tick-numbered PNGs),
         // so a playthrough can be looked at as the player sees it along its whole route.
         if (const char* shots = std::getenv("AUTOPLAY_SHOTS"))
@@ -418,7 +367,7 @@ namespace GalaxyEggbert::CNA
         bodyPitchRadians_ = std::clamp(pitchDegrees, -90.0f, 90.0f) * kDegToRad;
     }
 
-    Microsoft::Xna::Framework::Matrix GalaxyEggbertGame::BlupiModelWorld(const CharredShape& charred) const
+    Math::Mat4 GalaxyEggbertGame::BlupiModelWorld(const CharredShape& charred) const
     {
         constexpr float kPlaceholderModelScale = 0.009095f;
         constexpr float kPlaceholderModelYOffset = -0.5f;
@@ -457,19 +406,19 @@ namespace GalaxyEggbert::CNA
         constexpr float kSuspendModelDrop = 6.0f / 64.0f;
         const float suspendDrop = blupi_.IsSuspended() ? kSuspendModelDrop : 0.0f;
         return
-            Microsoft::Xna::Framework::Matrix::CreateScale(modelScale) *
-            Microsoft::Xna::Framework::Matrix::CreateScale(charred.spread, charred.height, charred.spread) *
-            Microsoft::Xna::Framework::Matrix::CreateTranslation(hangShift, 0.0f, modelDepthOffset) *
+            Math::Scale(modelScale) *
+            Math::Scale(charred.spread, charred.height, charred.spread) *
+            Math::Translation(hangShift, 0.0f, modelDepthOffset) *
             // The jeep tipping over an edge, nose down (+Z is the model's front; BD-0071).
-            Microsoft::Xna::Framework::Matrix::CreateRotationX(blupi_.GetVehicleTilt()) *
+            Math::RotationX(blupi_.GetVehicleTilt()) *
             // The helicopter's lean and the swimmer's and surfer's turn, about his middle (OR-0080).
-            Microsoft::Xna::Framework::Matrix::CreateTranslation(0.0f, -0.4f, 0.0f) *
-            Microsoft::Xna::Framework::Matrix::CreateRotationX(bodyPitchRadians_) *
-            Microsoft::Xna::Framework::Matrix::CreateTranslation(0.0f, 0.4f, 0.0f) *
-            Microsoft::Xna::Framework::Matrix::CreateRotationY(modelYaw) *
-            Microsoft::Xna::Framework::Matrix::CreateTranslation(
-                blupi_.GetX() + blupiDrawOffset_.X, blupi_.GetY() + kPlaceholderModelYOffset - suspendDrop + blupiDrawOffset_.Y,
-                blupi_.GetZ() + blupiDrawOffset_.Z);
+            Math::Translation(0.0f, -0.4f, 0.0f) *
+            Math::RotationX(bodyPitchRadians_) *
+            Math::Translation(0.0f, 0.4f, 0.0f) *
+            Math::RotationY(modelYaw) *
+            Math::Translation(
+                blupi_.GetX() + blupiDrawOffset_.x, blupi_.GetY() + kPlaceholderModelYOffset - suspendDrop + blupiDrawOffset_.y,
+                blupi_.GetZ() + blupiDrawOffset_.z);
     }
 
     bool GalaxyEggbertGame::FrameRateInterpolates() const noexcept
@@ -481,7 +430,7 @@ namespace GalaxyEggbert::CNA
 
     void GalaxyEggbertGame::ApplyLanguage()
     {
-        const std::string system = System::Globalization::CultureInfo::getCurrentUICultureProperty().getNameProperty();
+        const std::string system = Platform::PreferredLanguage();
         auto language = ParseLanguage(saveData_.GetLanguage());
         if (!language) language = ParseLanguage(system);
         SetLanguage(language.value_or(Language::English));
@@ -502,11 +451,10 @@ namespace GalaxyEggbert::CNA
         inputPad_.ResetLanguagePicker(); // the press that opened it does not choose
     }
 
-    void GalaxyEggbertGame::UpdateLanguagePicker(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    void GalaxyEggbertGame::UpdateLanguagePicker(const Input::MouseState& mouse,
                                                  bool escapePressed)
     {
-        const auto& viewport = getGraphicsDeviceProperty().getViewportProperty();
-        const auto input = inputPad_.UpdateLanguagePicker(mouse, viewport.getWidthProperty(), viewport.getHeightProperty());
+        const auto input = inputPad_.UpdateLanguagePicker(mouse, tickInput_.viewportWidth, tickInput_.viewportHeight);
         if (input.chosen >= 0 && static_cast<std::size_t>(input.chosen) < kLanguageCount)
         {
             ChooseLanguage(kLanguages[static_cast<std::size_t>(input.chosen)]);
@@ -525,7 +473,7 @@ namespace GalaxyEggbert::CNA
         // there. Above 60 fps it used to reset the device in that update -- in full screen a second
         // switch of the display's mode at every start (the owner's flash at the start, 2026-11-14).
         const int rate = FrameRateInterpolates() ? saveData_.GetFrameRate() : 60;
-        if (graphics_) graphics_->setSynchronizeWithVerticalRetraceProperty(rate <= 60);
+        window_.SetVerticalSync(rate <= 60);
     }
 
     void GalaxyEggbertGame::ApplyFrameRate()
@@ -538,32 +486,31 @@ namespace GalaxyEggbert::CNA
             drawAlpha_ = 1.0f;
             previousEye_ = camera_.Position();
             previousTarget_ = cameraTarget_;
-            previousBlupi_ = Microsoft::Xna::Framework::Vector3(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ());
+            previousBlupi_ = Math::Vec3(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ());
         }
         frameRateInterpolating_ = interpolate;
         if (!autoplay_)
         {
-            setTargetElapsedTimeProperty(System::TimeSpan::FromSeconds(1.0 / static_cast<double>(rate)));
+            clock_.SetStep(1.0 / static_cast<double>(rate));
         }
         // Above 60 the screen's refresh must not hold the frames back (most are 60 Hz).
-        if (graphics_ && graphics_->getSynchronizeWithVerticalRetraceProperty() != (rate <= 60))
+        if (window_.VerticalSync() != (rate <= 60))
         {
-            graphics_->setSynchronizeWithVerticalRetraceProperty(rate <= 60);
-            graphics_->ApplyChanges();
+            window_.SetVerticalSync(rate <= 60);
         }
         std::cout << "GalaxyEggbertCNA: frame rate " << rate << (interpolate ? " (the steps between interpolated)" : "")
                   << "." << std::endl;
     }
 
-    Microsoft::Xna::Framework::Graphics::Texture2D* GalaxyEggbertGame::BlupiFaceTexture()
+    const Render::Texture* GalaxyEggbertGame::BlupiFaceTexture()
     {
         // The real model's face for this frame of the active clip.
         return BlupiFaceFor(blupiActiveClipName_, blupiClipTimeSeconds_);
     }
 
-    Microsoft::Xna::Framework::Graphics::Texture2D* GalaxyEggbertGame::BlupiFaceFor(const std::string& clip, double seconds)
+    const Render::Texture* GalaxyEggbertGame::BlupiFaceFor(const std::string& clip, double seconds)
     {
-        Microsoft::Xna::Framework::Graphics::Texture2D* face = nullptr;
+        const Render::Texture* face = nullptr;
         if (const auto faces = blupiClipFaces_.find(clip);
             blupiModelIsReal_ && faces != blupiClipFaces_.end() && !faces->second.empty())
         {
@@ -609,9 +556,9 @@ namespace GalaxyEggbert::CNA
 
     void GalaxyEggbertGame::CaptureInput()
     {
-        using namespace Microsoft::Xna::Framework::Input;
+        using namespace Input;
         tickInput_ = {};
-        auto keys = autoplay_ ? autoplayKeys_ : ReadKeyboardState(SuppressLiveInput(),
+        auto keys = autoplay_ ? autoplayKeys_ : ReadKeyboardState(input_, SuppressLiveInput(),
             phase_ != GalaxyEggbert::Def::GamePhase::Editor && phase_ != GalaxyEggbert::Def::GamePhase::Init,
             phase_ == GalaxyEggbert::Def::GamePhase::Play &&
                 blupi_.GetVehicleMode()==BlupiController::VehicleMode::Tank);
@@ -619,31 +566,29 @@ namespace GalaxyEggbert::CNA
             keys = editorCommandKeys_.Next(keys);
         // The match's chat line takes the keyboard (Q-022): Blupi stands, Escape does not pause.
         if (!NetTypingInMatch())
-            for (auto key : keys.GetPressedKeys()) tickInput_.keys.push_back(static_cast<int>(key));
+            for (auto key : keys.PressedKeys()) tickInput_.keys.push_back(static_cast<int>(key));
         std::sort(tickInput_.keys.begin(), tickInput_.keys.end());
-        const auto mouse = ReadMouseState(SuppressLiveInput());
-        tickInput_.mouseX = mouse.getXProperty();
-        tickInput_.mouseY = mouse.getYProperty();
-        tickInput_.wheel = mouse.getScrollWheelValueProperty();
-        const ButtonState buttons[] = {mouse.getLeftButtonProperty(), mouse.getMiddleButtonProperty(),
-            mouse.getRightButtonProperty(), mouse.getXButton1Property(), mouse.getXButton2Property()};
+        const auto mouse = ReadMouseState(input_, SuppressLiveInput());
+        tickInput_.mouseX = mouse.x;
+        tickInput_.mouseY = mouse.y;
+        tickInput_.wheel = mouse.wheel;
+        const bool buttons[] = {mouse.left, mouse.middle,
+            mouse.right, mouse.side1, mouse.side2};
         for (unsigned i = 0; i < 5; ++i)
-            if (buttons[i] == ButtonState::Pressed) tickInput_.buttons |= 1u << i;
+            if (buttons[i]) tickInput_.buttons |= 1u << i;
         if (autoplay_ && autoplayPointer_.pointer)
         {
             tickInput_.mouseX = autoplayPointer_.pointerX;
             tickInput_.mouseY = autoplayPointer_.pointerY;
             tickInput_.buttons = autoplayPointer_.pointerDown ? 1u : 0u;
         }
-        const auto& viewport = getGraphicsDeviceProperty().getViewportProperty();
-        tickInput_.viewportWidth = viewport.getWidthProperty();
-        tickInput_.viewportHeight = viewport.getHeightProperty();
+        tickInput_.viewportWidth = Render::kScreenWidth;
+        tickInput_.viewportHeight = Render::kScreenHeight;
         if (!SuppressLiveInput())
         {
-            tickInput_.touchControlsEnabled = Touch::TouchPanel::GetCapabilities().getIsConnectedProperty();
-            for (const auto& touch : Touch::TouchPanel::GetState())
-                tickInput_.touches.push_back({touch.getIdProperty(), touch.getPositionProperty().X,
-                    touch.getPositionProperty().Y, static_cast<int>(touch.getStateProperty())});
+            tickInput_.touchControlsEnabled = input_.HasTouchScreen();
+            for (const auto& touch : input_.Touches())
+                tickInput_.touches.push_back({touch.id, touch.x, touch.y, static_cast<int>(TouchState::Moved)});
         }
         // QA: GALAXY_TOUCH_CONTROLS=1 plays as on a touch screen (its controls, the cheats' help in large
         // text on more pages), autoplay too; recorded as the real capability would be.
@@ -667,11 +612,11 @@ namespace GalaxyEggbert::CNA
         }
     }
 
-    Microsoft::Xna::Framework::Input::MouseState GalaxyEggbertGame::CurrentMouseState() const
+    Input::MouseState GalaxyEggbertGame::CurrentMouseState() const
     {
-        using namespace Microsoft::Xna::Framework::Input;
+        using namespace Input;
         const auto button = [this](unsigned bit) {
-            return (tickInput_.buttons & (1u << bit)) ? ButtonState::Pressed : ButtonState::Released;
+            return (tickInput_.buttons & (1u << bit)) != 0;
         };
         return MouseState(tickInput_.mouseX, tickInput_.mouseY, tickInput_.wheel,
                           button(0), button(1), button(2), button(3), button(4));
@@ -685,7 +630,7 @@ namespace GalaxyEggbert::CNA
         std::filesystem::remove(ResumeLog::Path(), ignored);
     }
 
-    void GalaxyEggbertGame::OnDeactivated(System::Object* sender, const System::EventArgs& args)
+    void GalaxyEggbertGame::OnDeactivated()
     {
         pendingCheatLetters_.clear();
         editorCommandKeys_.Reset();
@@ -693,7 +638,6 @@ namespace GalaxyEggbert::CNA
         {
             // A demo is not the player's game: nothing is written or deleted, and the menu returns.
             demoStopRequested_ = true;
-            Game::OnDeactivated(sender, args);
             return;
         }
         // The save panel open (replays 3/3): kept at once under the name typed so far, in case the
@@ -736,10 +680,9 @@ namespace GalaxyEggbert::CNA
         {
             DeleteResumeFile();
         }
-        Game::OnDeactivated(sender, args);
     }
 
-    void GalaxyEggbertGame::OnExiting(System::Object* sender, const System::EventArgs& args)
+    void GalaxyEggbertGame::OnExiting()
     {
         // A recording being made is written when the window closes (--record-demo); the player's
         // (Pause > Record) is kept in My recordings under its name so far, no panel being possible.
@@ -753,7 +696,6 @@ namespace GalaxyEggbert::CNA
         // Game1.cpp:205-208: a clean exit deletes CurrentWrite (not during a demo: DeleteResumeFile()).
         DeleteResumeFile();
         CheckWarpSave("at exit");
-        Game::OnExiting(sender, args);
     }
 
     void GalaxyEggbertGame::ResolvePendingVoyage()
@@ -763,16 +705,13 @@ namespace GalaxyEggbert::CNA
         {
             return;
         }
-        auto viewport = getGraphicsDeviceProperty().getViewportProperty();
-        viewport.setWidthProperty(tickInput_.viewportWidth);
-        viewport.setHeightProperty(tickInput_.viewportHeight);
-        const int viewportW = viewport.getWidthProperty();
-        const int viewportH = viewport.getHeightProperty();
+        const int viewportW = tickInput_.viewportWidth;
+        const int viewportH = tickInput_.viewportHeight;
 
         float projectedX = 0.0f, projectedY = 0.0f;
         const bool worldIsStart = voyageEvent->voyageWorldIsStart;
         const bool projected = Hud::ProjectWorldToHudSpace(
-            Microsoft::Xna::Framework::Vector3(voyageEvent->voyageWorldX, voyageEvent->voyageWorldY,
+            Math::Vec3(voyageEvent->voyageWorldX, voyageEvent->voyageWorldY,
                                                 voyageEvent->voyageWorldZ),
             camera_.View(), camera_.Projection(), viewportW, viewportH, projectedX, projectedY);
         // Clear2Ascend (real death-VFX coinflip, plan.md `158` follow-up):
@@ -853,64 +792,55 @@ namespace GalaxyEggbert::CNA
         // A replay (resume, replay or demo) reads the recorded accelerometer, never the device.
         if (!ReplayRunning() && !demoActive_)
         {
-            using Microsoft::Devices::Sensors::Accelerometer;
             const bool wanted = saveData_.GetAccelActive() && !autoplay_ && accelSupported_;
-            if (wanted && !accel_)
+            if (wanted && !accelStarted_)
             {
                 try
                 {
-                    accel_ = std::make_unique<Accelerometer>();
-                    accel_->Start();
+                    input_.StartAccelerometer();
                 }
                 catch (const std::exception& error)
                 {
                     std::cout << "GalaxyEggbertCNA: accelerometer did not start: " << error.what() << std::endl;
-                    accel_.reset(); // no permission or no sensor after all (the original's StartAccel)
-                    accelSupported_ = false;
+                    accelSupported_ = false; // no permission or no sensor after all (the original's StartAccel)
                     return 0.0f;
                 }
-                catch (...)
-                {
-                    std::cout << "GalaxyEggbertCNA: accelerometer did not start." << std::endl;
-                    accel_.reset();
-                    accelSupported_ = false;
-                    return 0.0f;
-                }
+                accelStarted_ = true;
                 std::cout << "GalaxyEggbertCNA: accelerometer started." << std::endl;
                 accelTicksWithoutData_ = 0;
                 accelReported_ = false;
                 tickInput_.accelReset = !resumeAccelWarmStart_;
                 resumeAccelWarmStart_ = false;
             }
-            else if (!wanted && accel_)
+            else if (!wanted && accelStarted_)
             {
-                accel_->Stop();
-                accel_.reset();
+                input_.StopAccelerometer();
+                accelStarted_ = false;
                 resumeAccelWarmStart_ = false;
             }
-            if (accel_ && accel_->getIsDataValidProperty())
+            if (accelStarted_ && input_.Acceleration())
             {
                 tickInput_.accelValid = true;
-                const auto acceleration = accel_->getCurrentValueProperty().getAccelerationProperty();
+                const auto acceleration = *input_.Acceleration();
                 // The original read Windows Phone's Y: the device's long side, fixed to it, which in the
                 // landscape the game is held in runs left to right, so tilting the device like a wheel
-                // moves it. CNA hands Android's reading in the landscape screen's frame instead (x right,
+                // moves it. Android's reading comes in the landscape screen's frame instead (InputDevices) (x right,
                 // y up, z out of the screen; the device turned either way), where that is x, and y is how
                 // far the screen leans back (about 0.5 g as one holds it, which never let it turn). Its
                 // sign is the original's: the right side lowered reads x < 0, a turn right.
 #if defined(__ANDROID__)
-                tickInput_.accelY = acceleration.X;
+                tickInput_.accelY = acceleration.x;
 #else
-                tickInput_.accelY = acceleration.Y;
+                tickInput_.accelY = acceleration.y;
 #endif
                 if (!accelReported_)
                 {
                     accelReported_ = true;
-                    std::cout << "GalaxyEggbertCNA: accelerometer reading (" << acceleration.X << ", " << acceleration.Y
-                              << ", " << acceleration.Z << ") g, turning by " << tickInput_.accelY << "." << std::endl;
+                    std::cout << "GalaxyEggbertCNA: accelerometer reading (" << acceleration.x << ", " << acceleration.y
+                              << ", " << acceleration.z << ") g, turning by " << tickInput_.accelY << "." << std::endl;
                 }
             }
-            else if (accel_ && ++accelTicksWithoutData_ == 180)
+            else if (accelStarted_ && ++accelTicksWithoutData_ == 180)
             {
                 std::cout << "GalaxyEggbertCNA: accelerometer started but no reading in 3 s." << std::endl;
             }
@@ -1058,8 +988,6 @@ namespace GalaxyEggbert::CNA
 
     void GalaxyEggbertGame::UpdateMusic()
     {
-        using Microsoft::Xna::Framework::Media::MediaPlayer;
-        using Microsoft::Xna::Framework::Media::Song;
         using GalaxyEggbert::Def::GamePhase;
         const bool inWorld = phase_ == GamePhase::Play || phase_ == GamePhase::Pause ||
                              phase_ == GamePhase::PlaySetup ||
@@ -1071,11 +999,7 @@ namespace GalaxyEggbert::CNA
         {
             return;
         }
-        if (music_)
-        {
-            MediaPlayer::Stop();
-            music_.reset();
-        }
+        music_.reset();
         musicPlaying_ = wanted;
         if (wanted == 0)
         {
@@ -1103,10 +1027,7 @@ namespace GalaxyEggbert::CNA
 #endif
         try
         {
-            music_.reset(Song::FromUri("music", std::string(path)));
-            MediaPlayer::setIsRepeatingProperty(true);
-            ApplyMusicVolume();
-            MediaPlayer::Play(music_.get());
+            music_ = std::make_unique<Audio::Music>(mixer_, path, MusicVolume());
             std::cout << "GalaxyEggbert: music " << path << " playing." << std::endl;
         }
         catch (const std::exception& e)
@@ -1116,11 +1037,18 @@ namespace GalaxyEggbert::CNA
         }
     }
 
-    void GalaxyEggbertGame::ApplyMusicVolume()
+    float GalaxyEggbertGame::MusicVolume() const
     {
         // Half volume under the effects (OR-0014's mix), scaled by the Setup's music slider.
-        Microsoft::Xna::Framework::Media::MediaPlayer::setVolumeProperty(
-            0.5f * static_cast<float>(saveData_.GetMusicVolume()) / 100.0f);
+        return 0.5f * static_cast<float>(saveData_.GetMusicVolume()) / 100.0f;
+    }
+
+    void GalaxyEggbertGame::ApplyMusicVolume()
+    {
+        if (music_)
+        {
+            music_->SetVolume(MusicVolume());
+        }
     }
 
     void GalaxyEggbertGame::WreckVehicle()
@@ -1268,13 +1196,10 @@ namespace GalaxyEggbert::CNA
             return;
         }
 
-        auto viewport = getGraphicsDeviceProperty().getViewportProperty();
-        viewport.setWidthProperty(tickInput_.viewportWidth);
-        viewport.setHeightProperty(tickInput_.viewportHeight);
         float endX = 0.0f, endY = 0.0f;
         const bool projected = Hud::ProjectWorldToHudSpace(
-            Microsoft::Xna::Framework::Vector3(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ()), camera_.View(),
-            camera_.Projection(), viewport.getWidthProperty(), viewport.getHeightProperty(), endX, endY);
+            Math::Vec3(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ()), camera_.View(),
+            camera_.Projection(), tickInput_.viewportWidth, tickInput_.viewportHeight, endX, endY);
         // Real `VoyageGetPosVie(m_nbVies)` uses the PRE-decrement life count (evaluated as a call
         // argument before VoyageInit's body runs) -- kLivesX/Y/Step match Hud.cpp's own
         // constants exactly (already reused this way for Egg's own dynamic end point in `158`).
@@ -1381,7 +1306,7 @@ namespace GalaxyEggbert::CNA
             }
             for (const auto& [name, model] : blupiVehicles_)
             {
-                if (name == parked.model && model->Clips.count(parked.clip) != 0)
+                if (name == parked.model && model->Clips().count(parked.clip) != 0)
                 {
                     return {model.get(), parked.clip};
                 }
@@ -1466,9 +1391,9 @@ namespace GalaxyEggbert::CNA
 
     void GalaxyEggbertGame::ToggleFullscreen()
     {
-        if (!graphics_ || ReplayRunning() || demoActive_) return;
-        graphics_->ToggleFullScreen();
-        saveData_.SetFullscreen(graphics_->getIsFullScreenProperty());
+        if (ReplayRunning() || demoActive_) return;
+        window_.SetFullscreen(!window_.IsFullscreen());
+        saveData_.SetFullscreen(window_.IsFullscreen());
         SavePlayerData();
     }
 
@@ -1608,8 +1533,8 @@ namespace GalaxyEggbert::CNA
                     freecamReturnEye_ = camera_.Position();
                     freecamReturnTarget_ = cameraTarget_;
                     const auto direction = cameraTarget_ - camera_.Position();
-                    freecamYaw_ = std::atan2(direction.X, -direction.Z);
-                    freecamPitch_ = std::asin(std::clamp(direction.Y / direction.Length(), -1.0f, 1.0f));
+                    freecamYaw_ = std::atan2(direction.x, -direction.z);
+                    freecamPitch_ = std::asin(std::clamp(direction.y / Math::Length(direction), -1.0f, 1.0f));
                     mouseLookActive_ = false;
                 }
                 break;
@@ -1649,13 +1574,13 @@ namespace GalaxyEggbert::CNA
                 if (NetMatchActive()) ShowDemoNotice("here: network match");
                 else if (!cheatFreecam_) ShowDemoNotice("here: freecam is off");
                 else if (const auto ground = blupi_.FindStandingGroundBelow(worldRuntime_.GetWorld(),
-                    camera_.Position().X, camera_.Position().Y + .5f, camera_.Position().Z,
+                    camera_.Position().x, camera_.Position().y + .5f, camera_.Position().z,
                     WorldRuntime::IsTempPassableAtPhase(worldRuntime_.GetAnimPhase())))
                 {
                     // The diagnostic hold assertion ends before this intentional change of place.
                     const auto eye = camera_.Position();
                     StopFreecam();
-                    PlaceBlupi(eye.X, *ground, eye.Z);
+                    PlaceBlupi(eye.x, *ground, eye.z);
                     cameraMode_ = CameraMode::ThirdPersonModel;
                     chaseCamera_.Reset(blupi_.GetYaw());
                     cameraSmoothedInitialized_ = false;
@@ -1805,6 +1730,4 @@ namespace GalaxyEggbert::CNA
         AdaptHubDoors(worldRuntime_.GetMissionNumber());
         RefreshTerrainMeshIfChanged();
     }
-
-    GetTypeNameCPP(GalaxyEggbertGame, "GalaxyEggbertGame")
 }

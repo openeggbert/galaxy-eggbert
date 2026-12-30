@@ -2,8 +2,8 @@
 
 #include "LavaHeight.hpp"
 
-#include <CnaEngine/Graphics/MeshBuilder.hpp>
-#include <CnaEngine/Graphics/TextureAtlas.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -37,11 +37,11 @@ namespace GalaxyEggbert::Game
         inline constexpr float kSampleTop = 0.30f;
         inline constexpr float kHighest = 0.50f;
 
-        [[nodiscard]] inline Microsoft::Xna::Framework::Vector2 Uv(const CnaEngine::Graphics::UvRect& tile, float u,
+        [[nodiscard]] inline Math::Vec2 Uv(const Render::UvRect& tile, float u,
                                                                    float height) noexcept
         {
             const float sampled = std::clamp(height, 0.0f, kHighest) * (kSampleTop / kHighest);
-            return Microsoft::Xna::Framework::Vector2(tile.u0 + std::clamp(u, 0.02f, 0.98f) * (tile.u1 - tile.u0),
+            return Math::Vec2(tile.u0 + std::clamp(u, 0.02f, 0.98f) * (tile.u1 - tile.u0),
                                                        tile.v0 + (1.0f - sampled) * (tile.v1 - tile.v0));
         }
 
@@ -49,15 +49,15 @@ namespace GalaxyEggbert::Game
 
     // Appends one lava cell centred at `center` (a unit cell: y from center.y - 0.5): its wave top
     // and the walls of its body where no lava is beside it.
-    inline void AppendLavaCell(CnaEngine::Graphics::MeshBuilder& mesh, const Microsoft::Xna::Framework::Vector3& center,
-                               int frame, const CnaEngine::Graphics::UvRect& tile, const LavaNeighbours& beside)
+    inline void AppendLavaCell(Render::MeshBuilder& mesh, const Math::Vec3& center,
+                               int frame, const Render::UvRect& tile, const LavaNeighbours& beside)
     {
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Vec3;
         using namespace LavaSurfaceDetail;
         frame = std::clamp(frame, 0, kLavaFrames - 1);
-        const float x0 = center.X - 0.5f;
-        const float z0 = center.Z - 0.5f;
-        const float y0 = center.Y - 0.5f;
+        const float x0 = center.x - 0.5f;
+        const float z0 = center.z - 0.5f;
+        const float y0 = center.y - 0.5f;
         // A cell with lava on all four sides, inside a pool, draws its wave on a coarser grid (the
         // same surface, bilinearly sampled): a pool's cells all move at every animation step and
         // the animated terrain is rebuilt then, so a large pool (105's floor, 61 x 61 cells) was
@@ -84,10 +84,10 @@ namespace GalaxyEggbert::Game
                 const float dhdz = (heightAt(ix, std::min(iz + 1, nz - 1)) - heightAt(ix, std::max(iz - 1, 0))) /
                                    (static_cast<float>(std::min(iz + 1, nz - 1) - std::max(iz - 1, 0)) /
                                     static_cast<float>(nz - 1));
-                CnaEngine::Graphics::BuilderVertex v;
-                v.position = Vector3(x0 + u, y0 + heightAt(ix, iz), z0 + w);
-                v.normal = Vector3::Normalize(Vector3(-dhdx, 1.0f, -dhdz));
-                v.texCoord0 = Uv(tile, u, heightAt(ix, iz));
+                Render::Vertex v;
+                v.position = Vec3(x0 + u, y0 + heightAt(ix, iz), z0 + w);
+                v.normal = Math::Normalize(Vec3(-dhdx, 1.0f, -dhdz));
+                v.texCoord = Uv(tile, u, heightAt(ix, iz));
                 const std::uint32_t index = mesh.AddVertex(v);
                 if (ix == 0 && iz == 0)
                 {
@@ -111,37 +111,37 @@ namespace GalaxyEggbert::Game
         }
         // The body's walls up to the rim (the grid's border is the rim), and its floor.
         const float rim = y0 + kLavaRimHeight;
-        const auto wall = [&](const Vector3& p0, const Vector3& p1, const Vector3& normal)
+        const auto wall = [&](const Vec3& p0, const Vec3& p1, const Vec3& normal)
         {
             // p0 -> p1 along the bottom edge, seen from outside left to right.
-            CnaEngine::Graphics::BuilderVertex v;
+            Render::Vertex v;
             v.normal = normal;
             const std::uint32_t base = mesh.AddVertex(
-                [&] { v.position = p0; v.texCoord0 = Uv(tile, 0.0f, 0.0f); return v; }());
-            mesh.AddVertex([&] { v.position = Vector3(p1.X, p0.Y, p1.Z); v.texCoord0 = Uv(tile, 1.0f, 0.0f); return v; }());
-            mesh.AddVertex([&] { v.position = Vector3(p1.X, rim, p1.Z); v.texCoord0 = Uv(tile, 1.0f, kLavaRimHeight); return v; }());
-            mesh.AddVertex([&] { v.position = Vector3(p0.X, rim, p0.Z); v.texCoord0 = Uv(tile, 0.0f, kLavaRimHeight); return v; }());
+                [&] { v.position = p0; v.texCoord = Uv(tile, 0.0f, 0.0f); return v; }());
+            mesh.AddVertex([&] { v.position = Vec3(p1.x, p0.y, p1.z); v.texCoord = Uv(tile, 1.0f, 0.0f); return v; }());
+            mesh.AddVertex([&] { v.position = Vec3(p1.x, rim, p1.z); v.texCoord = Uv(tile, 1.0f, kLavaRimHeight); return v; }());
+            mesh.AddVertex([&] { v.position = Vec3(p0.x, rim, p0.z); v.texCoord = Uv(tile, 0.0f, kLavaRimHeight); return v; }());
             mesh.AddTriangle(base, base + 2, base + 1);
             mesh.AddTriangle(base, base + 3, base + 2);
         };
         const float x1 = x0 + 1.0f;
         const float z1 = z0 + 1.0f;
-        if (!beside.posZ) wall(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(0.0f, 0.0f, 1.0f));
-        if (!beside.negZ) wall(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(0.0f, 0.0f, -1.0f));
-        if (!beside.posX) wall(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(1.0f, 0.0f, 0.0f));
-        if (!beside.negX) wall(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(-1.0f, 0.0f, 0.0f));
+        if (!beside.posZ) wall(Vec3(x0, y0, z1), Vec3(x1, y0, z1), Vec3(0.0f, 0.0f, 1.0f));
+        if (!beside.negZ) wall(Vec3(x1, y0, z0), Vec3(x0, y0, z0), Vec3(0.0f, 0.0f, -1.0f));
+        if (!beside.posX) wall(Vec3(x1, y0, z1), Vec3(x1, y0, z0), Vec3(1.0f, 0.0f, 0.0f));
+        if (!beside.negX) wall(Vec3(x0, y0, z0), Vec3(x0, y0, z1), Vec3(-1.0f, 0.0f, 0.0f));
         if (!beside.below)
         {
-            CnaEngine::Graphics::BuilderVertex v;
-            v.normal = Vector3(0.0f, -1.0f, 0.0f);
-            v.texCoord0 = Uv(tile, 0.5f, 0.0f);
-            v.position = Vector3(x0, y0, z0);
+            Render::Vertex v;
+            v.normal = Vec3(0.0f, -1.0f, 0.0f);
+            v.texCoord = Uv(tile, 0.5f, 0.0f);
+            v.position = Vec3(x0, y0, z0);
             const std::uint32_t base = mesh.AddVertex(v);
-            v.position = Vector3(x1, y0, z0);
+            v.position = Vec3(x1, y0, z0);
             mesh.AddVertex(v);
-            v.position = Vector3(x1, y0, z1);
+            v.position = Vec3(x1, y0, z1);
             mesh.AddVertex(v);
-            v.position = Vector3(x0, y0, z1);
+            v.position = Vec3(x0, y0, z1);
             mesh.AddVertex(v);
             mesh.AddTriangle(base, base + 2, base + 1);
             mesh.AddTriangle(base, base + 3, base + 2);

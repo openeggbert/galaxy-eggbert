@@ -1,6 +1,6 @@
 #pragma once
 
-#include <CnaEngine/Graphics/MeshBuilder.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 
 namespace GalaxyEggbert::Game
 {
@@ -27,6 +27,6 @@ namespace GalaxyEggbert::Game
 
     // Called only after BlockDefinitionRegistry selected InnerPillarBox;
     // this helper supplies face parameters and does not classify icons.
-    void ConfigureInnerPillarBoxFaces(int icon, const CnaEngine::Graphics::UvRect& tileUv,
-                                      CnaEngine::Graphics::BoxFaces& outFaces);
+    void ConfigureInnerPillarBoxFaces(int icon, const Render::UvRect& tileUv,
+                                      Render::BoxFaces& outFaces);
 }

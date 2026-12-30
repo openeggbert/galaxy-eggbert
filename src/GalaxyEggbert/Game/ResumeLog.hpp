@@ -10,11 +10,21 @@
 
 namespace GalaxyEggbert::Game
 {
+    // How a finger was, as the logs and demos keep it. The game records Moved for every finger that is
+    // down; the others are only read.
+    enum class TouchState : int
+    {
+        Invalid = 0,
+        Released = 1,
+        Pressed = 2,
+        Moved = 3,
+    };
+
     struct ResumeTouch
     {
         int id = 0;
         float x = 0.0f, y = 0.0f;
-        int state = 0;
+        int state = 0; // a TouchState
         bool operator==(const ResumeTouch&) const = default;
     };
 

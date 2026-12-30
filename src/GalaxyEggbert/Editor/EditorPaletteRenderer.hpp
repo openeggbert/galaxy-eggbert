@@ -4,7 +4,8 @@
 #include "EditorPaletteLayout.hpp"
 #include "PaletteCategories.hpp"
 
-#include <Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
 
 #include <memory>
 #include <vector>
@@ -48,7 +49,7 @@ namespace GalaxyEggbert::Editor
                 float x = 0.0f;
                 float y = 0.0f;
                 std::string text;
-                Microsoft::Xna::Framework::Vector3 colour;
+                Math::Vec3 colour;
             };
             std::vector<ViewLabel> viewLabels;
         };
@@ -59,7 +60,7 @@ namespace GalaxyEggbert::Editor
         EditorPaletteRenderer& operator=(const EditorPaletteRenderer&) = delete;
 
         void Draw(
-            Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+            Render::Device& device,
             const EditorPaletteLayout& layout, const State& state,
             int viewportWidth, int viewportHeight);
 

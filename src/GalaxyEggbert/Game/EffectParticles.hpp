@@ -43,9 +43,9 @@ namespace GalaxyEggbert::Game
     struct EffectParticle
     {
         SceneSheet sheet = SceneSheet::Explo;
-        CnaEngine::Graphics::UvRect uv;
-        Microsoft::Xna::Framework::Vector3 position;
-        Microsoft::Xna::Framework::Vector3 velocity;
+        Render::UvRect uv;
+        Math::Vec3 position;
+        Math::Vec3 velocity;
         float size = 0.4f;    // blocks, at birth
         float growth = 0.0f;  // blocks a tick
         float rotation = 0.0f;
@@ -55,7 +55,7 @@ namespace GalaxyEggbert::Game
         int sourceObject = -1; // a MoveObject effect; -1 for Blupi/world bursts
         int age = 0;
         int life = 30;        // ticks
-        Microsoft::Xna::Framework::Color tint = Microsoft::Xna::Framework::Color::White;
+        Math::Color tint = Math::Colors::White;
         float glow = 1.0f;    // Ultra: how far above white it shines (the fire, the sparks, the embers, the flash)
     };
 
@@ -69,13 +69,13 @@ namespace GalaxyEggbert::Game
         void Advance(int tick, bool freezeObjects = false);
         // An effect object shown this frame: `objectIndex` its slot, its sprite's sheet, rectangle and
         // centre. Emits its pieces for each tick Advance() stepped.
-        void Feed(int objectIndex, ParticleKind kind, SceneSheet sheet, const CnaEngine::Graphics::UvRect& uv,
-                  const Microsoft::Xna::Framework::Vector3& center);
+        void Feed(int objectIndex, ParticleKind kind, SceneSheet sheet, const Render::UvRect& uv,
+                  const Math::Vec3& center);
         // A burst of `count` particles of `kind` from `center`, cut from `uv` on `sheet` and tinted, once
         // per call in a frame whose tick moved on (none while paused); `seed` keeps bursts apart.
-        void Burst(ParticleKind kind, int seed, SceneSheet sheet, const CnaEngine::Graphics::UvRect& uv,
-                   const Microsoft::Xna::Framework::Vector3& center, int count,
-                   const Microsoft::Xna::Framework::Color& tint = Microsoft::Xna::Framework::Color::White);
+        void Burst(ParticleKind kind, int seed, SceneSheet sheet, const Render::UvRect& uv,
+                   const Math::Vec3& center, int count,
+                   const Math::Color& tint = Math::Colors::White);
         // How many multiples of `period` (plus `phase`) the ticks stepped this frame crossed: a periodic
         // emission that does not depend on the frame rate.
         [[nodiscard]] int Crossed(int period, int phase = 0) const noexcept;
@@ -84,8 +84,8 @@ namespace GalaxyEggbert::Game
         // The particles as camera-facing quads, in batches by sheet.
         // `lag`: a fraction of a tick to draw them back along their way (a frame drawn between two
         // ticks, the Setup's frame rate above 60: where they were part way through the last tick).
-        void Append(std::vector<SceneBillboardBatch>& batches, const Microsoft::Xna::Framework::Vector3& right,
-                    const Microsoft::Xna::Framework::Vector3& up, float lag = 0.0f) const;
+        void Append(std::vector<SceneBillboardBatch>& batches, const Math::Vec3& right,
+                    const Math::Vec3& up, float lag = 0.0f) const;
         void Clear();
 
         [[nodiscard]] std::size_t Count() const noexcept { return m_particles.size(); }
@@ -94,9 +94,9 @@ namespace GalaxyEggbert::Game
         static constexpr std::size_t kMaxParticles = 1500;
 
     private:
-        void Emit(int objectIndex, int tick, ParticleKind kind, SceneSheet sheet, const CnaEngine::Graphics::UvRect& uv,
-                  const Microsoft::Xna::Framework::Vector3& center, int count = -1,
-                  const Microsoft::Xna::Framework::Color& tint = Microsoft::Xna::Framework::Color::White);
+        void Emit(int objectIndex, int tick, ParticleKind kind, SceneSheet sheet, const Render::UvRect& uv,
+                  const Math::Vec3& center, int count = -1,
+                  const Math::Color& tint = Math::Colors::White);
 
         int m_tick = -1;
         int m_stepped = 0;

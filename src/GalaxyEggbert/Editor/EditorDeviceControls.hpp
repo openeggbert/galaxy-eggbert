@@ -46,8 +46,8 @@ class EditorDeviceControls
     };
     struct Result
     {
-        Microsoft::Xna::Framework::Input::KeyboardState keyboard;
-        Microsoft::Xna::Framework::Input::MouseState mouse;
+        Input::KeyboardState keyboard;
+        Input::MouseState mouse;
         WorldEditor::Navigation navigation;
     };
     EditorDeviceControls();
@@ -56,13 +56,13 @@ class EditorDeviceControls
     {
         initialized_ = false;
     }
-    Result Update(const Microsoft::Xna::Framework::Input::KeyboardState &keyboard,
-                  const Microsoft::Xna::Framework::Input::MouseState &mouse,
+    Result Update(const Input::KeyboardState &keyboard,
+                  const Input::MouseState &mouse,
                   const GalaxyEggbert::Game::GamepadFrame &pad,
                   const std::vector<GalaxyEggbert::Game::InputPad::TouchPoint> &touches, bool touchCapable,
                   bool editing, bool paletteOpen, int width, int height, float dt,
                   const std::function<bool(int, int)> &overPalette = {});
-    void Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice &device, int width, int height);
+    void Draw(Render::Device &device, int width, int height);
     [[nodiscard]] bool PointerMode() const noexcept
     {
         return pointerMode_;

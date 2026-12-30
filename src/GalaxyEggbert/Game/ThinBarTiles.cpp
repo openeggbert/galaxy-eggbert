@@ -7,11 +7,11 @@ namespace GalaxyEggbert::Game
 {
     namespace
     {
-        using CnaEngine::Graphics::BoxFace;
+        using Render::BoxFace;
     }
 
-    void ConfigureThinBarFaces(int icon, const CnaEngine::Graphics::UvRect& tileUv,
-                               CnaEngine::Graphics::BoxFaces& outFaces)
+    void ConfigureThinBarFaces(int icon, const Render::UvRect& tileUv,
+                               Render::BoxFaces& outFaces)
     {
         if (icon == 202)
         {

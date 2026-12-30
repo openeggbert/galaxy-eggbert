@@ -24,9 +24,8 @@ int main()
     using namespace GalaxyEggbert::Editor;
     using GalaxyEggbert::Worlds::Block;
     using GalaxyEggbert::Worlds::World;
-    using Microsoft::Xna::Framework::Input::ButtonState;
-    using Microsoft::Xna::Framework::Input::KeyboardState;
-    using Microsoft::Xna::Framework::Input::MouseState;
+    using GalaxyEggbert::Input::KeyboardState;
+    using GalaxyEggbert::Input::MouseState;
 
     bool allOk = true;
     const auto check = [&allOk](bool condition, const char* message)
@@ -38,11 +37,11 @@ int main()
     const auto clickBrowser = [](EditorBrowserScreen& browser, int x, int y)
     {
         const MouseState down(
-            x, y, 0, ButtonState::Pressed, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            x, y, 0, true, false,
+            false, false, false);
         const MouseState up(
-            x, y, 0, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            x, y, 0, false, false,
+            false, false, false);
         (void)browser.Update(down, 800, 480);
         return browser.Update(up, 800, 480);
     };
@@ -232,8 +231,8 @@ int main()
               "the browser's visible Main Menu row reports a back action");
 
         const MouseState idle(
-            400, 240, 0, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 0, false, false,
+            false, false, false);
         check(browser.Update(idle, 800, 480, true).action ==
                   EditorBrowserScreen::Action::Back,
               "Escape reports a browser back action");
@@ -272,19 +271,19 @@ int main()
         const int cx = static_cast<int>((r.x0 + r.x1) / 2), cy = static_cast<int>((r.y0 + r.y1) / 2);
 
         const MouseState down(
-            cx, cy, 0, ButtonState::Pressed, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            cx, cy, 0, true, false,
+            false, false, false);
         const MouseState up(
-            cx, cy, 0, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            cx, cy, 0, false, false,
+            false, false, false);
         (void)editor.UpdateBrowsing(down, 800, 480);
         const auto request = editor.UpdateBrowsing(up, 800, 480);
         check(request.shouldCreateNew && request.createPath == SlotWorldPath(kBrowserSlot, 3),
               "the editor forwards the browser's create request with the slot's path");
 
         const MouseState idle(
-            400, 240, 0, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 0, false, false,
+            false, false, false);
         check(editor.UpdateBrowsing(idle, 800, 480, true).shouldReturnToMenu,
               "the editor forwards Escape from the browser to the main menu");
 
@@ -305,14 +304,14 @@ int main()
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
         editor.SetWorldPath(kPlayTestPath);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
 
         const MouseState down(
-            724, 451, 0, ButtonState::Pressed, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            724, 451, 0, true, false,
+            false, false, false);
         const MouseState up(
-            724, 451, 0, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            724, 451, 0, false, false,
+            false, false, false);
         editor.Update(KeyboardState{}, down, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, up, 0.0f, 800, 480, camera, world);
 
@@ -356,18 +355,18 @@ int main()
 
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         const int before = solidCount();
         const std::size_t bigDecorBefore =
             GalaxyEggbert::CollectBigDecor(world).size();
         const auto clickEditor = [&](int x, int y)
         {
             const MouseState down(
-                x, y, 0, ButtonState::Pressed, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, true, false,
+                false, false, false);
             const MouseState up(
-                x, y, 0, ButtonState::Released, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, false, false,
+                false, false, false);
             editor.Update(KeyboardState{}, down, 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, up, 0.0f, 800, 480, camera, world);
         };
@@ -386,7 +385,7 @@ int main()
     // ED-0011: backups, three generations; restoring steps back round to the start; a deleted slot
     // is its newest backup; the editor backs a world up at its first save after opening it.
     {
-        using Microsoft::Xna::Framework::Input::Keys;
+        using GalaxyEggbert::Input::Key;
         std::filesystem::remove_all(CustomWorldsDir(kStorageSlot), error);
         const auto path = SlotWorldPath(kStorageSlot, 4);
         std::filesystem::create_directories(path.parent_path(), error);
@@ -451,12 +450,12 @@ int main()
             editor.SetWorldPath(path);
             World w;
             w.setBlock(1, 1, 1, Block::make(icon));
-            CnaEngine::Graphics::Camera camera;
-            const MouseState idle(400, 240, 0, ButtonState::Released, ButtonState::Released, ButtonState::Released,
-                                  ButtonState::Released, ButtonState::Released);
+            GalaxyEggbert::Render::Camera camera;
+            const MouseState idle(400, 240, 0, false, false, false,
+                                  false, false);
             for (int i = 0; i < saves; ++i)
             {
-                editor.Update(KeyboardState{Keys::Enter}, idle, 0.0f, 800, 480, camera, w);
+                editor.Update(KeyboardState{Key::Enter}, idle, 0.0f, 800, 480, camera, w);
                 editor.Update(KeyboardState{}, idle, 0.0f, 800, 480, camera, w);
             }
         };
@@ -565,10 +564,10 @@ int main()
         WorldEditor editor;
         editor.EnterBrowser(kBrowserSlot);
         const auto press = [&](float x, float y, bool back = false) {
-            const MouseState down(int(x), int(y), 0, ButtonState::Pressed, ButtonState::Released, ButtonState::Released,
-                                  ButtonState::Released, ButtonState::Released);
-            const MouseState up(int(x), int(y), 0, ButtonState::Released, ButtonState::Released,
-                                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            const MouseState down(int(x), int(y), 0, true, false, false,
+                                  false, false);
+            const MouseState up(int(x), int(y), 0, false, false,
+                                false, false, false);
             (void)editor.UpdateBrowsing(down, 800, 480, back);
             return editor.UpdateBrowsing(up, 800, 480, back);
         };
@@ -599,8 +598,8 @@ int main()
               "galaxy: an existing place opens; a world's number selects it; its hub and missions are its own");
         auto [bx, by] = mid(GalaxyBrowserScreen::BonusRect());
         check(press(bx, by).galaxyMission == 199, "galaxy: the bonus world is world 199");
-        const MouseState idle(400, 240, 0, ButtonState::Released, ButtonState::Released, ButtonState::Released,
-                              ButtonState::Released, ButtonState::Released);
+        const MouseState idle(400, 240, 0, false, false, false,
+                              false, false);
         const auto escape = editor.UpdateBrowsing(idle, 800, 480, true);
         const auto held = editor.UpdateBrowsing(idle, 800, 480, true);
         const auto again = editor.UpdateBrowsing(idle, 800, 480, false);
@@ -634,10 +633,10 @@ int main()
         screen.Refresh(kBrowserSlot);
         const auto click = [&screen](const GalaxyEggbert::Game::QuadBatch::Rect& r) {
             const int x = int((r.x0 + r.x1) * 0.5f), y = int((r.y0 + r.y1) * 0.5f);
-            (void)screen.Update(MouseState(x, y, 0, ButtonState::Pressed, ButtonState::Released, ButtonState::Released,
-                                           ButtonState::Released, ButtonState::Released));
-            return screen.Update(MouseState(x, y, 0, ButtonState::Released, ButtonState::Released,
-                                            ButtonState::Released, ButtonState::Released, ButtonState::Released));
+            (void)screen.Update(MouseState(x, y, 0, true, false, false,
+                                           false, false));
+            return screen.Update(MouseState(x, y, 0, false, false,
+                                            false, false, false));
         };
         using GAction = GalaxyBrowserScreen::Action;
         const auto hubPath = GalaxyWorldPath(kBrowserSlot, 1);
@@ -818,10 +817,10 @@ int main()
         screen.Refresh(kBrowserSlot);
         const auto click = [&screen](const GalaxyEggbert::Game::QuadBatch::Rect& r) {
             const int x = int((r.x0 + r.x1) * 0.5f), y = int((r.y0 + r.y1) * 0.5f);
-            (void)screen.Update(MouseState(x, y, 0, ButtonState::Pressed, ButtonState::Released, ButtonState::Released,
-                                           ButtonState::Released, ButtonState::Released));
-            return screen.Update(MouseState(x, y, 0, ButtonState::Released, ButtonState::Released,
-                                            ButtonState::Released, ButtonState::Released, ButtonState::Released));
+            (void)screen.Update(MouseState(x, y, 0, true, false, false,
+                                           false, false));
+            return screen.Update(MouseState(x, y, 0, false, false,
+                                            false, false, false));
         };
         (void)click(GalaxyBrowserScreen::ExportRect());
         const bool exportedHere = screen.Message() == "Galaxy exported to " +
@@ -855,10 +854,10 @@ int main()
         pages.Refresh(kBrowserSlot);
         const auto tap = [&pages](const GalaxyEggbert::Game::QuadBatch::Rect& r) {
             const int x = int((r.x0 + r.x1) * 0.5f), y = int((r.y0 + r.y1) * 0.5f);
-            (void)pages.Update(MouseState(x, y, 0, ButtonState::Pressed, ButtonState::Released, ButtonState::Released,
-                                          ButtonState::Released, ButtonState::Released));
-            return pages.Update(MouseState(x, y, 0, ButtonState::Released, ButtonState::Released,
-                                           ButtonState::Released, ButtonState::Released, ButtonState::Released));
+            (void)pages.Update(MouseState(x, y, 0, true, false, false,
+                                          false, false));
+            return pages.Update(MouseState(x, y, 0, false, false,
+                                           false, false, false));
         };
         (void)tap(GalaxyBrowserScreen::ImportRect());
         const bool ten = pages.ImportCount() == 10 && pages.ImportPage() == 0;
@@ -895,7 +894,7 @@ int main()
 
     // A galaxy's name: kept beside it, in its pack, its export's file name, typed on its screen.
     {
-        using Microsoft::Xna::Framework::Input::Keys;
+        using GalaxyEggbert::Input::Key;
         std::filesystem::remove_all(CustomWorldsDir(kStorageSlot), error);
         std::filesystem::remove_all(CustomWorldsDir(kBrowserSlot), error);
         std::filesystem::create_directories(GalaxyDir(kStorageSlot), error);
@@ -930,29 +929,29 @@ int main()
         named.Refresh(kStorageSlot);
         const auto tapName = [&named](const GalaxyEggbert::Game::QuadBatch::Rect& r) {
             const int x = int((r.x0 + r.x1) * 0.5f), y = int((r.y0 + r.y1) * 0.5f);
-            (void)named.Update(MouseState(x, y, 0, ButtonState::Pressed, ButtonState::Released, ButtonState::Released,
-                                          ButtonState::Released, ButtonState::Released));
-            return named.Update(MouseState(x, y, 0, ButtonState::Released, ButtonState::Released,
-                                           ButtonState::Released, ButtonState::Released, ButtonState::Released));
+            (void)named.Update(MouseState(x, y, 0, true, false, false,
+                                          false, false));
+            return named.Update(MouseState(x, y, 0, false, false,
+                                           false, false, false));
         };
         (void)tapName(GalaxyBrowserScreen::NameRect());
         const bool typing = named.Naming();
-        for (const auto& [key, shift] : std::vector<std::pair<Keys, bool>>{
-                 {Keys::S, true}, {Keys::K, false}, {Keys::Y, false}, {Keys::Space, false}, {Keys::D2, false},
-                 {Keys::X, false}, {Keys::Back, false}})
+        for (const auto& [key, shift] : std::vector<std::pair<Key, bool>>{
+                 {Key::S, true}, {Key::K, false}, {Key::Y, false}, {Key::Space, false}, {Key::D2, false},
+                 {Key::X, false}, {Key::Backspace, false}})
             named.TypeKey(key, shift);
-        named.TypeKey(Keys::Enter, false);
+        named.TypeKey(Key::Enter, false);
         check(typing && !named.Naming() && named.Name() == "Sky 2" && GalaxyName(kStorageSlot) == "Sky 2",
               "galaxy screen: a click on the title, typed keys (Shift, digits, Backspace), Enter keeps the name");
         (void)tapName(GalaxyBrowserScreen::NameRect());
-        named.TypeKey(Keys::Z, false);
-        const auto idle = MouseState(400, 240, 0, ButtonState::Released, ButtonState::Released, ButtonState::Released,
-                                     ButtonState::Released, ButtonState::Released);
+        named.TypeKey(Key::Z, false);
+        const auto idle = MouseState(400, 240, 0, false, false, false,
+                                     false, false);
         (void)named.Update(idle, true); // Escape
         const bool cancelled = !named.Naming() && named.Name() == "Sky 2" && GalaxyName(kStorageSlot) == "Sky 2";
         (void)named.Update(idle, false);
         (void)tapName(GalaxyBrowserScreen::NameRect());
-        named.TypeKey(Keys::Back, false);
+        named.TypeKey(Key::Backspace, false);
         (void)tapName({650.0f, 200.0f, 660.0f, 210.0f}); // a click off the keyboard keeps it
         check(cancelled && !named.Naming() && GalaxyName(kStorageSlot) == "Sky", // trimmed
               "galaxy screen: Escape leaves the name as it was; a click elsewhere keeps the one typed");

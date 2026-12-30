@@ -20,10 +20,9 @@ int main()
     using namespace GalaxyEggbert::Game;
     using namespace GalaxyEggbert::Editor;
     using GalaxyEggbert::Worlds::World;
-    using Microsoft::Xna::Framework::Input::ButtonState;
-    using Microsoft::Xna::Framework::Input::KeyboardState;
-    using Microsoft::Xna::Framework::Input::Keys;
-    using Microsoft::Xna::Framework::Input::MouseState;
+    using GalaxyEggbert::Input::KeyboardState;
+    using GalaxyEggbert::Input::Key;
+    using GalaxyEggbert::Input::MouseState;
 
     bool allOk = true;
     const auto check = [&allOk](bool condition, const char* message)
@@ -126,8 +125,8 @@ int main()
     constexpr int kViewportWidth = 800;
     constexpr int kViewportHeight = 480;
     const MouseState restMouse(
-        400, 240, 0, ButtonState::Released, ButtonState::Released,
-        ButtonState::Released, ButtonState::Released, ButtonState::Released);
+        400, 240, 0, false, false,
+        false, false, false);
 
     {
         const EditorPaletteLayout layout;
@@ -186,12 +185,12 @@ int main()
     {
         const MouseState down(
             static_cast<int>(x), static_cast<int>(y), 0,
-            ButtonState::Pressed, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released);
+            true, false, false,
+            false, false);
         const MouseState up(
             static_cast<int>(x), static_cast<int>(y), 0,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released);
+            false, false, false,
+            false, false);
         (void)palette.Update(down, kViewportWidth, kViewportHeight);
         return palette.Update(up, kViewportWidth, kViewportHeight);
     };
@@ -581,19 +580,19 @@ int main()
         WorldEditor editor;
         editor.SetWorldPath(kBackgroundSavePath);
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         const auto tap = [&](int x, int y)
         {
             const MouseState down(
-                x, y, 0, ButtonState::Pressed, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, true, false,
+                false, false, false);
             const MouseState up(
-                x, y, 0, ButtonState::Released, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, false, false,
+                false, false, false);
             editor.Update(KeyboardState{}, down, 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, up, 0.0f, 800, 480, camera, world);
         };
-        const auto pressKey = [&](Keys key)
+        const auto pressKey = [&](Key key)
         {
             editor.Update(KeyboardState{key}, restMouse, 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
@@ -605,13 +604,13 @@ int main()
               "the seventh thumbnail applies sky region 6 to the live world");
         check(editor.ConsumeNeedsPresentationRebuild(),
               "a thumbnail selection immediately rebuilds the background presentation");
-        pressKey(Keys::U);
+        pressKey(Key::U);
         check(world.skyRegion() == 3,
               "undo restores the background from before the thumbnail selection");
-        pressKey(Keys::R);
+        pressKey(Key::R);
         check(world.skyRegion() == 6,
               "redo restores the background thumbnail selection");
-        pressKey(Keys::Enter);
+        pressKey(Key::Enter);
         check(World::loadFromFile(kBackgroundSavePath).skyRegion() == 6,
               "saving persists the background chosen from the menu");
         std::remove(kBackgroundSavePath);
@@ -621,15 +620,15 @@ int main()
         World world;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         const auto tap = [&](int x, int y)
         {
             const MouseState down(
-                x, y, 0, ButtonState::Pressed, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, true, false,
+                false, false, false);
             const MouseState up(
-                x, y, 0, ButtonState::Released, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, false, false,
+                false, false, false);
             editor.Update(KeyboardState{}, down, 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, up, 0.0f, 800, 480, camera, world);
         };
@@ -653,15 +652,15 @@ int main()
         World world;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         const auto tap = [&](int x, int y)
         {
             const MouseState down(
-                x, y, 0, ButtonState::Pressed, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, true, false,
+                false, false, false);
             const MouseState up(
-                x, y, 0, ButtonState::Released, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, false, false,
+                false, false, false);
             editor.Update(KeyboardState{}, down, 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, up, 0.0f, 800, 480, camera, world);
         };
@@ -685,19 +684,19 @@ int main()
         WorldEditor editor;
         editor.SetWorldPath(kSpawnSavePath);
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         const auto tap = [&](int x, int y)
         {
             const MouseState down(
-                x, y, 0, ButtonState::Pressed, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, true, false,
+                false, false, false);
             const MouseState up(
-                x, y, 0, ButtonState::Released, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, false, false,
+                false, false, false);
             editor.Update(KeyboardState{}, down, 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, up, 0.0f, 800, 480, camera, world);
         };
-        const auto pressKey = [&](Keys key)
+        const auto pressKey = [&](Key key)
         {
             editor.Update(KeyboardState{key}, restMouse, 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
@@ -712,14 +711,14 @@ int main()
                   GalaxyEggbert::PlayerStart{color,50,0,23},
               "PLACE stores Level start at the exact red-preview cell");
         check(GalaxyEggbert::CollectMoveObjects(world).empty(),"placing a coloured player start creates no mine or other object");
-        pressKey(Keys::U);
+        pressKey(Key::U);
         check(!GalaxyEggbert::FindPlayerStart(world,color),
               "undo removes only the placed colour");
-        pressKey(Keys::R);
+        pressKey(Key::R);
         check(GalaxyEggbert::FindPlayerStart(world,color)==
                   GalaxyEggbert::PlayerStart{color,50,0,23},
               "redo restores the placed Level start");
-        pressKey(Keys::Enter);
+        pressKey(Key::Enter);
         const World loaded = World::loadFromFile(kSpawnSavePath);
         check(GalaxyEggbert::FindPlayerStart(loaded,color)==
                   GalaxyEggbert::PlayerStart{color,50,0,23},
@@ -727,43 +726,43 @@ int main()
         if (colour>1)
             check(loaded.hasSpawnPoint() && loaded.spawnX()==10 && loaded.spawnY()==1 && loaded.spawnZ()==10,
                   "orange/blue/green placement, Undo/Redo and save never overwrite the yellow start");
-        pressKey(Keys::NumPad6);
-        pressKey(Keys::Space);
+        pressKey(Key::NumPad6);
+        pressKey(Key::Space);
         check(GalaxyEggbert::FindPlayerStart(world,color)==GalaxyEggbert::PlayerStart{color,51,0,23},
               "placing the same colour again relocates only that colour");
-        pressKey(Keys::U);
+        pressKey(Key::U);
         check(GalaxyEggbert::FindPlayerStart(world,color)==GalaxyEggbert::PlayerStart{color,50,0,23},
               "Undo restores that colour's previous position");
-        pressKey(Keys::R);
-        pressKey(Keys::Delete);
+        pressKey(Key::R);
+        pressKey(Key::Delete);
         check(!GalaxyEggbert::FindPlayerStart(world,color),"Delete removes the selected colour at the placement cell");
-        pressKey(Keys::U);
+        pressKey(Key::U);
         check(GalaxyEggbert::FindPlayerStart(world,color)==GalaxyEggbert::PlayerStart{color,51,0,23},
               "Undo restores the removed colour");
         if (colour>1)
             check(world.spawnX()==10 && world.spawnY()==1 && world.spawnZ()==10,
                   "moving/deleting a non-yellow start preserves the single-player spawn");
-        pressKey(Keys::G);
+        pressKey(Key::G);
         const auto selected=editor.CurrentEditTarget(world);
         check(selected && selected->kind==WorldEditor::EditTarget::Kind::PlayerStart && selected->color==color,
               "G selects every coloured Blupi at the explicit coordinate");
-        pressKey(Keys::O);
+        pressKey(Key::O);
         check(GalaxyEggbert::FindPlayerStart(world,color)==GalaxyEggbert::PlayerStart{color,51,0,23,1},
               "O turns only the selected coloured start");
-        pressKey(Keys::U);
+        pressKey(Key::U);
         check(GalaxyEggbert::FindPlayerStart(world,color)->quarterTurns==0,"Undo restores the start heading");
-        pressKey(Keys::R);
-        pressKey(Keys::Enter);
+        pressKey(Key::R);
+        pressKey(Key::Enter);
         const auto turned=World::loadFromFile(kSpawnSavePath);
         check(GalaxyEggbert::FindPlayerStart(turned,color)->quarterTurns==1,"start heading survives save and reload");
         const auto yellow=GalaxyEggbert::FindPlayerStart(turned,GalaxyEggbert::PlayerStartColor::Yellow);
         check(yellow && std::fabs(GalaxyEggbert::PlayerStartYaw(*yellow)-(colour==1 ? -1.57079632679f : 0.f))<.0001f,
               "normal play reads the yellow heading and ignores other colours' headings");
-        pressKey(Keys::NumPad5);
-        pressKey(Keys::G);
-        editor.Update(KeyboardState{Keys::D},restMouse,.5f,800,480,camera,world);
+        pressKey(Key::NumPad5);
+        pressKey(Key::G);
+        editor.Update(KeyboardState{Key::D},restMouse,.5f,800,480,camera,world);
         editor.Update(KeyboardState{},restMouse,0.f,800,480,camera,world);
-        pressKey(Keys::O);
+        pressKey(Key::O);
         check(GalaxyEggbert::FindPlayerStart(world,color)->quarterTurns==2,
               "G selection persists after camera movement and remains rotatable");
         std::remove(kSpawnSavePath);
@@ -811,19 +810,19 @@ int main()
         WorldEditor editor;
         editor.SetWorldPath(kBigDecorSavePath);
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         const auto tap = [&](int x, int y)
         {
             const MouseState down(
-                x, y, 0, ButtonState::Pressed, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, true, false,
+                false, false, false);
             const MouseState up(
-                x, y, 0, ButtonState::Released, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                x, y, 0, false, false,
+                false, false, false);
             editor.Update(KeyboardState{}, down, 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, up, 0.0f, 800, 480, camera, world);
         };
-        const auto pressKey = [&](Keys key)
+        const auto pressKey = [&](Key key)
         {
             editor.Update(KeyboardState{key}, restMouse, 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
@@ -840,19 +839,19 @@ int main()
               "PLACE stores Tree in the separate non-colliding BigDecor layer");
         check(editor.ConsumeNeedsPresentationRebuild(),
               "BigDecor placement immediately requests a billboard rebuild");
-        pressKey(Keys::U);
+        pressKey(Key::U);
         check(GalaxyEggbert::CollectBigDecor(world).empty(),
               "undo removes a placed BigDecor billboard");
-        pressKey(Keys::R);
+        pressKey(Key::R);
         check(GalaxyEggbert::CollectBigDecor(world).size() == 1,
               "redo restores a placed BigDecor billboard");
         tap(30, 30);
         check(GalaxyEggbert::CollectBigDecor(world).empty(),
               "the delete tool removes BigDecor at the red-preview cell");
-        pressKey(Keys::U);
+        pressKey(Key::U);
         check(GalaxyEggbert::CollectBigDecor(world).size() == 1,
               "undo restores BigDecor removed through the delete tool");
-        pressKey(Keys::Enter);
+        pressKey(Key::Enter);
         const auto loaded =
             GalaxyEggbert::CollectBigDecor(World::loadFromFile(kBigDecorSavePath));
         check(loaded.size() == 1 && loaded[0].icon == 20,

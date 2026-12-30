@@ -2,7 +2,6 @@
 
 #include <GalaxyEggbert/Net/NetProtocol.hpp>
 
-#include <Microsoft/Xna/Framework/Game.hpp>
 
 #include <cstdint>
 #include <memory>
@@ -10,16 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace Microsoft::Xna::Framework::Net
-{
-    class NetworkSession;
-}
-namespace System
-{
-    class IAsyncResult;
-}
-
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     // The network game's link to CNA (plans/plan_gemultiplayer.md §7.1): a SystemLink session (ENet
     // over UDP, found by a broadcast on the local network) of up to four players, each signed in
@@ -42,7 +32,7 @@ namespace GalaxyEggbert::CNA
             Net::Message message;
         };
 
-        explicit NetSession(Microsoft::Xna::Framework::Game& game);
+        NetSession();
         ~NetSession();
         NetSession(const NetSession&) = delete;
         NetSession& operator=(const NetSession&) = delete;
@@ -114,12 +104,11 @@ namespace GalaxyEggbert::CNA
         void FinishFind();
         void AbandonFind();
 
-        Microsoft::Xna::Framework::Game& game_;
         bool servicesStarted_ = false;
         bool online_ = false, internet_ = false, signInShown_ = false;
         std::string server_;
-        Microsoft::Xna::Framework::Net::NetworkSession* session_ = nullptr;
-        System::IAsyncResult* findResult_ = nullptr;
+        void* session_ = nullptr;
+        void* findResult_ = nullptr;
         std::vector<FoundSession> found_;
         std::size_t lastFoundCount_ = 0;
         std::vector<Received> received_;

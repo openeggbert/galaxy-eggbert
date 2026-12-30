@@ -26,35 +26,40 @@
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
 #include <GalaxyEggbert/Game/WaterSurface.hpp>
 
-#include <Microsoft/Xna/Framework/Color.hpp>
+#include <GalaxyEggbert/Assets/SkinnedModel.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <optional>
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     using namespace GalaxyEggbert::Game;
-    using namespace GalaxyEggbert::CNA::detail;
+    using namespace GalaxyEggbert::App::detail;
 
     namespace
     {
-        using Microsoft::Xna::Framework::Matrix;
-        using Microsoft::Xna::Framework::Vector2;
-        using Microsoft::Xna::Framework::Vector3;
-        using Microsoft::Xna::Framework::Graphics::SkinnedModelEXT;
-        using Microsoft::Xna::Framework::Graphics::Texture2D;
+        using Math::Mat4;
+        using Math::Vec2;
+        using Math::Vec3;
+        using Assets::SkinnedModel;
+        using Render::Texture;
 
         constexpr float kPi = 3.14159265358979f;
 
-        CnaEngine::Graphics::UvRect Uv(const ObjectIconUv& uv)
+        Render::UvRect Uv(const ObjectIconUv& uv)
         {
-            return CnaEngine::Graphics::UvRect{uv.U0, uv.V0, uv.U1, uv.V1};
+            return Render::UvRect{uv.U0, uv.V0, uv.U1, uv.V1};
         }
 
-        SceneQuad Quad(const Vector3& center, const Vector2& size, const Vector3& right, const Vector3& up,
-                       const CnaEngine::Graphics::UvRect& uv, int sourceObject = -1, int sourceIcon = -1)
+        SceneQuad Quad(const Vec3& center, const Vec2& size, const Vec3& right, const Vec3& up,
+                       const Render::UvRect& uv, int sourceObject = -1, int sourceIcon = -1)
         {
             SceneQuad quad;
             quad.center = center;
@@ -69,25 +74,25 @@ namespace GalaxyEggbert::CNA
 
         // Each part's texture: `face` on the face part, else `other(part texture)` (nullptr keeps it).
         template <typename Other>
-        std::vector<Texture2D*> PartTextures(const SkinnedModelEXT& model, Texture2D* face, const std::string& facePart,
+        std::vector<const Texture*> PartTextures(const SkinnedModel& model, const Texture* face, const std::string& facePart,
                                              Other&& other)
         {
-            std::vector<Texture2D*> textures;
-            textures.reserve(model.Parts.size());
-            for (const auto& part : model.Parts)
+            std::vector<const Texture*> textures;
+            textures.reserve(model.Parts().size());
+            for (const auto& part : model.Parts())
             {
-                textures.push_back(face != nullptr && part.Name == facePart ? face : other(part.Texture));
+                textures.push_back(face != nullptr && part.name == facePart ? face : other(part.texture.get()));
             }
             return textures;
         }
 
-        std::vector<Texture2D*> PartTextures(const SkinnedModelEXT& model, Texture2D* face, const std::string& facePart)
+        std::vector<const Texture*> PartTextures(const SkinnedModel& model, const Texture* face, const std::string& facePart)
         {
             if (face == nullptr)
             {
                 return {};
             }
-            return PartTextures(model, face, facePart, [](Texture2D*) -> Texture2D* { return nullptr; });
+            return PartTextures(model, face, facePart, [](const Texture*) -> const Texture* { return nullptr; });
         }
     }
 
@@ -149,12 +154,12 @@ namespace GalaxyEggbert::CNA
         // These aids are drawn after the world's effects finish: no fog, depth or tone mapping
         // can hide a target. Simulation boxes stay in collision space until this one conversion.
         if (phase_ != GalaxyEggbert::Def::GamePhase::Play && phase_ != GalaxyEggbert::Def::GamePhase::Pause) return;
-        using Microsoft::Xna::Framework::Color;
+        using Math::Color;
         const auto addBox = [&](const SolidBox& b, Color color, bool raw = false) {
             const float ox = raw ? float(WorldRuntime::kWorldCenterX) : 0;
             const float oz = raw ? float(WorldRuntime::kWorldCenterZ) : 0;
-            frame.aidBoxes.push_back({Vector3((b.minX+b.maxX)*.5f-ox,(b.minY+b.maxY)*.5f-.5f,(b.minZ+b.maxZ)*.5f-oz),
-                Vector3(b.maxX-b.minX,b.maxY-b.minY,b.maxZ-b.minZ),color});
+            frame.aidBoxes.push_back({Vec3((b.minX+b.maxX)*.5f-ox,(b.minY+b.maxY)*.5f-.5f,(b.minZ+b.maxZ)*.5f-oz),
+                Vec3(b.maxX-b.minX,b.maxY-b.minY,b.maxZ-b.minZ),color});
         };
         if (cheatChunks_ && terrainRenderer_)
             for (const auto& box : terrainRenderer_->DiagnosticChunks()) frame.aidBoxes.push_back(box);
@@ -165,7 +170,7 @@ namespace GalaxyEggbert::CNA
             {
                 const auto& a=points[i-1]; const auto& b=points[i];
                 const int alpha=static_cast<int>(220*(PositionTrail::kTicks-points.size()+i+1)/PositionTrail::kTicks);
-                frame.aidLines.push_back({Vector3(a[0],a[1]-.45f,a[2]), Vector3(b[0],b[1]-.45f,b[2]),Color(80,255,180,alpha)});
+                frame.aidLines.push_back({Vec3(a[0],a[1]-.45f,a[2]), Vec3(b[0],b[1]-.45f,b[2]),Color(80,255,180,alpha)});
             }
         }
         if (cheatHitbox_)
@@ -182,7 +187,7 @@ namespace GalaxyEggbert::CNA
             {
                 const auto visual = ResolveObjectVisual(obj.type,int(obj.phase),obj.visualIcon);
                 SceneXrayMarker marker;
-                marker.center = Vector3(obj.currentX,obj.currentY,obj.currentZ);
+                marker.center = Vec3(obj.currentX,obj.currentY,obj.currentZ);
                 marker.color = def.levelExit ? Color(255,100,255) :
                     def.semanticKind == ObjectSemanticKind::Collectible ? Color(255,220,60) : Color(100,255,160);
                 marker.sheet = visual.textureSource == ObjectTextureSource::ObjectM ? SceneSheet::ObjectM : SceneSheet::Element;
@@ -314,12 +319,12 @@ namespace GalaxyEggbert::CNA
                     continue;
                 }
                 // A blast of several objects (a crate wall) is one light.
-                const Vector3 at(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ);
+                const Vec3 at(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ);
                 if (NearAnyLight(strong, at, 3.0f))
                 {
                     continue;
                 }
-                strong.push_back(ScenePointLight{at, Vector3(1.0f, 0.62f, 0.28f) * 0.85f, 4.5f});
+                strong.push_back(ScenePointLight{at, Vec3(1.0f, 0.62f, 0.28f) * 0.85f, 4.5f});
             }
             if (terrainRenderer_)
             {
@@ -327,7 +332,7 @@ namespace GalaxyEggbert::CNA
                 {
                     for (const auto& cell : terrainRenderer_->BlitzCells())
                     {
-                        strong.push_back(ScenePointLight{cell, Vector3(0.6f, 0.75f, 1.0f) * 1.8f, 6.0f});
+                        strong.push_back(ScenePointLight{cell, Vec3(0.6f, 0.75f, 1.0f) * 1.8f, 6.0f});
                     }
                 }
                 // The lava: its nearest cells, a light every few blocks, flickering.
@@ -335,13 +340,13 @@ namespace GalaxyEggbert::CNA
                 for (std::size_t i = 0; i < lava.size(); ++i)
                 {
                     const float flicker = 0.85f + 0.15f * std::sin(t * 7.3f + static_cast<float>(i + 1) * 1.7f);
-                    weak.push_back(ScenePointLight{lava[i] + Vector3(0.0f, 0.45f, 0.0f),
-                                                   Vector3(1.0f, 0.42f, 0.1f) * (0.9f * flicker), 3.5f});
+                    weak.push_back(ScenePointLight{lava[i] + Vec3(0.0f, 0.45f, 0.0f),
+                                                   Vec3(1.0f, 0.42f, 0.1f) * (0.9f * flicker), 3.5f});
                 }
             }
             for (const auto& cell : electrodeCells_)
             {
-                weak.push_back(ScenePointLight{Vector3(cell.x, cell.y, cell.z), Vector3(0.55f, 0.75f, 1.0f) * 0.9f, 2.5f});
+                weak.push_back(ScenePointLight{Vec3(cell.x, cell.y, cell.z), Vec3(0.55f, 0.75f, 1.0f) * 0.9f, 2.5f});
             }
             effects.lights = SelectSceneLights(cameraTarget_, std::move(strong), std::move(weak),
                                                static_cast<std::size_t>(SceneShaders::kMaxLights));
@@ -372,10 +377,10 @@ namespace GalaxyEggbert::CNA
                         quads.end());
         }
         AppendSceneMoments();
-        const auto invView = Matrix::Invert(camera_.View());
+        const auto invView = Math::Inverse(camera_.View());
         // Between two steps (the Setup's frame rate above 60): back along their way by what is left of
         // the step, as the camera and the objects are drawn part way.
-        effectParticles_.Append(effects.particles, invView.getRightProperty(), invView.getUpProperty(), particleLag_);
+        effectParticles_.Append(effects.particles, invView.Right(), invView.Up(), particleLag_);
     }
 
     void GalaxyEggbertGame::ApplySpriteGi(SceneFrame& frame)
@@ -391,13 +396,13 @@ namespace GalaxyEggbert::CNA
             spriteGiTerrain_ = terrainRenderer_.get();
         }
         const auto& world = worldRuntime_.GetWorld();
-        const Microsoft::Xna::Framework::Vector3 up(0.0f, 1.0f, 0.0f);
-        const auto at = [&](const Microsoft::Xna::Framework::Vector3& p)
+        const Math::Vec3 up(0.0f, 1.0f, 0.0f);
+        const auto at = [&](const Math::Vec3& p)
         {
             // The cell it stands in (blocks are centred on whole numbers; WorldRuntime's centre on X and Z).
-            const int x = static_cast<int>(std::lround(p.X)) + WorldRuntime::kWorldCenterX;
-            const int y = static_cast<int>(std::lround(p.Y));
-            const int z = static_cast<int>(std::lround(p.Z)) + WorldRuntime::kWorldCenterZ;
+            const int x = static_cast<int>(std::lround(p.x)) + WorldRuntime::kWorldCenterX;
+            const int y = static_cast<int>(std::lround(p.y));
+            const int z = static_cast<int>(std::lround(p.z)) + WorldRuntime::kWorldCenterZ;
             const std::uint64_t key = (static_cast<std::uint64_t>(static_cast<std::uint16_t>(x)) << 32u) |
                                       (static_cast<std::uint64_t>(static_cast<std::uint16_t>(y)) << 16u) |
                                       static_cast<std::uint64_t>(static_cast<std::uint16_t>(z));
@@ -440,14 +445,14 @@ namespace GalaxyEggbert::CNA
         const bool ground = blupi_.IsOnGround();
         const bool swimming = blupi_.IsNage();
         const bool teleporting = blupi_.IsTeleporting();
-        const Vector3 feet(blupi_.GetX(), blupi_.GetY() - 0.5f, blupi_.GetZ());
+        const Vec3 feet(blupi_.GetX(), blupi_.GetY() - 0.5f, blupi_.GetZ());
         if (seen && stepped > 0)
         {
             // Landing after a jump or a fall (not a step), and running on foot.
             if (ground && !momentWasGround_ && momentAirTicks_ >= 12 && !swimming)
             {
                 particles.Burst(ParticleKind::Dust, 1, SceneSheet::Element, element(181), feet, 10,
-                                Microsoft::Xna::Framework::Color(214, 196, 168, 255));
+                                Math::Color(214, 196, 168, 255));
             }
             const auto anim = blupi_.GetAnimState();
             if (ground && !swimming && anim == BlupiController::AnimState::March)
@@ -455,20 +460,20 @@ namespace GalaxyEggbert::CNA
                 if (const int puffs = particles.Crossed(9); puffs > 0)
                 {
                     particles.Burst(ParticleKind::Dust, 2, SceneSheet::Element, element(179 + (tick / 9) % 4), feet,
-                                    puffs * 2, Microsoft::Xna::Framework::Color(214, 196, 168, 200));
+                                    puffs * 2, Math::Color(214, 196, 168, 200));
                 }
             }
             // Into the water: a splash at its top.
             if (swimming && !momentWasSwimming_)
             {
                 particles.Burst(ParticleKind::Splash, 3, SceneSheet::ObjectM, tileAtlas_.GetTileUv(101),
-                                feet + Vector3(0.0f, 0.4f, 0.0f), 14);
+                                feet + Vec3(0.0f, 0.4f, 0.0f), 14);
             }
             // Under it: a bubble now and then.
             const auto& world = worldRuntime_.GetWorld();
-            const Vector3 head = feet + Vector3(0.0f, 0.8f, 0.0f);
-            if (swimming && GalaxyEggbert::Game::WaterViewImmersion(world, head.X + WorldRuntime::kWorldCenterX, head.Y,
-                                                                    head.Z + WorldRuntime::kWorldCenterZ) > 0.9f)
+            const Vec3 head = feet + Vec3(0.0f, 0.8f, 0.0f);
+            if (swimming && GalaxyEggbert::Game::WaterViewImmersion(world, head.x + WorldRuntime::kWorldCenterX, head.y,
+                                                                    head.z + WorldRuntime::kWorldCenterZ) > 0.9f)
             {
                 if (const int bubbles = particles.Crossed(14); bubbles > 0)
                 {
@@ -480,7 +485,7 @@ namespace GalaxyEggbert::CNA
             if (teleporting != momentWasTeleporting_)
             {
                 particles.Burst(ParticleKind::Flash, 5, SceneSheet::Element, element(152 + tick % 5),
-                                feet + Vector3(0.0f, 0.5f, 0.0f), 24, Microsoft::Xna::Framework::Color(255, 250, 220, 255));
+                                feet + Vec3(0.0f, 0.5f, 0.0f), 24, Math::Color(255, 250, 220, 255));
             }
         }
         if (stepped > 0)
@@ -498,11 +503,11 @@ namespace GalaxyEggbert::CNA
             {
                 auto lava = terrainRenderer_->LavaCells();
                 const auto& target = cameraTarget_;
-                const auto far = [&](const Vector3& p) {
-                    const float dx = p.X - target.X, dz = p.Z - target.Z, dy = p.Y - target.Y;
+                const auto far = [&](const Vec3& p) {
+                    const float dx = p.x - target.x, dz = p.z - target.z, dy = p.y - target.y;
                     return dx * dx + dy * dy + dz * dz;
                 };
-                std::sort(lava.begin(), lava.end(), [&](const Vector3& a, const Vector3& b) { return far(a) < far(b); });
+                std::sort(lava.begin(), lava.end(), [&](const Vec3& a, const Vec3& b) { return far(a) < far(b); });
                 const std::size_t near = std::min<std::size_t>(lava.size(), 24);
                 for (int k = 0; k < sparks && near > 0; ++k)
                 {
@@ -513,8 +518,8 @@ namespace GalaxyEggbert::CNA
                         continue;
                     }
                     particles.Burst(ParticleKind::Ember, 6 + static_cast<int>(pick), SceneSheet::Element,
-                                    element(152 + (tick / 4 + k) % 5), lava[pick] + Vector3(0.0f, 0.45f, 0.0f), 1,
-                                    Microsoft::Xna::Framework::Color(255, 150, 40, 255));
+                                    element(152 + (tick / 4 + k) % 5), lava[pick] + Vec3(0.0f, 0.45f, 0.0f), 1,
+                                    Math::Color(255, 150, 40, 255));
                 }
             }
         }
@@ -542,15 +547,15 @@ namespace GalaxyEggbert::CNA
             {
                 continue; // drawn as Decor/chenille.rds in the model pass
             }
-            const Vector3 center(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ);
+            const Vec3 center(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ);
             const auto tileUv = tileAtlas_.GetTileUv(visual.icon);
-            const auto addBox = [&](const Vector3& boxCenter, const Vector3& size,
-                                    const CnaEngine::Graphics::BoxFaces& faces) {
+            const auto addBox = [&](const Vec3& boxCenter, const Vec3& size,
+                                    const Render::BoxFaces& faces) {
                 frame.cubes.push_back(SceneCube{boxCenter, size, faces});
             };
-            const auto allFaces = [](const CnaEngine::Graphics::UvRect& uv) {
-                CnaEngine::Graphics::BoxFaces faces;
-                faces.fill(CnaEngine::Graphics::BoxFaceStyle{true, uv});
+            const auto allFaces = [](const Render::UvRect& uv) {
+                Render::BoxFaces faces;
+                faces.fill(Render::BoxFaceStyle{true, uv});
                 return faces;
             };
             if (obj.type == GalaxyEggbert::Def::ObjectType::ObjectType1 &&
@@ -561,8 +566,8 @@ namespace GalaxyEggbert::CNA
                 const float dv = tileUv.v1 - tileUv.v0;
                 for (const auto& part : LiftVisualParts())
                 {
-                    addBox(center + Vector3(0.0f, part.centerYOffset, 0.0f), Vector3(part.width, part.height, part.width),
-                           allFaces(CnaEngine::Graphics::UvRect{tileUv.u0 + part.u0 * du, tileUv.v0 + part.v0 * dv,
+                    addBox(center + Vec3(0.0f, part.centerYOffset, 0.0f), Vec3(part.width, part.height, part.width),
+                           allFaces(Render::UvRect{tileUv.u0 + part.u0 * du, tileUv.v0 + part.v0 * dv,
                                                                 tileUv.u0 + part.u1 * du, tileUv.v0 + part.v1 * dv}));
                 }
                 continue;
@@ -573,12 +578,12 @@ namespace GalaxyEggbert::CNA
             if (obj.type == GalaxyEggbert::Def::ObjectType::ObjectType1 &&
                 definition.renderMode == GalaxyEggbert::BlockRenderMode::DirectionalCube)
             {
-                CnaEngine::Graphics::BoxFaces faces;
+                Render::BoxFaces faces;
                 ConfigureDirectionalCubeFaces(visual.icon, tileUv, tileAtlas_.GetTileUv(107), faces);
-                addBox(center, Vector3(1.0f, 1.0f, 1.0f), faces);
+                addBox(center, Vec3(1.0f, 1.0f, 1.0f), faces);
                 continue;
             }
-            addBox(center, Vector3(1.0f, 1.0f, 1.0f), allFaces(tileUv));
+            addBox(center, Vec3(1.0f, 1.0f, 1.0f), allFaces(tileUv));
         }
         // The crates blown away (InteractionSystem::ByeByePiece, BD-0049): each its cube, spinning
         // about the view axis where it flies.
@@ -595,8 +600,8 @@ namespace GalaxyEggbert::CNA
                 continue;
             }
             SceneCubePiece cube;
-            cube.world = Matrix::CreateRotationZ(-piece.rotationDegrees * 3.14159265f / 180.0f) *
-                         Matrix::CreateTranslation(piece.x, ResolveObjectVisualCenterY(piece.look.type, piece.y), piece.z);
+            cube.world = Math::RotationZ(-piece.rotationDegrees * 3.14159265f / 180.0f) *
+                         Math::Translation(piece.x, ResolveObjectVisualCenterY(piece.look.type, piece.y), piece.z);
             cube.uv = tileAtlas_.GetTileUv(visual.icon);
             frame.cubePieces.push_back(cube);
         }
@@ -608,7 +613,7 @@ namespace GalaxyEggbert::CNA
         // life-loss Voyage, on the frame tables' invisible frames, and drawn as his sprite where the
         // original's death is a sprite. A frame drawn before the first Play tick has no clip yet.
         if (phase_ == GalaxyEggbert::Def::GamePhase::Editor || cameraMode_ != CameraMode::ThirdPersonModel ||
-            !blupiModelLoaded_ || !blupiEffect_ || blupiModel_->Clips.count(blupiActiveClipName_) == 0 ||
+            !blupiModelLoaded_ || !blupiEffect_ || blupiModel_->Clips().count(blupiActiveClipName_) == 0 ||
             (blupiModelIsReal_ && blupi_.IsAnimIconInvisible()) || BlupiDrawnAsDeathSprite())
         {
             return;
@@ -637,16 +642,16 @@ namespace GalaxyEggbert::CNA
         {
             // Burnt black: soot, no sheen; glued, the puddle's dark green.
             body.tinted = true;
-            body.tint = gluePuddle ? Vector3(0.20f, 0.32f, 0.03f) : Vector3(kCharredShade, kCharredShade, kCharredShade);
+            body.tint = gluePuddle ? Vec3(0.20f, 0.32f, 0.03f) : Vec3(kCharredShade, kCharredShade, kCharredShade);
         }
         body.partTextures = PartTextures(*blupiModel_, BlupiFaceTexture(), blupiFacePart_);
         if (const int team = NetTeam(); team != 0 && blupiModelIsReal_)
         {
             // His team's colour in a network game (SB2's coloured Blupi channels, decor.cpp:211-224).
-            Texture2D* face = BlupiFaceTexture();
+            const Texture* face = BlupiFaceTexture();
             body.partTextures.clear();
-            for (const auto& part : blupiModel_->Parts)
-                body.partTextures.push_back(TeamTexture(team, face && part.Name == blupiFacePart_ ? face : part.Texture));
+            for (const auto& part : blupiModel_->Parts())
+                body.partTextures.push_back(TeamTexture(team, face && part.name == blupiFacePart_ ? face : part.texture.get()));
         }
         models.push_back(std::move(body));
 
@@ -655,7 +660,7 @@ namespace GalaxyEggbert::CNA
         // clip time.
         for (const auto& [vehicleName, vehicle] : blupiVehicles_)
         {
-            if (vehicle->Clips.find(blupiActiveClipName_) == vehicle->Clips.end())
+            if (vehicle->Clips().find(blupiActiveClipName_) == vehicle->Clips().end())
             {
                 continue;
             }
@@ -672,7 +677,7 @@ namespace GalaxyEggbert::CNA
         // The Hide's fading ghosts behind him.
         for (const auto& ghost : hideGhosts_)
         {
-            if (blupiModel_->Clips.count(ghost.clip) == 0)
+            if (blupiModel_->Clips().count(ghost.clip) == 0)
             {
                 continue;
             }
@@ -725,12 +730,12 @@ namespace GalaxyEggbert::CNA
             model.seconds = 0.0;
             model.loop = false;
             // Facing +X, turned in the editor a quarter at a time (OR-0071).
-            model.world = Matrix::CreateScale(kRealModelScale) * Matrix::CreateRotationX(skateStand) *
-                          Matrix::CreateRotationY(skateSpin) *
-                          Matrix::CreateRotationY(kHalfPi * static_cast<float>(
+            model.world = Math::Scale(kRealModelScale) * Math::RotationX(skateStand) *
+                          Math::RotationY(skateSpin) *
+                          Math::RotationY(kHalfPi * static_cast<float>(
                                                                1 + CellObjectQuarterTurns(obj.posStartX, obj.posStartY,
                                                                                           obj.posStartZ))) *
-                          Matrix::CreateTranslation(obj.currentX, obj.currentY - 0.5f + skateLift, obj.currentZ);
+                          Math::Translation(obj.currentX, obj.currentY - 0.5f + skateLift, obj.currentZ);
             model.editorSelected = SceneEditorSelected(static_cast<int>(TargetKind::Object),
                                                        obj.posStartX + WorldRuntime::kWorldCenterX, obj.posStartY,
                                                        obj.posStartZ + WorldRuntime::kWorldCenterZ);
@@ -751,10 +756,10 @@ namespace GalaxyEggbert::CNA
             model.clip = helicopter.clip;
             model.seconds = 0.0;
             model.loop = false;
-            model.world = Matrix::CreateScale(kRealModelScale) * Matrix::CreateRotationY(kHalfPi) *
-                          Matrix::CreateTranslation(0.0f, -0.5f, 0.0f) *
-                          Matrix::CreateRotationZ(-piece.rotationDegrees * 3.14159265f / 180.0f) *
-                          Matrix::CreateTranslation(piece.x, piece.y, piece.z);
+            model.world = Math::Scale(kRealModelScale) * Math::RotationY(kHalfPi) *
+                          Math::Translation(0.0f, -0.5f, 0.0f) *
+                          Math::RotationZ(-piece.rotationDegrees * 3.14159265f / 180.0f) *
+                          Math::Translation(piece.x, piece.y, piece.z);
             models.push_back(std::move(model));
         }
     }
@@ -764,8 +769,8 @@ namespace GalaxyEggbert::CNA
         // OR-0063 (EnemyBlupi.hpp): his model and his helicopter or tank in the clip and frame the
         // original's icon shows, the textures turned green and blue as blupi1.png's, facing along the
         // patrol. A turn swings his front past the camera, as the sprites turn through their viewer.
-        const auto cameraPosition = Matrix::Invert(camera_.View()).getTranslationProperty();
-        const auto recolored = [&](Texture2D* texture) -> Texture2D*
+        const auto cameraPosition = Math::Inverse(camera_.View()).Translation();
+        const auto recolored = [&](const Texture* texture) -> const Texture*
         {
             const auto found = enemyBlupiTextures_.find(texture);
             return found != enemyBlupiTextures_.end() ? found->second.get() : texture;
@@ -780,7 +785,7 @@ namespace GalaxyEggbert::CNA
             const bool tank = obj.type == GalaxyEggbert::Def::ObjectType::ObjectType33;
             const auto pose = GalaxyEggbert::Game::ResolveEnemyBlupiPose(tank, obj.patrolStep, obj.patrolTime);
             const std::string clip = GalaxyEggbert::Game::EnemyBlupiClipName(pose.clip);
-            if (blupiModel_->Clips.count(clip) == 0)
+            if (blupiModel_->Clips().count(clip) == 0)
             {
                 continue;
             }
@@ -792,15 +797,15 @@ namespace GalaxyEggbert::CNA
             const float yawStart = still ? -kPi * 0.5f : std::atan2(-dx, -dz);
             const float towardEnd = still ? 1.0f : pose.towardEnd;
             // The side the turn swings through: the one facing the camera half way.
-            const float toCameraX = cameraPosition.X - obj.currentX;
-            const float toCameraZ = cameraPosition.Z - obj.currentZ;
+            const float toCameraX = cameraPosition.x - obj.currentX;
+            const float toCameraZ = cameraPosition.z - obj.currentZ;
             const float midLeft = yawStart + kPi * 0.5f;
             const float side = std::sin(midLeft) * toCameraX + std::cos(midLeft) * toCameraZ >= 0.0f ? 1.0f : -1.0f;
             const float yaw = yawStart + side * kPi * towardEnd;
             const float seconds = pose.clipTicks / 20.0f;
-            const auto world = Matrix::CreateScale(kRealModelScale) * Matrix::CreateRotationY(yaw) *
-                               Matrix::CreateTranslation(obj.currentX, obj.currentY - 0.5f, obj.currentZ);
-            Texture2D* face = nullptr;
+            const auto world = Math::Scale(kRealModelScale) * Math::RotationY(yaw) *
+                               Math::Translation(obj.currentX, obj.currentY - 0.5f, obj.currentZ);
+            const Texture* face = nullptr;
             if (const auto faces = blupiClipFaces_.find(clip); faces != blupiClipFaces_.end() && !faces->second.empty())
             {
                 const auto frame = static_cast<std::size_t>(seconds * blupiFaceRate_) % faces->second.size();
@@ -819,7 +824,7 @@ namespace GalaxyEggbert::CNA
             models.push_back(std::move(body));
             for (const auto& [vehicleName, vehicle] : blupiVehicles_)
             {
-                if (vehicle->Clips.count(clip) == 0)
+                if (vehicle->Clips().count(clip) == 0)
                 {
                     continue;
                 }
@@ -870,21 +875,21 @@ namespace GalaxyEggbert::CNA
             {
                 model.cullRadius = objectModelRadii_[index] * std::max(1.0f, std::fabs(depthScale)) +
                                    static_cast<float>(std::abs(pose.offsetX) + std::abs(pose.offsetY)) / 64.0f + 1.0f;
-                model.cullCenter = Vector3(x, y, z);
+                model.cullCenter = Vec3(x, y, z);
             }
             // Mirroring turns the triangles' winding around (a negative depth scale too).
             model.cull = (pose.mirror != 0) != (depthScale < 0.0f) ? SceneCull::Clockwise : SceneCull::CounterClockwise;
             model.world =
-                Matrix::CreateRotationY(pose.yawDegrees * kDegrees) *
-                Matrix::CreateScale(pose.mirror == 1 ? -1.0f : 1.0f, pose.mirror == 2 ? -1.0f : 1.0f, 1.0f) *
-                Matrix::CreateTranslation((pose.mirror == 1 ? -kFlipShift : 0.0f) + static_cast<float>(pose.offsetX) / 64.0f,
+                Math::RotationY(pose.yawDegrees * kDegrees) *
+                Math::Scale(pose.mirror == 1 ? -1.0f : 1.0f, pose.mirror == 2 ? -1.0f : 1.0f, 1.0f) *
+                Math::Translation((pose.mirror == 1 ? -kFlipShift : 0.0f) + static_cast<float>(pose.offsetX) / 64.0f,
                                           (pose.mirror == 2 ? kFlipShift : 0.0f) - static_cast<float>(pose.offsetY) / 64.0f,
                                           0.0f) *
-                Matrix::CreateScale(1.0f, 1.0f, depthScale) *
+                Math::Scale(1.0f, 1.0f, depthScale) *
                 // Scaled about the cell's top (the drip's smallest drops, DripShrink).
-                Matrix::CreateTranslation(0.0f, -0.5f, 0.0f) * Matrix::CreateScale(topScale) *
-                Matrix::CreateTranslation(0.0f, 0.5f, 0.0f) * Matrix::CreateRotationZ(rollRadians) *
-                Matrix::CreateRotationY(turnRadians) * Matrix::CreateTranslation(x, y, z);
+                Math::Translation(0.0f, -0.5f, 0.0f) * Math::Scale(topScale) *
+                Math::Translation(0.0f, 0.5f, 0.0f) * Math::RotationZ(rollRadians) *
+                Math::RotationY(turnRadians) * Math::Translation(x, y, z);
             model.sawSeconds = pose.seconds;
             model.boothFrontOnly = boothFrontOnly;
             model.editorSelected = tintModelCell;
@@ -965,18 +970,18 @@ namespace GalaxyEggbert::CNA
                 if (teamBomb != 0 && drawn.model != nullptr)
                 {
                     drawn.partTextures.clear();
-                    for (const auto& part : drawn.model->Parts) drawn.partTextures.push_back(TeamTexture(teamBomb, part.Texture));
+                    for (const auto& part : drawn.model->Parts()) drawn.partTextures.push_back(TeamTexture(teamBomb, part.texture.get()));
                 }
                 if (obj.type == GalaxyEggbert::Def::ObjectType::ObjectType56 && dynamiteSparks_.count(icon) != 0)
                 {
                     // Centre of the terminal ring in the shipped dynamite_rd_6e6e00 mesh at Frames=0
                     // (model space). Anchor the star to the fuse, so orbiting the camera or turning the
                     // object cannot detach it.
-                    const auto tip = Vector3::Transform(Vector3(0.22986f, -0.38538f, 0.51735f),
-                                                        Matrix::CreateRotationY(turn));
-                    dynamiteSparkCells_.push_back({static_cast<std::uint16_t>(icon), obj.currentX + tip.X,
-                                                   ResolveObjectVisualCenterY(obj.type, obj.currentY) + tip.Y,
-                                                   obj.currentZ + tip.Z, 0.0f});
+                    const auto tip = Math::TransformPoint(Vec3(0.22986f, -0.38538f, 0.51735f),
+                                                        Math::RotationY(turn));
+                    dynamiteSparkCells_.push_back({static_cast<std::uint16_t>(icon), obj.currentX + tip.x,
+                                                   ResolveObjectVisualCenterY(obj.type, obj.currentY) + tip.y,
+                                                   obj.currentZ + tip.z, 0.0f});
                 }
             }
         }
@@ -1222,20 +1227,20 @@ namespace GalaxyEggbert::CNA
                 const float c = std::cos(cell.yaw), s = std::sin(cell.yaw);
                 // Model (x, y, z) to the world: CreateRotationY(yaw), then the cell.
                 const auto toWorld = [&](float x, float y, float z) {
-                    return Vector3(cell.x + x * c + z * s, cell.y + y, cell.z - x * s + z * c);
+                    return Vec3(cell.x + x * c + z * s, cell.y + y, cell.z - x * s + z * c);
                 };
                 const float midX = (decal.left + decal.right) * 0.5f;
                 const float midY = (decal.top + decal.bottom) * 0.5f;
-                const Vector2 size(decal.right - decal.left, decal.top - decal.bottom);
+                const Vec2 size(decal.right - decal.left, decal.top - decal.bottom);
                 constexpr float kLift = 0.004f;
-                const Vector3 right(c, 0.0f, -s);
-                const Vector3 up(0.0f, 1.0f, 0.0f);
+                const Vec3 right(c, 0.0f, -s);
+                const Vec3 up(0.0f, 1.0f, 0.0f);
                 SceneDecal sceneDecal;
                 sceneDecal.texture = decal.texture.get();
                 sceneDecal.quads.push_back(Quad(toWorld(midX, midY, decal.depth + kLift), size, right, up,
-                                                CnaEngine::Graphics::UvRect{0.0f, 0.0f, 1.0f, 1.0f}));
-                sceneDecal.quads.push_back(Quad(toWorld(-midX, midY, -decal.depth - kLift), size, Vector3(-c, 0.0f, s),
-                                                up, CnaEngine::Graphics::UvRect{0.0f, 0.0f, 1.0f, 1.0f}));
+                                                Render::UvRect{0.0f, 0.0f, 1.0f, 1.0f}));
+                sceneDecal.quads.push_back(Quad(toWorld(-midX, midY, -decal.depth - kLift), size, Vec3(-c, 0.0f, s),
+                                                up, Render::UvRect{0.0f, 0.0f, 1.0f, 1.0f}));
                 frame.signDecals.push_back(std::move(sceneDecal));
             }
         }
@@ -1249,15 +1254,15 @@ namespace GalaxyEggbert::CNA
             const int glueFrame = std::clamp(blupi_.GetRawAnimIcon() - 168, 0, 3);
             const auto iconUv = GetElementIconUv(168 + glueFrame);
             const auto& texel = GalaxyEggbert::Game::kGlueTexel[static_cast<std::size_t>(glueFrame)];
-            const Vector2 uv(iconUv.U0 + texel[0] * (iconUv.U1 - iconUv.U0), iconUv.V0 + texel[1] * (iconUv.V1 - iconUv.V0));
+            const Vec2 uv(iconUv.U0 + texel[0] * (iconUv.U1 - iconUv.U0), iconUv.V0 + texel[1] * (iconUv.V1 - iconUv.V0));
             const float turn = kPi - blupi_.GetYaw();
             const float c = std::cos(turn), s = std::sin(turn);
-            const Vector3 origin(blupi_.GetX(), blupi_.GetY() - 0.5f + 30.0f / 64.0f, blupi_.GetZ());
+            const Vec3 origin(blupi_.GetX(), blupi_.GetY() - 0.5f + 30.0f / 64.0f, blupi_.GetZ());
             auto mesh = MakeTexturedMeshBuilder();
             GalaxyEggbert::Game::AppendPolylineTubes(
                 mesh, GalaxyEggbert::Game::kGluePoints.data(), GalaxyEggbert::Game::kGluePolylines.data(),
-                GalaxyEggbert::Game::kGlueFrames[static_cast<std::size_t>(glueFrame)], uv, Vector3(0.0f, 1.0f, 0.0f),
-                [&](const Vector3& p) { return Vector3(origin.X + p.X * c + p.Z * s, origin.Y + p.Y, origin.Z - p.X * s + p.Z * c); });
+                GalaxyEggbert::Game::kGlueFrames[static_cast<std::size_t>(glueFrame)], uv, Vec3(0.0f, 1.0f, 0.0f),
+                [&](const Vec3& p) { return Vec3(origin.x + p.x * c + p.z * s, origin.y + p.y, origin.z - p.x * s + p.z * c); });
             frame.glueStrands.shown = true;
             frame.glueStrands.mesh = mesh.Mesh();
         }
@@ -1265,50 +1270,47 @@ namespace GalaxyEggbert::CNA
         // Painted sparks facing the camera over their models (Q-005).
         if (!electrodeCells_.empty() || !dynamiteSparkCells_.empty())
         {
-            const auto invView = Matrix::Invert(camera_.View());
-            const auto right = invView.getRightProperty();
-            const auto up = invView.getUpProperty();
+            const auto invView = Math::Inverse(camera_.View());
+            const auto right = invView.Right();
+            const auto up = invView.Up();
             const auto addSparks = [&](std::vector<SceneDecal>& out, const auto& cells, const auto& textures,
-                                       const Vector2& size, const CnaEngine::Graphics::UvRect& uv)
+                                       const Vec2& size, const Render::UvRect& uv)
             {
                 for (const auto& cell : cells)
                 {
                     SceneDecal spark;
                     spark.texture = textures.at(cell.icon).get();
-                    spark.quads.push_back(Quad(Vector3(cell.x, cell.y, cell.z), size, right, up, uv));
+                    spark.quads.push_back(Quad(Vec3(cell.x, cell.y, cell.z), size, right, up, uv));
                     out.push_back(std::move(spark));
                 }
             };
-            addSparks(frame.electrodeSparks, electrodeCells_, electrodeSparks_, Vector2(1.0f, 1.0f),
-                      CnaEngine::Graphics::UvRect{0.0f, 0.0f, 1.0f, 1.0f});
+            addSparks(frame.electrodeSparks, electrodeCells_, electrodeSparks_, Vec2(1.0f, 1.0f),
+                      Render::UvRect{0.0f, 0.0f, 1.0f, 1.0f});
             // The three stars occupy [38,55) x [44,60) in their 60-pixel cells. Crop the clear margin
             // so only the star rotates about the 3D fuse tip; preserve the sprite's scale (64 original
             // pixels per world block).
-            addSparks(frame.dynamiteSparks, dynamiteSparkCells_, dynamiteSparks_, Vector2(17.0f / 64.0f, 16.0f / 64.0f),
-                      CnaEngine::Graphics::UvRect{38.0f / 60.0f, 44.0f / 60.0f, 55.0f / 60.0f, 1.0f});
+            addSparks(frame.dynamiteSparks, dynamiteSparkCells_, dynamiteSparks_, Vec2(17.0f / 64.0f, 16.0f / 64.0f),
+                      Render::UvRect{38.0f / 60.0f, 44.0f / 60.0f, 55.0f / 60.0f, 1.0f});
         }
     }
 
-    Texture2D* GalaxyEggbertGame::TeamTexture(int team, Texture2D* source)
+    const Texture* GalaxyEggbertGame::TeamTexture(int team, const Texture* source)
     {
         // The editor's player starts and a network game's teams: the original yellow material in
         // the colour (RecolorPlayerStartPixel), a copy made once per texture.
         if (!source || team <= 0 || team > 3) return source;
         auto& textures = editorStartTextures_[static_cast<std::size_t>(team - 1)];
         if (const auto found = textures.find(source); found != textures.end()) return found->second.get();
-        using Microsoft::Xna::Framework::Color;
-        const int width = source->getWidthProperty(), height = source->getHeightProperty();
-        std::vector<Color> pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
-        source->GetData(pixels.data(), static_cast<int>(pixels.size()));
+        using Math::Color;
+        Render::Image picture = Render::LoadPng(TextureFile(source));
         const auto color = static_cast<PlayerStartColor>(team);
-        for (auto& pixel : pixels)
+        for (auto& pixel : picture.pixels)
         {
-            std::uint8_t r = pixel.getRProperty(), g = pixel.getGProperty(), b = pixel.getBProperty();
+            std::uint8_t r = pixel.r, g = pixel.g, b = pixel.b;
             GalaxyEggbert::Editor::RecolorPlayerStartPixel(color, r, g, b);
-            pixel = Color(r, g, b, pixel.getAProperty());
+            pixel = Color(r, g, b, pixel.a);
         }
-        auto texture = std::make_unique<Texture2D>(getGraphicsDeviceProperty(), width, height);
-        texture->SetData(pixels.data(), static_cast<int>(pixels.size()));
+        auto texture = std::make_unique<Texture>(picture);
         auto* result = texture.get();
         textures.emplace(source, std::move(texture));
         return result;
@@ -1333,7 +1335,7 @@ namespace GalaxyEggbert::CNA
                 p.aura == GalaxyEggbert::Def::ToRaw(GalaxyEggbert::Def::SecretPower::Hide) || p.clip >= n.clipNames.size())
                 continue;
             const std::string& clip = n.clipNames[p.clip];
-            if (blupiModel_->Clips.count(clip) == 0) continue;
+            if (blupiModel_->Clips().count(clip) == 0) continue;
             const auto& q = peer.previous;
             const float t = NetPoseBlend(n, index);
             const auto lerp = [t](float a, float b) { return a + (b - a) * t; };
@@ -1341,28 +1343,29 @@ namespace GalaxyEggbert::CNA
             body.model = blupiModel_.get();
             body.clip = clip;
             body.seconds = static_cast<double>(p.clipSeconds) + std::min(peer.age, 0.25f);
-            body.world = Matrix(p.world[0], p.world[1], p.world[2], 0.0f, p.world[3], p.world[4], p.world[5], 0.0f,
-                                p.world[6], p.world[7], p.world[8], 0.0f, lerp(q.world[9], p.world[9]),
-                                lerp(q.world[10], p.world[10]), lerp(q.world[11], p.world[11]), 1.0f);
+            body.world = Mat4{{{p.world[0], p.world[1], p.world[2], 0.0f},
+                               {p.world[3], p.world[4], p.world[5], 0.0f},
+                               {p.world[6], p.world[7], p.world[8], 0.0f},
+                               {lerp(q.world[9], p.world[9]), lerp(q.world[10], p.world[10]), lerp(q.world[11], p.world[11]), 1.0f}}};
             body.alpha = static_cast<float>(p.alpha) / 255.0f;
             body.translucent = body.alpha < 1.0f;
             if ((p.flags & (GalaxyEggbert::Net::kPoseCharred | GalaxyEggbert::Net::kPoseGlued)) != 0)
             {
                 body.tinted = true;
-                body.tint = (p.flags & GalaxyEggbert::Net::kPoseGlued) != 0 ? Vector3(0.20f, 0.32f, 0.03f)
-                                                                            : Vector3(0.07f, 0.07f, 0.07f);
+                body.tint = (p.flags & GalaxyEggbert::Net::kPoseGlued) != 0 ? Vec3(0.20f, 0.32f, 0.03f)
+                                                                            : Vec3(0.07f, 0.07f, 0.07f);
             }
-            Texture2D* face = BlupiFaceFor(clip, body.seconds);
-            for (const auto& part : blupiModel_->Parts)
-                body.partTextures.push_back(TeamTexture(peer.team, face && part.Name == blupiFacePart_ ? face : part.Texture));
+            const Texture* face = BlupiFaceFor(clip, body.seconds);
+            for (const auto& part : blupiModel_->Parts())
+                body.partTextures.push_back(TeamTexture(peer.team, face && part.name == blupiFacePart_ ? face : part.texture.get()));
             auto& bucket = body.translucent ? translucent : opaque;
-            const Matrix world = body.world;
+            const Mat4 world = body.world;
             const float alpha = body.alpha;
             const double seconds = body.seconds;
             bucket.push_back(std::move(body));
             for (const auto& [vehicleName, vehicle] : blupiVehicles_)
             {
-                if (vehicle->Clips.find(clip) == vehicle->Clips.end()) continue;
+                if (vehicle->Clips().find(clip) == vehicle->Clips().end()) continue;
                 SceneModel ride;
                 ride.model = vehicle.get();
                 ride.clip = clip;
@@ -1379,17 +1382,17 @@ namespace GalaxyEggbert::CNA
     {
         // The editor's player starts: Blupi standing, in the start's colour, the selected colour last.
         if (phase_ != GalaxyEggbert::Def::GamePhase::Editor || worldEditor_.IsBrowsing() || !blupiModelIsReal_ ||
-            !blupiModel_ || !blupiEffect_ || blupiModel_->Clips.count("Stop") == 0)
+            !blupiModel_ || !blupiEffect_ || blupiModel_->Clips().count("Stop") == 0)
             return;
-        auto& device = getGraphicsDeviceProperty();
-        using Microsoft::Xna::Framework::Color;
+        auto& device = device_;
+        using Math::Color;
         auto starts = CollectPlayerStarts(worldRuntime_.GetWorld());
         if (starts.empty()) return;
         const auto target = worldEditor_.CurrentEditTarget(worldRuntime_.GetWorld());
         if (target && target->kind == GalaxyEggbert::Editor::WorldEditor::EditTarget::Kind::PlayerStart)
             std::stable_partition(starts.begin(), starts.end(),
                                   [&](const auto& start) { return start.color != target->color; });
-        Texture2D* face = nullptr;
+        const Texture* face = nullptr;
         if (const auto faces = blupiClipFaces_.find("Stop"); faces != blupiClipFaces_.end() && !faces->second.empty())
         {
             const int index = faces->second.front();
@@ -1397,7 +1400,7 @@ namespace GalaxyEggbert::CNA
         }
         for (const auto& start : starts)
         {
-            const auto coloredTexture = [&](Texture2D* source) -> Texture2D* {
+            const auto coloredTexture = [&](const Texture* source) -> const Texture* {
                 return TeamTexture(static_cast<int>(start.color), source);
             };
             SceneModel model;
@@ -1405,15 +1408,15 @@ namespace GalaxyEggbert::CNA
             model.clip = "Stop";
             model.seconds = 0.0;
             model.loop = false;
-            model.world = Matrix::CreateScale(kRealModelScale) * Matrix::CreateRotationY(3.14159265f - PlayerStartYaw(start)) *
-                          Matrix::CreateTranslation(float(start.x) - WorldRuntime::kWorldCenterX, float(start.y) - .5f,
+            model.world = Math::Scale(kRealModelScale) * Math::RotationY(3.14159265f - PlayerStartYaw(start)) *
+                          Math::Translation(float(start.x) - WorldRuntime::kWorldCenterX, float(start.y) - .5f,
                                                     float(start.z) - WorldRuntime::kWorldCenterZ);
             model.partTextures = PartTextures(*blupiModel_, nullptr, blupiFacePart_,
-                                              [&](Texture2D*) -> Texture2D* { return nullptr; });
-            for (std::size_t i = 0; i < blupiModel_->Parts.size(); ++i)
+                                              [&](const Texture*) -> const Texture* { return nullptr; });
+            for (std::size_t i = 0; i < blupiModel_->Parts().size(); ++i)
             {
-                const auto& part = blupiModel_->Parts[i];
-                model.partTextures[i] = coloredTexture(face && part.Name == blupiFacePart_ ? face : part.Texture);
+                const auto& part = blupiModel_->Parts()[i];
+                model.partTextures[i] = coloredTexture(face && part.name == blupiFacePart_ ? face : part.texture.get());
             }
             // The model itself stays opaque; selection is the same red overlay as other objects.
             model.editorSelected = target && target->kind == GalaxyEggbert::Editor::WorldEditor::EditTarget::Kind::PlayerStart &&
@@ -1424,12 +1427,12 @@ namespace GalaxyEggbert::CNA
 
     void GalaxyEggbertGame::AppendSceneBillboards(SceneFrame& frame)
     {
-        const auto invView = Matrix::Invert(camera_.View());
-        const auto cameraRight = invView.getRightProperty();
-        const auto cameraUp = invView.getUpProperty();
+        const auto invView = Math::Inverse(camera_.View());
+        const auto cameraRight = invView.Right();
+        const auto cameraUp = invView.Up();
         const auto& objects = worldRuntime_.GetMobileObjects();
         constexpr float kObjectSize = 1.0f;
-        const Vector2 objectSize(kObjectSize, kObjectSize);
+        const Vec2 objectSize(kObjectSize, kObjectSize);
 
         // element.png: the MoveObjects shown as billboards (ObjectDefinitionRegistry's Element source),
         // each on its per-instance phase; the pieces flying away without a model; his death sprite,
@@ -1466,7 +1469,7 @@ namespace GalaxyEggbert::CNA
                 {
                     continue; // drawn as its 3D model
                 }
-                batch.quads.push_back(Quad(Vector3(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ),
+                batch.quads.push_back(Quad(Vec3(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ),
                                            objectSize, cameraRight, cameraUp, Uv(GetElementIconUv(icon)),
                                            static_cast<int>(index), icon));
             }
@@ -1483,15 +1486,15 @@ namespace GalaxyEggbert::CNA
                 const float angle = piece.rotationDegrees * 3.14159265f / 180.0f;
                 const auto right = cameraRight * std::cos(angle) - cameraUp * std::sin(angle);
                 const auto up = cameraRight * std::sin(angle) + cameraUp * std::cos(angle);
-                batch.quads.push_back(Quad(Vector3(piece.x, ResolveObjectVisualCenterY(piece.look.type, piece.y), piece.z),
+                batch.quads.push_back(Quad(Vec3(piece.x, ResolveObjectVisualCenterY(piece.look.type, piece.y), piece.z),
                                            objectSize, right, up, Uv(GetElementIconUv(icon))));
             }
             // His own death sprite (BlupiDrawnAsDeathSprite()): the 60 px icon, its centre 30 px over his
             // feet (half a cell under GetY()), as the original draws it.
             if (BlupiDrawnAsDeathSprite())
             {
-                batch.quads.push_back(Quad(Vector3(blupi_.GetX(), blupi_.GetY() - 0.5f + 30.0f / 64.0f, blupi_.GetZ()),
-                                           Vector2(60.0f / 64.0f, 60.0f / 64.0f), cameraRight, cameraUp,
+                batch.quads.push_back(Quad(Vec3(blupi_.GetX(), blupi_.GetY() - 0.5f + 30.0f / 64.0f, blupi_.GetZ()),
+                                           Vec2(60.0f / 64.0f, 60.0f / 64.0f), cameraRight, cameraUp,
                                            Uv(GetElementIconUv(blupi_.GetDisplayAnimIcon()))));
             }
             // The shield's orb (table_shield_blupi, 2 px higher) and sparkles (table_shieldloop), the
@@ -1505,11 +1508,11 @@ namespace GalaxyEggbert::CNA
                 static constexpr int kShieldLoop[5] = {274, 275, 276, 277, 278};
                 static constexpr int kMagicLoop[5] = {152, 153, 154, 155, 156};
                 const int auraFrame = worldRuntime_.GetAnimPhase() / 2;
-                const auto behind = invView.getForwardProperty() * 0.35f;
-                const Vector3 centre(blupi_.GetX(), blupi_.GetY() - 0.5f + 30.0f / 64.0f, blupi_.GetZ());
+                const auto behind = invView.Forward() * 0.35f;
+                const Vec3 centre(blupi_.GetX(), blupi_.GetY() - 0.5f + 30.0f / 64.0f, blupi_.GetZ());
                 const auto add = [&](int icon, float raise)
                 {
-                    batch.quads.push_back(Quad(centre + behind + Vector3(0.0f, raise, 0.0f), Vector2(60.0f / 64.0f, 60.0f / 64.0f),
+                    batch.quads.push_back(Quad(centre + behind + Vec3(0.0f, raise, 0.0f), Vec2(60.0f / 64.0f, 60.0f / 64.0f),
                                                cameraRight, cameraUp, Uv(GetElementIconUv(icon))));
                 };
                 if (aura == GalaxyEggbert::Def::SecretPower::Shield)
@@ -1530,11 +1533,11 @@ namespace GalaxyEggbert::CNA
                 static constexpr int kShieldLoop[5] = {274, 275, 276, 277, 278};
                 static constexpr int kMagicLoop[5] = {152, 153, 154, 155, 156};
                 const int auraFrame = worldRuntime_.GetAnimPhase() / 2;
-                const auto behind = invView.getForwardProperty() * 0.35f;
+                const auto behind = invView.Forward() * 0.35f;
                 const auto add = [&](int icon, float raise)
                 {
-                    batch.quads.push_back(Quad(aura.centre + behind + Vector3(0.0f, raise, 0.0f),
-                                               Vector2(60.0f / 64.0f, 60.0f / 64.0f), cameraRight, cameraUp,
+                    batch.quads.push_back(Quad(aura.centre + behind + Vec3(0.0f, raise, 0.0f),
+                                               Vec2(60.0f / 64.0f, 60.0f / 64.0f), cameraRight, cameraUp,
                                                Uv(GetElementIconUv(icon))));
                 };
                 if (aura.power == GalaxyEggbert::Def::SecretPower::Shield)
@@ -1555,9 +1558,9 @@ namespace GalaxyEggbert::CNA
                 constexpr float kRows = static_cast<float>(GalaxyEggbert::Game::kCharredSmokeRows);
                 const float feetY = blupi_.GetY() - 0.5f;
                 const float bottom = feetY + GalaxyEggbert::Game::kCharredSmokeBottomPixels / 64.0f;
-                batch.quads.push_back(Quad(Vector3(blupi_.GetX(), bottom + kRows / 128.0f, blupi_.GetZ()),
-                                           Vector2(60.0f / 64.0f, kRows / 64.0f), cameraRight, cameraUp,
-                                           CnaEngine::Graphics::UvRect{uv.U0, uv.V0, uv.U1, uv.V0 + (uv.V1 - uv.V0) * kRows / 60.0f}));
+                batch.quads.push_back(Quad(Vec3(blupi_.GetX(), bottom + kRows / 128.0f, blupi_.GetZ()),
+                                           Vec2(60.0f / 64.0f, kRows / 64.0f), cameraRight, cameraUp,
+                                           Render::UvRect{uv.U0, uv.V0, uv.U1, uv.V0 + (uv.V1 - uv.V0) * kRows / 60.0f}));
             }
             frame.billboards.push_back(std::move(batch));
 
@@ -1586,9 +1589,9 @@ namespace GalaxyEggbert::CNA
                     const int n = (worldRuntime_.GetAnimPhase() + offset) % 50;
                     const int step = std::min(kFadeSteps - 1, n * kFadeSteps / 50);
                     fades[static_cast<std::size_t>(step)].quads.push_back(
-                        Quad(Vector3(obj.currentX, centreY + static_cast<float>(n) * 3.0f / 64.0f, obj.currentZ) +
+                        Quad(Vec3(obj.currentX, centreY + static_cast<float>(n) * 3.0f / 64.0f, obj.currentZ) +
                                  cameraRight * (2.0f / 64.0f),
-                             Vector2(60.0f / 64.0f, 60.0f / 64.0f), cameraRight, cameraUp, Uv(GetElementIconUv(274 + n % 5))));
+                             Vec2(60.0f / 64.0f, 60.0f / 64.0f), cameraRight, cameraUp, Uv(GetElementIconUv(274 + n % 5))));
                 }
             }
             for (auto& fade : fades)
@@ -1618,7 +1621,7 @@ namespace GalaxyEggbert::CNA
                 {
                     continue; // drawn as its 3D model
                 }
-                batch.quads.push_back(Quad(Vector3(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ),
+                batch.quads.push_back(Quad(Vec3(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ),
                                            objectSize, cameraRight, cameraUp, tileAtlas_.GetTileUv(visual.icon),
                                            static_cast<int>(index), visual.icon));
             }
@@ -1637,11 +1640,11 @@ namespace GalaxyEggbert::CNA
             // sprite: pos - 34, Decor.cpp:807-818), a little behind him as the original draws them first.
             if (BlupiAuraShown() == GalaxyEggbert::Def::SecretPower::Cloud)
             {
-                const auto behind = invView.getForwardProperty() * 0.35f;
-                const Vector3 centre(blupi_.GetX(), blupi_.GetY() - 0.5f + 30.0f / 64.0f, blupi_.GetZ());
+                const auto behind = invView.Forward() * 0.35f;
+                const Vec3 centre(blupi_.GetX(), blupi_.GetY() - 0.5f + 30.0f / 64.0f, blupi_.GetZ());
                 for (int k = 0; k < 3; ++k)
                 {
-                    batch.quads.push_back(Quad(centre + behind, Vector2(128.0f / 64.0f, 128.0f / 64.0f), cameraRight, cameraUp,
+                    batch.quads.push_back(Quad(centre + behind, Vec2(128.0f / 64.0f, 128.0f / 64.0f), cameraRight, cameraUp,
                                                Uv(GetExploIconUv(48 + (worldRuntime_.GetAnimPhase() + k) % 6))));
                     batch.quads.back().glow = kShiningSpriteGlow;
                 }
@@ -1650,10 +1653,10 @@ namespace GalaxyEggbert::CNA
             for (const auto& aura : netAuras)
             {
                 if (aura.power != GalaxyEggbert::Def::SecretPower::Cloud) continue;
-                const auto behind = invView.getForwardProperty() * 0.35f;
+                const auto behind = invView.Forward() * 0.35f;
                 for (int k = 0; k < 3; ++k)
                 {
-                    batch.quads.push_back(Quad(aura.centre + behind, Vector2(128.0f / 64.0f, 128.0f / 64.0f), cameraRight, cameraUp,
+                    batch.quads.push_back(Quad(aura.centre + behind, Vec2(128.0f / 64.0f, 128.0f / 64.0f), cameraRight, cameraUp,
                                                Uv(GetExploIconUv(48 + (aura.rank + k + worldRuntime_.GetAnimPhase()) % 6))));
                     batch.quads.back().glow = kShiningSpriteGlow;
                 }
@@ -1677,7 +1680,7 @@ namespace GalaxyEggbert::CNA
                 {
                     continue; // drawn as its 3D model
                 }
-                batch.quads.push_back(Quad(Vector3(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ),
+                batch.quads.push_back(Quad(Vec3(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ),
                                            objectSize, cameraRight, cameraUp, Uv(GetExploIconUv(visual.icon)),
                                            static_cast<int>(index), visual.icon));
                 // Ultra: an explosion's fire and the sparks and stars shine (SceneQuad::glow); splashes,
@@ -1716,7 +1719,7 @@ namespace GalaxyEggbert::CNA
                     continue; // drawn as its 3D model
                 }
                 auto& batch = visual.textureSource == ObjectTextureSource::Blupi1 ? blupi1Batch : blupiBatch;
-                batch.quads.push_back(Quad(Vector3(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ),
+                batch.quads.push_back(Quad(Vec3(obj.currentX, ResolveObjectVisualCenterY(obj.type, obj.currentY), obj.currentZ),
                                            objectSize, cameraRight, cameraUp, Uv(GetBlupiIconUv(icon)),
                                            static_cast<int>(index), icon));
             }
@@ -1742,16 +1745,16 @@ namespace GalaxyEggbert::CNA
                     GalaxyEggbert::BlockTypes::tileUV(
                         GalaxyEggbert::ResolveBlockAnimationIcon(GalaxyEggbert::BlockTypes::Marine, worldRuntime_.GetAnimPhase()),
                         u, v, us, vs);
-                    frame.marine.push_back(Quad(Vector3(cell.worldX, cell.worldY, cell.worldZ),
-                                                Vector2(kBigDecorSize, kBigDecorSize), cameraRight, cameraUp,
-                                                CnaEngine::Graphics::UvRect{u, v, u + us, v + vs}));
+                    frame.marine.push_back(Quad(Vec3(cell.worldX, cell.worldY, cell.worldZ),
+                                                Vec2(kBigDecorSize, kBigDecorSize), cameraRight, cameraUp,
+                                                Render::UvRect{u, v, u + us, v + vs}));
                     continue;
                 }
                 if (objectModelTable_.Find(ObjectTextureSource::Explo, cell.icon) != nullptr)
                 {
                     continue; // drawn as its 3D model
                 }
-                batch.quads.push_back(Quad(Vector3(cell.worldX, cell.worldY, cell.worldZ), Vector2(kBigDecorSize, kBigDecorSize),
+                batch.quads.push_back(Quad(Vec3(cell.worldX, cell.worldY, cell.worldZ), Vec2(kBigDecorSize, kBigDecorSize),
                                            cameraRight, cameraUp, Uv(GetBigDecorIconUv(static_cast<int>(cell.icon)))));
             }
             frame.billboards.push_back(std::move(batch));

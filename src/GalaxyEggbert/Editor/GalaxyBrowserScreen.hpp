@@ -3,11 +3,11 @@
 #include <GalaxyEggbert/Game/QuadBatch.hpp>
 #include <GalaxyEggbert/Game/ScreenKeyboard.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/BasicEffect.hpp>
-#include <Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp>
-#include <Microsoft/Xna/Framework/Graphics/Texture2D.hpp>
-#include <Microsoft/Xna/Framework/Input/Keys.hpp>
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <filesystem>
 #include <memory>
@@ -58,10 +58,10 @@ namespace GalaxyEggbert::Editor
         // (2026-11-10, for touch and gamepad) edit it, Enter, OK or a click elsewhere keeps it,
         // Escape or Cancel leaves the name as it was. The caller forwards the keys while Naming().
         [[nodiscard]] bool Naming() const noexcept { return naming_; }
-        void TypeKey(Microsoft::Xna::Framework::Input::Keys key, bool shift);
+        void TypeKey(Input::Key key, bool shift);
         [[nodiscard]] const std::string& Name() const noexcept { return name_; }
-        UpdateResult Update(const Microsoft::Xna::Framework::Input::MouseState& mouse, bool backPressed = false);
-        void Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportWidth, int viewportHeight);
+        UpdateResult Update(const Input::MouseState& mouse, bool backPressed = false);
+        void Draw(Render::Device& device, int viewportWidth, int viewportHeight);
 
         // The world whose hub and missions the bottom row shows (1-14).
         [[nodiscard]] int SelectedWorld() const noexcept { return selectedWorld_; }
@@ -112,7 +112,7 @@ namespace GalaxyEggbert::Editor
             int mission;
             GalaxyEggbert::Game::QuadBatch::Rect rect;
         };
-        void EnsureLoaded(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+        void EnsureLoaded();
         void Restore(int mission);
         void Export();
         void ToggleImport();
@@ -153,11 +153,11 @@ namespace GalaxyEggbert::Editor
         bool backWasDown_ = false;
 
         bool loaded_ = false;
-        Microsoft::Xna::Framework::Graphics::Texture2D textTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> textEffect_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> textRenderer_;
-        Microsoft::Xna::Framework::Graphics::Texture2D padTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> padEffect_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> padRenderer_;
+        Render::Texture textTexture_;
+        Render::Material textMaterial_;
+        std::unique_ptr<Render::Mesh> textRenderer_;
+        Render::Texture padTexture_;
+        Render::Material padMaterial_;
+        std::unique_ptr<Render::Mesh> padRenderer_;
     };
 }

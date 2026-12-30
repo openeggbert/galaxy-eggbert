@@ -1,12 +1,10 @@
 #pragma once
 
+#include <GalaxyEggbert/Audio/Audio.hpp>
 #include <GalaxyEggbert/Def/SoundChannel.hpp>
-
-#include <Microsoft/Xna/Framework/Audio/SoundEffect.hpp>
-#include <Microsoft/Xna/Framework/Audio/SoundEffectInstance.hpp>
+#include <GalaxyEggbert/Game/SoundHistory.hpp>
 
 #include <array>
-#include "SoundHistory.hpp"
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -20,7 +18,7 @@ namespace GalaxyEggbert::Game
     // backgrounds) and the real per-channel volume table and conflict
     // policy documented in mobile-eggbert-reference/07-sounds.md and
     // sourced from Sound.hpp/Sound.cpp. The table's pitch is applied as the
-    // original applies it (Sound::Play: `sei.setPitchProperty(pitch)`, XNA's
+    // original applies it (Sound::Play: `sei.setPitchProperty(pitch)`, in
     // octaves, BD-0031); it was left out until 2026-11-02, so every effect
     // played lower than the original's, Blupi's crate efforts a whole octave.
     class Sound
@@ -32,8 +30,9 @@ namespace GalaxyEggbert::Game
         // Loads every Content/sounds/soundNNN.wav that actually exists
         // (0..92) -- a missing index is skipped, not an error (mirrors
         // GalaxyEggbertGame::LoadContent's background-image loader,
-        // which degrades the same way for missing region files).
-        void LoadContent();
+        // which degrades the same way for missing region files). @p mixer must
+        // outlive this.
+        void LoadContent(const Audio::Mixer& mixer);
 
         [[nodiscard]] int LoadedCount() const noexcept;
 
@@ -151,10 +150,10 @@ namespace GalaxyEggbert::Game
     private:
         struct Channel
         {
-            std::unique_ptr<Microsoft::Xna::Framework::Audio::SoundEffect> effect;
-            std::unique_ptr<Microsoft::Xna::Framework::Audio::SoundEffectInstance> instance;
-            // Channel 10 only: its explosions overlap, each its own instance (PlayChannel).
-            std::vector<std::unique_ptr<Microsoft::Xna::Framework::Audio::SoundEffectInstance>> overlapping;
+            std::unique_ptr<Audio::Clip> clip; // nullptr: no such file
+            std::unique_ptr<Audio::Voice> voice;
+            // Channel 10 only: its explosions overlap, each its own voice (PlayChannel).
+            std::vector<std::unique_ptr<Audio::Voice>> overlapping;
         };
         // The original's Sound::PlayImage keeps a list of 10 plays (Sound.cpp:241-253).
         static constexpr std::size_t kMaxOverlapping = 10;

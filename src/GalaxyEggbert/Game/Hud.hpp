@@ -4,12 +4,12 @@
 #include <GalaxyEggbert/Def/GameSpeed.hpp>
 
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
-#include <Microsoft/Xna/Framework/Graphics/BasicEffect.hpp>
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp>
-#include <Microsoft/Xna/Framework/Graphics/Texture2D.hpp>
-#include <Microsoft/Xna/Framework/Matrix.hpp>
-#include <Microsoft/Xna/Framework/Vector3.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <memory>
 #include <optional>
@@ -70,10 +70,10 @@ namespace GalaxyEggbert::Game
         // separate from GalaxyEggbertGame's own instances of the same
         // files, matching the established one-instance-per-draw-path
         // pattern (see blupiObjectTexture_ vs blupiIconTexture_ there).
-        void LoadContent(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+        void LoadContent();
 
         // Draw after the world and before every HUD/menu quad, with depth testing disabled.
-        void DrawUnderwaterTint(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawUnderwaterTint(Render::Device& device,
                                 int viewportW, int viewportH, float immersion);
 
         // Draws the full HUD. Call as the LAST draw of the frame (see the
@@ -146,7 +146,7 @@ namespace GalaxyEggbert::Game
         // `InputPad.cpp:1383-1404` speed indicator -- shown only while
         // speed != Normal, real "0.5x"/"Nx" text over a `pad.png` icon-15
         // panel at the real (5, drawBoundsHeight-22) position.
-        void Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void Draw(Render::Device& device,
                   int viewportW, int viewportH,
                   int lives, bool key1, bool key2, bool key3,
                   int treasures, int totalTreasures, bool showTreasureCounter,
@@ -174,9 +174,9 @@ namespace GalaxyEggbert::Game
         // `Draw()`). Returns false if the position is behind the camera
         // (`clip.W<=0`) -- callers should fall back to a sensible fixed
         // point in that case rather than use garbage output.
-        [[nodiscard]] static bool ProjectWorldToHudSpace(Microsoft::Xna::Framework::Vector3 worldPos,
-                                                          const Microsoft::Xna::Framework::Matrix& view,
-                                                          const Microsoft::Xna::Framework::Matrix& projection,
+        [[nodiscard]] static bool ProjectWorldToHudSpace(Math::Vec3 worldPos,
+                                                          const Math::Mat4& view,
+                                                          const Math::Mat4& projection,
                                                           int viewportW, int viewportH,
                                                           float& outX, float& outY);
 
@@ -191,36 +191,35 @@ namespace GalaxyEggbert::Game
         // Accumulates quads per texture, then uploads/draws each batch as a
         // GpuMesh (positions are pixel coordinates; the
         // orthographic projection does the rest).
-        void FlushQuads(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                        Microsoft::Xna::Framework::Graphics::BasicEffect& effect,
-                        std::unique_ptr<CnaEngine::Graphics::GpuMesh>& renderer,
+        void FlushQuads(Render::Device& device,
+                        Render::Material& material,
+                        std::unique_ptr<Render::Mesh>& renderer,
                         const std::vector<Quad>& quads, int viewportW, int viewportH,
                         float alpha);
 
-        Microsoft::Xna::Framework::Graphics::Texture2D blupiTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D elementTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D textTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D padTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D jaugeTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D buttonTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> blupiEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> elementEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> textEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> padEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> jaugeEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> buttonEffect_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> blupiRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> animRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> elementRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> textRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> padRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> jaugeRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> buttonRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> hintPanelRenderer_;
+        Render::Texture blupiTexture_;
+        Render::Texture elementTexture_;
+        Render::Texture textTexture_;
+        Render::Texture padTexture_;
+        Render::Texture jaugeTexture_;
+        Render::Texture buttonTexture_;
+        Render::Material blupiMaterial_;
+        Render::Material elementMaterial_;
+        Render::Material textMaterial_;
+        Render::Material padMaterial_;
+        Render::Material jaugeMaterial_;
+        Render::Material buttonMaterial_;
+        std::unique_ptr<Render::Mesh> blupiRenderer_;
+        std::unique_ptr<Render::Mesh> animRenderer_;
+        std::unique_ptr<Render::Mesh> elementRenderer_;
+        std::unique_ptr<Render::Mesh> textRenderer_;
+        std::unique_ptr<Render::Mesh> padRenderer_;
+        std::unique_ptr<Render::Mesh> jaugeRenderer_;
+        std::unique_ptr<Render::Mesh> buttonRenderer_;
+        std::unique_ptr<Render::Mesh> hintPanelRenderer_;
         bool loaded_ = false;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> underwaterEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BlendState> underwaterMultiply_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> underwaterRenderer_;
+        Render::Material underwaterMaterial_;
+        std::unique_ptr<Render::Mesh> underwaterRenderer_;
         int underwaterWidth_ = 0, underwaterHeight_ = 0;
     };
 }

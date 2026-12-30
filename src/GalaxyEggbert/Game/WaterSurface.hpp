@@ -2,7 +2,7 @@
 
 #include <GalaxyEggbert/BlockDefinitionRegistry.hpp>
 #include <GalaxyEggbert/Worlds/World.hpp>
-#include <CnaEngine/Graphics/MeshBuilder.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 
 #include <array>
 #include <algorithm>
@@ -33,7 +33,7 @@ namespace GalaxyEggbert::Game
     // Keep the animated exterior, including the surface seen from above, without internal walls.
     [[nodiscard]] inline std::uint8_t WaterSurfaceFaces(const Worlds::World& world, int x, int y, int z)
     {
-        using CnaEngine::Graphics::BoxFace;
+        using Render::BoxFace;
         struct Side { BoxFace face; int dx, dy, dz; };
         static constexpr std::array<Side, 6> sides{{
             {BoxFace::PositiveZ, 0, 0, 1}, {BoxFace::NegativeZ, 0, 0, -1},

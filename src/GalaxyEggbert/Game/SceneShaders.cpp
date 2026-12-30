@@ -5,12 +5,14 @@
 #include <GalaxyEggbert/Game/TerrainLighting.hpp>
 #include <GalaxyEggbert/Game/UltraLogic.hpp>
 
-#include <CNA/ShaderDialectEXT.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Shader.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
-#include <Microsoft/Xna/Framework/Color.hpp>
-#include <Microsoft/Xna/Framework/Graphics/ModelMeshPart.hpp>
-#include <Microsoft/Xna/Framework/Graphics/PrimitiveType.hpp>
-#include <Microsoft/Xna/Framework/Graphics/SamplerState.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -22,9 +24,8 @@ namespace GalaxyEggbert::Game
 {
     namespace
     {
-        namespace Graphics = Microsoft::Xna::Framework::Graphics;
-        using Microsoft::Xna::Framework::Matrix;
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Mat4;
+        using Math::Vec3;
 
         // ---- The shadow map's depth: kept in an RGBA8 target (sampleable everywhere, WebGL 2 too). ----
         const char* const kPack = R"(
@@ -58,8 +59,8 @@ void main()
         // The cutouts (position, baked colour, uv): their clear texels throw no shadow.
         const char* const kDepthCutoutVertex = R"(
 layout(location = 0) in vec3 aPosition;
-layout(location = 1) in vec4 aColor;
-layout(location = 2) in vec2 aTexCoord;
+layout(location = 2) in vec4 aColor;
+layout(location = 3) in vec2 aTexCoord;
 uniform mat4 World;
 uniform mat4 View;
 uniform mat4 Projection;
@@ -96,9 +97,9 @@ mat4 Skin(vec4 indices, vec4 weights)
         const char* const kDepthSkinnedVertex = R"(
 layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec3 aNormal;
-layout(location = 2) in vec2 aTexCoord;
-layout(location = 3) in vec4 aWeights;
-layout(location = 4) in vec4 aIndices;
+layout(location = 3) in vec2 aTexCoord;
+layout(location = 4) in vec4 aWeights;
+layout(location = 5) in vec4 aIndices;
 uniform mat4 World;
 uniform mat4 View;
 uniform mat4 Projection;
@@ -239,7 +240,7 @@ layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec3 aNormal;
 )";
             source += occluded ? "layout(location = 2) in vec4 aColor;\nlayout(location = 3) in vec2 aTexCoord;\n"
-                               : "layout(location = 2) in vec2 aTexCoord;\n";
+                               : "layout(location = 3) in vec2 aTexCoord;\n";
             source += R"(
 uniform mat4 World;
 uniform mat4 View;
@@ -298,8 +299,8 @@ void main()
         // occlusion); the sun's share of it darkened in shadow; their clear texels cut away.
         const char* const kCutoutVertex = R"(
 layout(location = 0) in vec3 aPosition;
-layout(location = 1) in vec4 aColor;
-layout(location = 2) in vec2 aTexCoord;
+layout(location = 2) in vec4 aColor;
+layout(location = 3) in vec2 aTexCoord;
 uniform mat4 World;
 uniform mat4 View;
 uniform mat4 Projection;
@@ -345,9 +346,9 @@ void main()
         const char* const kModelVertex = R"(
 layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec3 aNormal;
-layout(location = 2) in vec2 aTexCoord;
-layout(location = 3) in vec4 aWeights;
-layout(location = 4) in vec4 aIndices;
+layout(location = 3) in vec2 aTexCoord;
+layout(location = 4) in vec4 aWeights;
+layout(location = 5) in vec4 aIndices;
 uniform mat4 World;
 uniform mat4 View;
 uniform mat4 Projection;
@@ -565,8 +566,8 @@ void main()
 )";
         const char* const kGeometryCutoutVertex = R"(
 layout(location = 0) in vec3 aPosition;
-layout(location = 1) in vec4 aColor;
-layout(location = 2) in vec2 aTexCoord;
+layout(location = 2) in vec4 aColor;
+layout(location = 3) in vec2 aTexCoord;
 uniform mat4 World;
 uniform mat4 View;
 uniform mat4 Projection;
@@ -590,13 +591,11 @@ void main()
     FragColor = Geometry();
 }
 )";
-        // The terrain's own: its texture coordinates (at `uvLocation`: 3 after the baked colour, 2 without)
-        // for the atlas's surface map, its metal and its smoothness a mirror for the reflections (a
+        // The terrain's own: its texture coordinates for the atlas's surface map, its metal and its smoothness a mirror for the reflections (a
         // polished floor, a metal plate).
-        std::string GeometryTerrainVertex(int uvLocation)
-        {
-            return "layout(location = 0) in vec3 aPosition;\nlayout(location = " + std::to_string(uvLocation) +
-                   ") in vec2 aTexCoord;\n" + R"(
+        const char* const kGeometryTerrainVertex = R"(
+layout(location = 0) in vec3 aPosition;
+layout(location = 3) in vec2 aTexCoord;
 uniform mat4 World;
 uniform mat4 View;
 uniform mat4 Projection;
@@ -611,7 +610,6 @@ void main()
     gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
 }
 )";
-        }
         const char* const kGeometryTerrainFragment = R"(
 uniform sampler2D uSurfaceMap; // unit 4: roughness, metalness, cavity
 in vec2 vUv;
@@ -626,9 +624,9 @@ void main()
         const char* const kGeometrySkinnedVertex = R"(
 layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec3 aNormal;
-layout(location = 2) in vec2 aTexCoord;
-layout(location = 3) in vec4 aWeights;
-layout(location = 4) in vec4 aIndices;
+layout(location = 3) in vec2 aTexCoord;
+layout(location = 4) in vec4 aWeights;
+layout(location = 5) in vec4 aIndices;
 uniform mat4 World;
 uniform mat4 View;
 uniform mat4 Projection;
@@ -826,7 +824,7 @@ void main()
         // the shadow the sprite throws itself.
         const char* const kSpriteVertex = R"(
 layout(location = 0) in vec3 aPosition;
-layout(location = 1) in vec2 aTexCoord;
+layout(location = 3) in vec2 aTexCoord;
 uniform mat4 World;
 uniform mat4 View;
 uniform mat4 Projection;
@@ -874,10 +872,10 @@ void main()
         std::string SpriteUltraVertex(bool colored)
         {
             std::string source = colored ? "layout(location = 0) in vec3 aPosition;\n"
-                                           "layout(location = 1) in vec4 aColor;\n"
-                                           "layout(location = 2) in vec2 aTexCoord;\n"
+                                           "layout(location = 2) in vec4 aColor;\n"
+                                           "layout(location = 3) in vec2 aTexCoord;\n"
                                          : "layout(location = 0) in vec3 aPosition;\n"
-                                           "layout(location = 1) in vec2 aTexCoord;\n";
+                                           "layout(location = 3) in vec2 aTexCoord;\n";
             source += R"(
 uniform mat4 World;
 uniform mat4 View;
@@ -945,21 +943,14 @@ void main()
 }
 )";
 
-        Vector3 Normalized(const Vector3& v)
+        Vec3 Normalized(const Vec3& v)
         {
-            const float length = std::sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
-            return length > 0.0f ? Vector3(v.X / length, v.Y / length, v.Z / length) : Vector3(0.0f, -1.0f, 0.0f);
-        }
-
-        void SetMatrix(Graphics::ShaderEffect& effect, const char* name, const Matrix& m)
-        {
-            const float values[16] = {m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24,
-                                      m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44};
-            effect.SetUniformMat4(name, values);
+            const float length = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+            return length > 0.0f ? Vec3(v.x / length, v.y / length, v.z / length) : Vec3(0.0f, -1.0f, 0.0f);
         }
     }
 
-    bool SceneShaders::Prepare(Graphics::GraphicsDevice& device)
+    bool SceneShaders::Prepare()
     {
         if (m_tried)
         {
@@ -969,26 +960,26 @@ void main()
         const std::string pack = kPack;
         const std::string skin = kSkin;
         const std::string lighting = kLighting;
-        m_depthSolid = CompileShaderEffect(device, "the shadow map (solid)", kDepthSolidVertex, pack + kDepthSolidFragment);
-        m_depthCutout = CompileShaderEffect(device, "the shadow map (cutouts)", kDepthCutoutVertex, pack + kDepthCutoutFragment);
-        m_depthSkinned = CompileShaderEffect(device, "the shadow map (models)", skin + kDepthSkinnedVertex,
+        m_depthSolid = Render::Shader::Compile("the shadow map (solid)", kDepthSolidVertex, pack + kDepthSolidFragment);
+        m_depthCutout = Render::Shader::Compile("the shadow map (cutouts)", kDepthCutoutVertex, pack + kDepthCutoutFragment);
+        m_depthSkinned = Render::Shader::Compile("the shadow map (models)", skin + kDepthSkinnedVertex,
                                              pack + kDepthSolidFragment);
-        m_occluded = CompileShaderEffect(device, "the terrain shader", TerrainVertex(true), lighting + kTerrainFragment);
-        m_lit = CompileShaderEffect(device, "the relief shader", TerrainVertex(false), lighting + kTerrainFragment);
-        m_cutout = CompileShaderEffect(device, "the cutout shader", kCutoutVertex, lighting + kCutoutFragment);
-        m_model = CompileShaderEffect(device, "the model shader", skin + kModelVertex,
+        m_occluded = Render::Shader::Compile("the terrain shader", TerrainVertex(true), lighting + kTerrainFragment);
+        m_lit = Render::Shader::Compile("the relief shader", TerrainVertex(false), lighting + kTerrainFragment);
+        m_cutout = Render::Shader::Compile("the cutout shader", kCutoutVertex, lighting + kCutoutFragment);
+        m_model = Render::Shader::Compile("the model shader", skin + kModelVertex,
                                       lighting + kModelFragment + kModelMain);
-        m_sprite = CompileShaderEffect(device, "the sprite shader", kSpriteVertex, lighting + kSpriteFragment);
+        m_sprite = Render::Shader::Compile("the sprite shader", kSpriteVertex, lighting + kSpriteFragment);
         m_ready = m_depthSolid && m_depthCutout && m_depthSkinned && m_occluded && m_lit && m_cutout && m_model && m_sprite;
         if (!m_ready)
         {
             return false;
         }
-        for (auto* effect : {m_occluded.get(), m_lit.get(), m_cutout.get(), m_model.get(), m_sprite.get()})
+        for (auto* shader : {m_occluded.get(), m_lit.get(), m_cutout.get(), m_model.get(), m_sprite.get()})
         {
-            effect->SetUniformInt("uTexture", 0);
-            effect->SetUniformInt("uShadowMap", 1);
-            effect->SetUniformInt("uShadowMapFar", 2);
+            shader->SetInt("uTexture", 0);
+            shader->SetInt("uShadowMap", 1);
+            shader->SetInt("uShadowMapFar", 2);
         }
         m_shadowSize = kShadowSize;
         // GALAXY_EFFECTS_DEBUG=shadow or =occlusion draws the terrain as that factor alone (grey).
@@ -1006,8 +997,8 @@ void main()
         {
             for (auto& map : m_shadowMaps)
             {
-                map = std::make_unique<Graphics::RenderTarget2D>(device, m_shadowSize, m_shadowSize, false,
-                                                                 Graphics::SurfaceFormat::Color, Graphics::DepthFormat::Depth24);
+                map = std::make_unique<Render::RenderTarget>(m_shadowSize, m_shadowSize, Render::ColorFormat::Rgba8,
+                                                             Render::DepthFormat::Depth24);
             }
         }
         catch (const std::exception& error)
@@ -1021,7 +1012,7 @@ void main()
         return m_ready;
     }
 
-    void SceneShaders::BeginShadowPass(Graphics::GraphicsDevice& device, const SceneFrame& frame, int cascade)
+    void SceneShaders::BeginShadowPass(Render::Device& device, const SceneFrame& frame, int cascade)
     {
         if (cascade == 0)
         {
@@ -1037,14 +1028,14 @@ void main()
         // cascade 44 blocks across round the camera's target, the far one 160 blocks across, ahead of
         // the camera; each moved by whole texels only, so the shadows do not crawl as Blupi walks.
         const auto& light = kTerrainLight;
-        const Vector3 direction = Normalized(Vector3(light.directionX, light.directionY, light.directionZ));
-        Vector3 focus = frame.camera.target;
+        const Vec3 direction = Normalized(Vec3(light.directionX, light.directionY, light.directionZ));
+        Vec3 focus = frame.camera.target;
         float span = kNearSpan;
         if (cascade == 1)
         {
-            Vector3 ahead(frame.camera.target.X - frame.camera.position.X, 0.0f,
-                          frame.camera.target.Z - frame.camera.position.Z);
-            const float length = std::sqrt(ahead.X * ahead.X + ahead.Z * ahead.Z);
+            Vec3 ahead(frame.camera.target.x - frame.camera.position.x, 0.0f,
+                          frame.camera.target.z - frame.camera.position.z);
+            const float length = std::sqrt(ahead.x * ahead.x + ahead.z * ahead.z);
             if (length > 0.001f)
             {
                 focus = focus + ahead * (kFarSpan * 0.3f / length);
@@ -1052,27 +1043,23 @@ void main()
             span = kFarSpan;
         }
         constexpr float kBack = 120.0f;
-        Matrix view = Matrix::CreateLookAt(focus - direction * kBack, focus, Vector3(0.0f, 1.0f, 0.0f));
+        Mat4 view = Math::LookAt(focus - direction * kBack, focus, Vec3(0.0f, 1.0f, 0.0f));
         const float texel = span / static_cast<float>(m_shadowSize);
-        const Vector3 centre = Vector3::Transform(focus, view);
-        const float snapX = std::floor(centre.X / texel) * texel - centre.X;
-        const float snapY = std::floor(centre.Y / texel) * texel - centre.Y;
-        view = view * Matrix::CreateTranslation(snapX, snapY, 0.0f);
-        const Matrix projection = Matrix::CreateOrthographic(span, span, 1.0f, 260.0f);
+        const Vec3 centre = Math::TransformPoint(focus, view);
+        const float snapX = std::floor(centre.x / texel) * texel - centre.x;
+        const float snapY = std::floor(centre.y / texel) * texel - centre.y;
+        view = view * Math::Translation(snapX, snapY, 0.0f);
+        const Mat4 projection = Math::Orthographic(span, span, 1.0f, 260.0f);
         m_lightViewProjection[static_cast<std::size_t>(cascade)] = view * projection;
         m_cascadeSpan[static_cast<std::size_t>(cascade)] = span;
 
-        if (cascade == 0)
+        device.SetTarget(map.get());
+        device.Clear(Math::Colors::White); // the farthest depth there is
+        for (auto* shader : {m_depthSolid.get(), m_depthCutout.get(), m_depthSkinned.get()})
         {
-            m_savedViewport = device.getViewportProperty();
-        }
-        device.SetRenderTarget(map.get());
-        device.Clear(Microsoft::Xna::Framework::Color::White); // the farthest depth there is
-        for (auto* effect : {m_depthSolid.get(), m_depthCutout.get(), m_depthSkinned.get()})
-        {
-            effect->setWorldProperty(Matrix::getIdentityProperty());
-            effect->setViewProperty(view);
-            effect->setProjectionProperty(projection);
+            shader->world = Mat4::Identity();
+            shader->view = view;
+            shader->projection = projection;
         }
         m_casting = true;
         if (cascade == static_cast<int>(kCascades) - 1)
@@ -1082,37 +1069,36 @@ void main()
         m_shadowValid = m_farReady;
     }
 
-    void SceneShaders::EndShadowPass(Graphics::GraphicsDevice& device)
+    void SceneShaders::EndShadowPass(Render::Device& device)
     {
-        device.SetRenderTarget(nullptr);
-        device.setViewportProperty(m_savedViewport);
+        device.SetTarget(nullptr);
         m_casting = false;
     }
 
-    Microsoft::Xna::Framework::Vector3 SceneShaders::SunDirection()
+    Math::Vec3 SceneShaders::SunDirection()
     {
         const auto& light = kTerrainLight;
-        return Normalized(Vector3(light.directionX, light.directionY, light.directionZ));
+        return Normalized(Vec3(light.directionX, light.directionY, light.directionZ));
     }
 
-    Graphics::ShaderEffect& SceneShaders::SpriteWith(Graphics::Texture2D* texture, float alpha, float glow, const Vector3& gi)
+    Render::Shader& SceneShaders::SpriteWith(Render::Device& device, const Render::Texture* texture, float alpha, float glow, const Vec3& gi)
     {
-        if (auto* ultra = UltraSprite(m_ultraSprite.get(), texture, glow))
+        if (auto* ultra = UltraSprite(device, m_ultraSprite.get(), texture, glow))
         {
-            ultra->SetUniformFloat("uAlpha", alpha);
-            ultra->SetUniformVec3("uGi", gi.X, gi.Y, gi.Z);
-            ultra->SetUniformFloat("uColorIsGi", 0.0f);
+            ultra->SetFloat("uAlpha", alpha);
+            ultra->SetVec3("uGi", gi.x, gi.y, gi.z);
+            ultra->SetFloat("uColorIsGi", 0.0f);
             return *ultra;
         }
         if (texture != nullptr)
         {
-            m_sprite->SetTexture(0, *texture);
+            m_sprite->SetTexture(device, 0, *texture);
         }
-        m_sprite->SetUniformFloat("uAlpha", alpha);
+        m_sprite->SetFloat("uAlpha", alpha);
         return *m_sprite;
     }
 
-    void SceneShaders::SetReliefGi(Graphics::Texture2D* table, const Vector3& boxMin)
+    void SceneShaders::SetReliefGi(Render::Device& device, const Render::Texture* table, const Vec3& boxMin)
     {
         if (!m_ultraActive)
         {
@@ -1120,117 +1106,104 @@ void main()
         }
         if (table != nullptr)
         {
-            m_ultraLit->SetTexture(7, *table);
-            m_ultraLit->SetUniformVec4("uReliefGiBox", boxMin.X, boxMin.Y, boxMin.Z, 1.0f);
+            m_ultraLit->SetTexture(device, 7, *table);
+            m_ultraLit->SetVec4("uReliefGiBox", boxMin.x, boxMin.y, boxMin.z, 1.0f);
         }
         else
         {
-            m_ultraLit->SetUniformVec4("uReliefGiBox", 0.0f, 0.0f, 0.0f, 0.0f);
+            m_ultraLit->SetVec4("uReliefGiBox", 0.0f, 0.0f, 0.0f, 0.0f);
         }
     }
 
-    Graphics::ShaderEffect* SceneShaders::UltraParticleWith(Graphics::Texture2D* texture, float glow, const Vector3& gi,
+    Render::Shader* SceneShaders::UltraParticleWith(Render::Device& device, const Render::Texture* texture, float glow, const Vec3& gi,
                                                            bool colorIsGi, float alpha)
     {
-        auto* ultra = UltraSprite(m_ultraParticle.get(), texture, glow);
+        auto* ultra = UltraSprite(device, m_ultraParticle.get(), texture, glow);
         if (ultra != nullptr)
         {
-            ultra->SetUniformFloat("uAlpha", alpha);
-            ultra->SetUniformVec3("uGi", gi.X, gi.Y, gi.Z);
-            ultra->SetUniformFloat("uColorIsGi", colorIsGi ? 1.0f : 0.0f);
+            ultra->SetFloat("uAlpha", alpha);
+            ultra->SetVec3("uGi", gi.x, gi.y, gi.z);
+            ultra->SetFloat("uColorIsGi", colorIsGi ? 1.0f : 0.0f);
         }
         return ultra;
     }
 
-    Graphics::ShaderEffect* SceneShaders::UltraSprite(Graphics::ShaderEffect* effect, Graphics::Texture2D* texture, float glow)
+    Render::Shader* SceneShaders::UltraSprite(Render::Device& device, Render::Shader* shader, const Render::Texture* texture, float glow)
     {
-        if (!m_ultraActive || effect == nullptr)
+        if (!m_ultraActive || shader == nullptr)
         {
             return nullptr;
         }
         if (texture != nullptr)
         {
-            effect->SetTexture(0, *texture);
+            shader->SetTexture(device, 0, *texture);
         }
         // The shadow maps again: the textures are bound as they are set, and the passes since may have
         // taken their units.
         if (m_shadowValid)
         {
-            effect->SetTexture(1, *m_shadowMaps[0]);
-            effect->SetTexture(2, *m_shadowMaps[1]);
+            shader->SetTexture(device, 1, m_shadowMaps[0]->Color());
+            shader->SetTexture(device, 2, m_shadowMaps[1]->Color());
         }
-        effect->SetUniformFloat("uGlow", glow);
-        return effect;
+        shader->SetFloat("uGlow", glow);
+        return shader;
     }
 
-    void SceneShaders::SetBones(Graphics::ShaderEffect& effect, const std::vector<Matrix>& bones)
+    void SceneShaders::SetBones(Render::Shader& shader, const std::vector<Mat4>& bones)
     {
-        static thread_local std::vector<float> data;
-        data.resize(bones.size() * 16);
-        for (std::size_t i = 0; i < bones.size(); ++i)
-        {
-            const auto& m = bones[i];
-            const float values[16] = {m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24,
-                                      m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44};
-            std::copy(values, values + 16, data.begin() + static_cast<std::ptrdiff_t>(i * 16));
-        }
-        effect.SetUniformMat4Array("uBones", data.data(), static_cast<int>(bones.size()));
+        shader.SetMatrices("uBones", bones);
     }
 
-    Graphics::ShaderEffect* SceneShaders::SkinnedCaster(const std::vector<Matrix>& bones, const Matrix& world)
+    Render::Shader* SceneShaders::SkinnedCaster(const std::vector<Mat4>& bones, const Mat4& world)
     {
         if (!m_casting || bones.empty() || bones.size() > static_cast<std::size_t>(kMaxBones))
         {
             return nullptr;
         }
-        m_depthSkinned->setWorldProperty(world);
+        m_depthSkinned->world = world;
         SetBones(*m_depthSkinned, bones);
         return m_depthSkinned.get();
     }
 
-    void SceneShaders::SetCommon(Graphics::ShaderEffect& effect)
+    void SceneShaders::SetCommon(Render::Device& device, Render::Shader& shader)
     {
         const auto& frame = *m_frame;
         const auto& effects = frame.effects;
-        effect.setViewProperty(frame.camera.view);
-        effect.setProjectionProperty(frame.camera.projection);
-        SetMatrix(effect, "uLightViewProj", m_lightViewProjection[0]);
-        SetMatrix(effect, "uLightViewProjFar", m_lightViewProjection[1]);
+        shader.view = frame.camera.view;
+        shader.projection = frame.camera.projection;
+        shader.SetMatrix("uLightViewProj", m_lightViewProjection[0]);
+        shader.SetMatrix("uLightViewProjFar", m_lightViewProjection[1]);
         const float texel = 1.0f / static_cast<float>(m_shadowSize);
         // Receiver-plane comparisons cover the filter's slope; only a small residual depth bias
         // remains (orthographic depth range 259 blocks: 0.021 near, 0.078 far).
-        effect.SetUniformVec4("uShadow", m_shadowValid ? 1.0f : 0.0f, texel, 0.00008f, 0.55f);
-        effect.SetUniformVec2("uShadowFar", texel, 0.0003f);
-        effect.SetUniformFloat("uCascades", effects.cascades && m_shadowValid ? 1.0f : 0.0f);
+        shader.SetVec4("uShadow", m_shadowValid ? 1.0f : 0.0f, texel, 0.00008f, 0.55f);
+        shader.SetVec2("uShadowFar", texel, 0.0003f);
+        shader.SetFloat("uCascades", effects.cascades && m_shadowValid ? 1.0f : 0.0f);
         if (m_shadowValid)
         {
-            effect.SetTexture(1, *m_shadowMaps[0]);
-            effect.SetTexture(2, *m_shadowMaps[1]);
+            shader.SetTexture(device, 1, m_shadowMaps[0]->Color());
+            shader.SetTexture(device, 2, m_shadowMaps[1]->Color());
         }
-        effect.SetUniformVec3("uFogColor", effects.fogColor.X, effects.fogColor.Y, effects.fogColor.Z);
-        effect.SetUniformVec3("uFog", effects.fogStart, effects.fogEnd, effects.enabled ? 1.0f : 0.0f);
-        float positions[kMaxLights * 3] = {};
-        float colors[kMaxLights * 3] = {};
-        float radii[kMaxLights] = {};
+        shader.SetVec3("uFogColor", effects.fogColor.x, effects.fogColor.y, effects.fogColor.z);
+        shader.SetVec3("uFog", effects.fogStart, effects.fogEnd, effects.enabled ? 1.0f : 0.0f);
+        std::array<Vec3, kMaxLights> positions{};
+        std::array<Vec3, kMaxLights> colors{};
+        std::array<float, kMaxLights> radii{};
         const int count = std::min(static_cast<int>(effects.lights.size()), kMaxLights);
-        for (int i = 0; i < count; ++i)
+        for (std::size_t i = 0; i < static_cast<std::size_t>(count); ++i)
         {
-            const auto& light = effects.lights[static_cast<std::size_t>(i)];
-            positions[i * 3] = light.position.X;
-            positions[i * 3 + 1] = light.position.Y;
-            positions[i * 3 + 2] = light.position.Z;
-            colors[i * 3] = light.color.X;
-            colors[i * 3 + 1] = light.color.Y;
-            colors[i * 3 + 2] = light.color.Z;
+            const auto& light = effects.lights[i];
+            positions[i] = light.position;
+            colors[i] = light.color;
             radii[i] = std::max(0.01f, light.radius);
         }
-        effect.SetUniformVec3Array("uPointPos", positions, kMaxLights);
-        effect.SetUniformVec3Array("uPointColor", colors, kMaxLights);
-        effect.SetUniformFloatArray("uPointRadius", radii, kMaxLights);
-        effect.SetUniformInt("uPointCount", count);
+        shader.SetVec3s("uPointPos", positions);
+        shader.SetVec3s("uPointColor", colors);
+        shader.SetFloats("uPointRadius", radii);
+        shader.SetInt("uPointCount", count);
     }
 
-    void SceneShaders::SetFrame(Graphics::GraphicsDevice& device, const SceneFrame& frame, const Graphics::BasicEffect& terrain,
+    void SceneShaders::SetFrame(Render::Device& device, const SceneFrame& frame, const Render::Material& terrain,
                                 const UltraSceneAssets* ultra)
     {
         m_frame = &frame;
@@ -1241,58 +1214,58 @@ void main()
         }
         if (ultra != nullptr && frame.effects.ultra)
         {
-            PrepareUltra(device);
+            PrepareUltra();
             m_ultraActive = m_ultraReady;
         }
         // The shadow map holds packed depth: read it texel by texel, never blended.
-        device.getSamplerStatesProperty()[1] = Graphics::SamplerState::PointClamp;
-        device.getSamplerStatesProperty()[2] = Graphics::SamplerState::PointClamp;
+        device.state.samplers[1] = Render::Sampler::PointClamp;
+        device.state.samplers[2] = Render::Sampler::PointClamp;
         const auto& light = kTerrainLight;
-        const Vector3 direction = Normalized(Vector3(light.directionX, light.directionY, light.directionZ));
-        for (auto* effect : {m_occluded.get(), m_lit.get(), m_cutout.get()})
+        const Vec3 direction = Normalized(Vec3(light.directionX, light.directionY, light.directionZ));
+        for (auto* shader : {m_occluded.get(), m_lit.get(), m_cutout.get()})
         {
-            SetCommon(*effect);
-            effect->setWorldProperty(terrain.World);
-            if (auto* texture = terrain.getTextureProperty())
+            SetCommon(device, *shader);
+            shader->world = terrain.world;
+            if (auto* texture = terrain.texture)
             {
-                effect->SetTexture(0, *texture);
+                shader->SetTexture(device, 0, *texture);
             }
-            effect->SetUniformVec3("uLightDir", direction.X, direction.Y, direction.Z);
-            effect->SetUniformVec2("uLight", light.ambient, light.diffuse);
-            effect->SetUniformFloat("uDebug", m_debug);
+            shader->SetVec3("uLightDir", direction.x, direction.y, direction.z);
+            shader->SetVec2("uLight", light.ambient, light.diffuse);
+            shader->SetFloat("uDebug", m_debug);
         }
-        SetCommon(*m_sprite);
-        m_sprite->setWorldProperty(Matrix::getIdentityProperty());
-        m_sprite->SetUniformVec3("uLightDir", direction.X, direction.Y, direction.Z);
-        SetCommon(*m_model);
+        SetCommon(device, *m_sprite);
+        m_sprite->world = Mat4::Identity();
+        m_sprite->SetVec3("uLightDir", direction.x, direction.y, direction.z);
+        SetCommon(device, *m_model);
         const auto& eye = frame.camera.position;
-        m_model->SetUniformVec3("uEye", eye.X, eye.Y, eye.Z);
+        m_model->SetVec3("uEye", eye.x, eye.y, eye.z);
         if (m_ultraActive)
         {
-            for (auto* effect : {m_ultraOccluded.get(), m_ultraLit.get()})
+            for (auto* shader : {m_ultraOccluded.get(), m_ultraLit.get()})
             {
-                SetCommon(*effect);
-                effect->setWorldProperty(terrain.World);
-                if (auto* texture = terrain.getTextureProperty())
+                SetCommon(device, *shader);
+                shader->world = terrain.world;
+                if (auto* texture = terrain.texture)
                 {
-                    effect->SetTexture(0, *texture);
+                    shader->SetTexture(device, 0, *texture);
                 }
-                effect->SetUniformFloat("uDebug", m_debug);
+                shader->SetFloat("uDebug", m_debug);
             }
-            SetCommon(*m_ultraModel);
-            for (auto* effect : {m_ultraSprite.get(), m_ultraParticle.get()})
+            SetCommon(device, *m_ultraModel);
+            for (auto* shader : {m_ultraSprite.get(), m_ultraParticle.get()})
             {
-                if (effect == nullptr) continue;
-                SetCommon(*effect);
-                effect->setWorldProperty(Matrix::getIdentityProperty());
-                effect->SetUniformVec3("uLightDir", direction.X, direction.Y, direction.Z);
-                effect->SetUniformFloat("uDebug", m_debug);
+                if (shader == nullptr) continue;
+                SetCommon(device, *shader);
+                shader->world = Mat4::Identity();
+                shader->SetVec3("uLightDir", direction.x, direction.y, direction.z);
+                shader->SetFloat("uDebug", m_debug);
             }
             SetUltra(device, *ultra);
         }
     }
 
-    bool SceneShaders::PrepareUltra(Graphics::GraphicsDevice& device)
+    bool SceneShaders::PrepareUltra()
     {
         if (!m_ready)
         {
@@ -1304,251 +1277,235 @@ void main()
             m_ultraTried = true;
             const std::string lighting = std::string(kLighting) + kUltraLighting;
             const std::string skin = kSkin;
-            m_ultraOccluded = CompileShaderEffect(device, "Ultra's terrain shader", TerrainVertex(true, true),
+            m_ultraOccluded = Render::Shader::Compile("Ultra's terrain shader", TerrainVertex(true, true),
                                                   lighting + kTerrainUltraFragment);
-            m_ultraLit = CompileShaderEffect(device, "Ultra's relief shader", TerrainVertex(false, true),
+            m_ultraLit = Render::Shader::Compile("Ultra's relief shader", TerrainVertex(false, true),
                                              lighting + kTerrainUltraFragment);
-            m_ultraModel = CompileShaderEffect(device, "Ultra's model shader", skin + kModelVertex,
+            m_ultraModel = Render::Shader::Compile("Ultra's model shader", skin + kModelVertex,
                                                lighting + kModelFragment + kModelUltraMain);
-            m_geometrySolid = CompileShaderEffect(device, "Ultra's geometry pass (solid)", kGeometrySolidVertex,
+            m_geometrySolid = Render::Shader::Compile("Ultra's geometry pass (solid)", kGeometrySolidVertex,
                                                   std::string(kGeometryCommon) + kGeometrySolidFragment);
-            m_geometryCutout = CompileShaderEffect(device, "Ultra's geometry pass (cutouts)", kGeometryCutoutVertex,
+            m_geometryCutout = Render::Shader::Compile("Ultra's geometry pass (cutouts)", kGeometryCutoutVertex,
                                                    std::string(kGeometryCommon) + kGeometryCutoutFragment);
-            m_geometrySkinned = CompileShaderEffect(device, "Ultra's geometry pass (models)", skin + kGeometrySkinnedVertex,
+            m_geometrySkinned = Render::Shader::Compile("Ultra's geometry pass (models)", skin + kGeometrySkinnedVertex,
                                                     std::string(kGeometryCommon) + kGeometrySolidFragment);
-            m_geometryOccluded = CompileShaderEffect(device, "Ultra's geometry pass (terrain)", GeometryTerrainVertex(3),
+            m_geometryOccluded = Render::Shader::Compile("Ultra's geometry pass (terrain)", kGeometryTerrainVertex,
                                                      std::string(kGeometryCommon) + kGeometryTerrainFragment);
-            m_geometryLit = CompileShaderEffect(device, "Ultra's geometry pass (reliefs)", GeometryTerrainVertex(2),
+            m_geometryLit = Render::Shader::Compile("Ultra's geometry pass (reliefs)", kGeometryTerrainVertex,
                                                 std::string(kGeometryCommon) + kGeometryTerrainFragment);
-            m_geometryWater = CompileShaderEffect(device, "Ultra's geometry pass (water)", kGeometryWaterVertex,
+            m_geometryWater = Render::Shader::Compile("Ultra's geometry pass (water)", kGeometryWaterVertex,
                                                   std::string(kGeometryCommon) + kWaterWavesGlsl + kGeometryWaterFragment);
             m_ultraReady = m_ultraOccluded && m_ultraLit && m_ultraModel && m_geometrySolid && m_geometryCutout &&
                            m_geometrySkinned && m_geometryOccluded && m_geometryLit;
             // The sprites' and particles': where they do not compile, High's sprite shader and BasicEffect.
-            m_ultraSprite = CompileShaderEffect(device, "Ultra's sprite shader", SpriteUltraVertex(false),
+            m_ultraSprite = Render::Shader::Compile("Ultra's sprite shader", SpriteUltraVertex(false),
                                                 lighting + kSpriteUltraFragment);
-            m_ultraParticle = CompileShaderEffect(device, "Ultra's particle shader", SpriteUltraVertex(true),
+            m_ultraParticle = Render::Shader::Compile("Ultra's particle shader", SpriteUltraVertex(true),
                                                   lighting + kSpriteUltraFragment);
             if (m_ultraReady)
             {
-                for (auto* effect : {m_ultraOccluded.get(), m_ultraLit.get(), m_ultraModel.get(), m_ultraSprite.get(),
+                for (auto* shader : {m_ultraOccluded.get(), m_ultraLit.get(), m_ultraModel.get(), m_ultraSprite.get(),
                                      m_ultraParticle.get()})
                 {
-                    if (effect == nullptr) continue;
-                    effect->SetUniformInt("uTexture", 0);
-                    effect->SetUniformInt("uShadowMap", 1);
-                    effect->SetUniformInt("uShadowMapFar", 2);
-                    effect->SetUniformInt("uEnv", 3);
-                    effect->SetUniformInt("uSurfaceMap", 4);
-                    effect->SetUniformInt("uNormalMap", 5);
-                    effect->SetUniformInt("uScreenOcclusion", 6);
-                    effect->SetUniformInt("uReliefGi", 7);
+                    if (shader == nullptr) continue;
+                    shader->SetInt("uTexture", 0);
+                    shader->SetInt("uShadowMap", 1);
+                    shader->SetInt("uShadowMapFar", 2);
+                    shader->SetInt("uEnv", 3);
+                    shader->SetInt("uSurfaceMap", 4);
+                    shader->SetInt("uNormalMap", 5);
+                    shader->SetInt("uScreenOcclusion", 6);
+                    shader->SetInt("uReliefGi", 7);
                 }
-                m_white = std::make_unique<Graphics::Texture2D>(device, 1, 1);
-                const Microsoft::Xna::Framework::Color white(255, 255, 255, 255);
-                m_white->SetData(&white, 1);
-                // The sky wraps round the horizon and stops at its top and bottom; blended between its
-                // levels.
-                m_envSampler.setFilterProperty(Graphics::TextureFilter::Linear);
-                m_envSampler.setAddressUProperty(Graphics::TextureAddressMode::Wrap);
-                m_envSampler.setAddressVProperty(Graphics::TextureAddressMode::Clamp);
-                m_envSampler.setAddressWProperty(Graphics::TextureAddressMode::Clamp);
+                m_white = Render::Texture(Render::Image(1, 1, Math::Colors::White));
             }
         }
         return m_ultraReady;
     }
 
-    bool SceneShaders::BeginGeometry(Graphics::GraphicsDevice& device, const SceneFrame& frame)
+    bool SceneShaders::BeginGeometry(const SceneFrame& frame)
     {
-        if (!Prepare(device) || !PrepareUltra(device))
+        if (!Prepare() || !PrepareUltra())
         {
             return false;
         }
-        for (auto* effect : {m_geometrySolid.get(), m_geometryCutout.get(), m_geometrySkinned.get(), m_geometryOccluded.get(),
+        for (auto* shader : {m_geometrySolid.get(), m_geometryCutout.get(), m_geometrySkinned.get(), m_geometryOccluded.get(),
                              m_geometryLit.get()})
         {
-            effect->setWorldProperty(Matrix::getIdentityProperty());
-            effect->setViewProperty(frame.camera.view);
-            effect->setProjectionProperty(frame.camera.projection);
-            effect->SetUniformFloat("uReflect", 0.0f);
+            shader->world = Mat4::Identity();
+            shader->view = frame.camera.view;
+            shader->projection = frame.camera.projection;
+            shader->SetFloat("uReflect", 0.0f);
         }
         if (m_geometryWater)
         {
-            m_geometryWater->setWorldProperty(Matrix::getIdentityProperty());
-            m_geometryWater->setViewProperty(frame.camera.view);
-            m_geometryWater->setProjectionProperty(frame.camera.projection);
-            m_geometryWater->SetUniformFloat("uTime", frame.effects.seconds);
+            m_geometryWater->world = Mat4::Identity();
+            m_geometryWater->view = frame.camera.view;
+            m_geometryWater->projection = frame.camera.projection;
+            m_geometryWater->SetFloat("uTime", frame.effects.seconds);
         }
-        m_geometryCutout->SetUniformInt("uTexture", 0);
-        m_geometryOccluded->SetUniformInt("uSurfaceMap", 4);
-        m_geometryLit->SetUniformInt("uSurfaceMap", 4);
+        m_geometryCutout->SetInt("uTexture", 0);
+        m_geometryOccluded->SetInt("uSurfaceMap", 4);
+        m_geometryLit->SetInt("uSurfaceMap", 4);
         return true;
     }
 
-    Graphics::ShaderEffect* SceneShaders::SkinnedGeometry(const std::vector<Matrix>& bones, const Matrix& world)
+    Render::Shader* SceneShaders::SkinnedGeometry(const std::vector<Mat4>& bones, const Mat4& world)
     {
         if (!m_ultraReady || bones.empty() || bones.size() > static_cast<std::size_t>(kMaxBones))
         {
             return nullptr;
         }
-        m_geometrySkinned->setWorldProperty(world);
+        m_geometrySkinned->world = world;
         SetBones(*m_geometrySkinned, bones);
         return m_geometrySkinned.get();
     }
 
-    void SceneShaders::SetUltra(Graphics::GraphicsDevice& device, const UltraSceneAssets& ultra)
+    void SceneShaders::SetUltra(Render::Device& device, const UltraSceneAssets& ultra)
     {
         const auto& frame = *m_frame;
-        const Vector3 sun = SunDirection();
+        const Vec3 sun = SunDirection();
         const auto& eye = frame.camera.position;
         // The background's wraps round the horizon, as WorldRenderer::DrawBackground lays it.
         constexpr float kTwoPi = 6.28318530718f;
         const float horizontalFov = 2.0f * std::atan(std::tan(frame.camera.fieldOfView * 0.5f) * frame.camera.aspectRatio);
         const float repeats = std::max(1.0f, std::round(kTwoPi / std::max(horizontalFov, 0.01f)));
-        float sh[27];
-        for (std::size_t i = 0; i < 9; ++i)
+        for (auto* shader : {m_ultraOccluded.get(), m_ultraLit.get(), m_ultraModel.get()})
         {
-            sh[i * 3] = ultra.irradiance[i].X;
-            sh[i * 3 + 1] = ultra.irradiance[i].Y;
-            sh[i * 3 + 2] = ultra.irradiance[i].Z;
-        }
-        const auto& viewport = device.getViewportProperty();
-        for (auto* effect : {m_ultraOccluded.get(), m_ultraLit.get(), m_ultraModel.get()})
-        {
-            effect->SetUniformVec3("uSunDir", sun.X, sun.Y, sun.Z);
-            effect->SetUniformVec2("uSunLight", kUltraSun, 1.0f);
-            effect->SetUniformVec3("uEyePos", eye.X, eye.Y, eye.Z);
-            effect->SetUniformVec3Array("uSh", sh, 9);
-            effect->SetUniformVec4("uEnvInfo", repeats, static_cast<float>(std::max(0, ultra.environmentLevels - 1)), 0.0f, 0.0f);
+            shader->SetVec3("uSunDir", sun.x, sun.y, sun.z);
+            shader->SetVec2("uSunLight", kUltraSun, 1.0f);
+            shader->SetVec3("uEyePos", eye.x, eye.y, eye.z);
+            shader->SetVec3s("uSh", ultra.irradiance);
+            shader->SetVec4("uEnvInfo", repeats, static_cast<float>(std::max(0, ultra.environmentLevels - 1)), 0.0f, 0.0f);
             m_ultraScreenOcclusion = ultra.screenOcclusion != nullptr;
-            effect->SetUniformVec4("uMaps", ultra.terrainNormals != nullptr ? 1.0f : 0.0f,
+            shader->SetVec4("uMaps", ultra.terrainNormals != nullptr ? 1.0f : 0.0f,
                                    ultra.terrainSurface != nullptr ? 1.0f : 0.0f,
                                    ultra.screenOcclusion != nullptr ? 1.0f : 0.0f, 0.0f);
-            effect->SetUniformVec2("uScreenTexel", 1.0f / std::max(1, viewport.getWidthProperty()),
-                                   1.0f / std::max(1, viewport.getHeightProperty()));
-            effect->SetTexture(3, ultra.environment != nullptr ? *ultra.environment : *m_white);
-            if (effect != m_ultraModel.get() && ultra.terrainAlbedo != nullptr)
+            shader->SetVec2("uScreenTexel", 1.0f / static_cast<float>(device.Width()),
+                            1.0f / static_cast<float>(device.Height()));
+            shader->SetTexture(device, 3, ultra.environment != nullptr ? *ultra.environment : m_white);
+            if (shader != m_ultraModel.get() && ultra.terrainAlbedo != nullptr)
             {
-                effect->SetTexture(0, *ultra.terrainAlbedo); // the atlas, finer
+                shader->SetTexture(device, 0, *ultra.terrainAlbedo); // the atlas, finer
             }
-            effect->SetTexture(4, ultra.terrainSurface != nullptr ? *ultra.terrainSurface : *m_white);
-            effect->SetTexture(5, ultra.terrainNormals != nullptr ? *ultra.terrainNormals : *m_white);
-            effect->SetTexture(6, ultra.screenOcclusion != nullptr ? *ultra.screenOcclusion : *m_white);
+            shader->SetTexture(device, 4, ultra.terrainSurface != nullptr ? *ultra.terrainSurface : m_white);
+            shader->SetTexture(device, 5, ultra.terrainNormals != nullptr ? *ultra.terrainNormals : m_white);
+            shader->SetTexture(device, 6, ultra.screenOcclusion != nullptr ? *ultra.screenOcclusion : m_white);
         }
-        for (auto* effect : {m_ultraSprite.get(), m_ultraParticle.get()})
+        for (auto* shader : {m_ultraSprite.get(), m_ultraParticle.get()})
         {
-            if (effect == nullptr) continue;
-            effect->SetUniformVec3("uSunDir", sun.X, sun.Y, sun.Z);
-            effect->SetUniformVec2("uSunLight", kUltraSun, 1.0f);
-            effect->SetUniformVec3Array("uSh", sh, 9);
-            effect->SetUniformVec4("uMaps", 0.0f, 0.0f, 0.0f, 0.0f);
+            if (shader == nullptr) continue;
+            shader->SetVec3("uSunDir", sun.x, sun.y, sun.z);
+            shader->SetVec2("uSunLight", kUltraSun, 1.0f);
+            shader->SetVec3s("uSh", ultra.irradiance);
+            shader->SetVec4("uMaps", 0.0f, 0.0f, 0.0f, 0.0f);
         }
-        auto& samplers = device.getSamplerStatesProperty();
-        samplers[3] = m_envSampler;
-        samplers[4] = Graphics::SamplerState::LinearWrap;
-        samplers[5] = Graphics::SamplerState::LinearWrap;
-        samplers[6] = Graphics::SamplerState::PointClamp;
-        samplers[7] = Graphics::SamplerState::PointClamp;
+        auto& samplers = device.state.samplers;
+        samplers[3] = Render::Sampler::LinearSky; // blended between its levels
+        samplers[4] = Render::Sampler::LinearWrap;
+        samplers[5] = Render::Sampler::LinearWrap;
+        samplers[6] = Render::Sampler::PointClamp;
+        samplers[7] = Render::Sampler::PointClamp;
     }
 
     void SceneShaders::SetPartMaterial(const ProceduralMaterial* material)
     {
-        auto& effect = Model();
+        auto& shader = Model();
         if (m_ultraActive)
         {
             // Ultra: the part's surface from its Ray Dream shader (else the model's, PrepareModel's), its glow.
             if (material != nullptr && material->hasSurface)
             {
                 const auto surface = SurfaceFromRayDream(material->highlight, material->shininess, material->reflection);
-                effect.SetUniformVec4("uSurface", surface.roughness, surface.metalness, surface.specular, 0.0f);
-                effect.SetUniformVec3("uGlow", material->glow.X * 2.5f, material->glow.Y * 2.5f, material->glow.Z * 2.5f);
+                shader.SetVec4("uSurface", surface.roughness, surface.metalness, surface.specular, 0.0f);
+                shader.SetVec3("uGlow", material->glow.x * 2.5f, material->glow.y * 2.5f, material->glow.z * 2.5f);
             }
             else
             {
-                effect.SetUniformVec4("uSurface", m_modelSurface.roughness, m_modelSurface.metalness, m_modelSurface.specular,
+                shader.SetVec4("uSurface", m_modelSurface.roughness, m_modelSurface.metalness, m_modelSurface.specular,
                                       0.0f);
-                effect.SetUniformVec3("uGlow", 0.0f, 0.0f, 0.0f);
+                shader.SetVec3("uGlow", 0.0f, 0.0f, 0.0f);
             }
         }
         if (material == nullptr || (!material->hasColour && material->bump == MaterialBump::None))
         {
-            effect.SetUniformVec4("uMatInfo", 0.0f, 0.0f, 0.0f, 0.0f);
+            shader.SetVec4("uMatInfo", 0.0f, 0.0f, 0.0f, 0.0f);
             return;
         }
         const float layers = material->hasColour ? static_cast<float>(std::max(1, material->layerCount)) : 0.0f;
         const float hasLayers = material->hasColour && material->layerCount > 0 ? layers : 0.0f;
-        effect.SetUniformVec4("uMatInfo", hasLayers, static_cast<float>(material->bump), material->bumpAmplitude,
+        shader.SetVec4("uMatInfo", hasLayers, static_cast<float>(material->bump), material->bumpAmplitude,
                               material->bumpThreshold);
         const auto& c0 = material->colour;
-        effect.SetUniformVec3("uMatColour0", c0.X, c0.Y, c0.Z);
+        shader.SetVec3("uMatColour0", c0.x, c0.y, c0.z);
         float axes[4] = {0.0f, 0.5f, 0.0f, 0.5f};
         const char* const colours[2] = {"uMatColour1", "uMatColour2"};
         const char* const params[2] = {"uMatLayer0", "uMatLayer1"};
         for (int i = 0; i < 2; ++i)
         {
             const auto& layer = material->layers[static_cast<std::size_t>(std::min(i, std::max(0, material->layerCount - 1)))];
-            effect.SetUniformVec3(colours[i], layer.colour.X, layer.colour.Y, layer.colour.Z);
-            effect.SetUniformVec4(params[i], static_cast<float>(layer.pattern), layer.scale, layer.spacing,
+            shader.SetVec3(colours[i], layer.colour.x, layer.colour.y, layer.colour.z);
+            shader.SetVec4(params[i], static_cast<float>(layer.pattern), layer.scale, layer.spacing,
                                   layer.perturbation);
             axes[i * 2] = static_cast<float>(layer.axis);
             axes[i * 2 + 1] = layer.blend;
         }
-        effect.SetUniformVec4("uMatAxes", axes[0], axes[1], axes[2], axes[3]);
+        shader.SetVec4("uMatAxes", axes[0], axes[1], axes[2], axes[3]);
     }
 
-    Graphics::ShaderEffect& SceneShaders::LitWith(Graphics::Texture2D* texture, const Matrix& world)
+    Render::Shader& SceneShaders::LitWith(Render::Device& device, const Render::Texture* texture, const Mat4& world)
     {
         auto& lit = *Lit();
         if (m_ultraActive)
         {
             // Another texture than the atlas (the cubes, the grass): the atlas's maps do not fit it.
-            lit.SetUniformVec4("uMaps", 0.0f, 0.0f, m_ultraScreenOcclusion ? 1.0f : 0.0f, 0.0f);
+            lit.SetVec4("uMaps", 0.0f, 0.0f, m_ultraScreenOcclusion ? 1.0f : 0.0f, 0.0f);
         }
-        lit.setWorldProperty(world);
+        lit.world = world;
         if (texture != nullptr)
         {
-            lit.SetTexture(0, *texture);
+            lit.SetTexture(device, 0, *texture);
         }
         return lit;
     }
 
-    bool SceneShaders::PrepareModel(Graphics::SkinnedEffect& stock, const std::vector<Matrix>& bones, const Matrix& world,
-                                    float alpha, bool tinted, const Vector3& tint)
+    bool SceneShaders::PrepareModel(Render::Material& stock, const std::vector<Mat4>& bones, const Mat4& world,
+                                    float alpha, bool tinted, const Vec3& tint)
     {
         if (!m_ready || bones.empty() || bones.size() > static_cast<std::size_t>(kMaxBones))
         {
             return false;
         }
-        auto& effect = Model();
-        effect.setWorldProperty(world);
-        SetBones(effect, bones);
-        const auto ambient = stock.getAmbientLightColorProperty();
-        effect.SetUniformVec3("uAmbient", ambient.X, ambient.Y, ambient.Z);
-        const auto setLight = [&](Graphics::DirectionalLight& light, const char* direction, const char* color,
+        auto& shader = Model();
+        shader.world = world;
+        SetBones(shader, bones);
+        const auto ambient = stock.ambient;
+        shader.SetVec3("uAmbient", ambient.x, ambient.y, ambient.z);
+        const auto setLight = [&](const Render::Light& light, const char* direction, const char* color,
                                   const char* specular) {
-            const bool on = light.getEnabledProperty();
-            const Vector3 d = Normalized(light.getDirectionProperty());
-            const Vector3 c = on ? light.getDiffuseColorProperty() : Vector3::Zero;
-            effect.SetUniformVec3(direction, d.X, d.Y, d.Z);
-            effect.SetUniformVec3(color, c.X, c.Y, c.Z);
+            const bool on = light.on;
+            const Vec3 d = Normalized(light.direction);
+            const Vec3 c = on ? light.diffuse : Vec3();
+            shader.SetVec3(direction, d.x, d.y, d.z);
+            shader.SetVec3(color, c.x, c.y, c.z);
             if (specular != nullptr)
             {
-                const Vector3 s = on ? light.getSpecularColorProperty() : Vector3::Zero;
-                effect.SetUniformVec3(specular, s.X, s.Y, s.Z);
+                const Vec3 s = on ? light.specular : Vec3();
+                shader.SetVec3(specular, s.x, s.y, s.z);
             }
         };
-        setLight(stock.getDirectionalLight0Property(), "uKeyDir", "uKeyColor", "uKeySpecular");
-        setLight(stock.getDirectionalLight1Property(), "uFillDir", "uFillColor", nullptr);
-        const Vector3 diffuse = tinted ? tint : stock.getDiffuseColorProperty();
-        const Vector3 specular = tinted ? Vector3::Zero : stock.getSpecularColorProperty();
-        const Vector3 emissive = stock.getEmissiveColorProperty();
-        effect.SetUniformVec3("uDiffuse", diffuse.X, diffuse.Y, diffuse.Z);
-        effect.SetUniformVec3("uSpecular", specular.X, specular.Y, specular.Z);
-        effect.SetUniformVec3("uEmissive", emissive.X, emissive.Y, emissive.Z);
-        effect.SetUniformVec2("uMaterial", std::max(1.0f, stock.getSpecularPowerProperty()), alpha);
+        setLight(stock.lights[0], "uKeyDir", "uKeyColor", "uKeySpecular");
+        setLight(stock.lights[1], "uFillDir", "uFillColor", nullptr);
+        const Vec3 diffuse = tinted ? tint : stock.diffuse;
+        const Vec3 specular = tinted ? Vec3() : stock.specular;
+        const Vec3 emissive = stock.emissive;
+        shader.SetVec3("uDiffuse", diffuse.x, diffuse.y, diffuse.z);
+        shader.SetVec3("uSpecular", specular.x, specular.y, specular.z);
+        shader.SetVec3("uEmissive", emissive.x, emissive.y, emissive.z);
+        shader.SetVec2("uMaterial", std::max(1.0f, stock.specularPower), alpha);
         if (m_ultraActive)
         {
-            m_modelSurface = SurfaceFromSpecularPower(stock.getSpecularPowerProperty());
+            m_modelSurface = SurfaceFromSpecularPower(stock.specularPower);
         }
         return true;
     }

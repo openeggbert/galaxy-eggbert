@@ -4,13 +4,17 @@
 #include <sstream>
 #include "Localization.hpp"
 #include "TextMetrics.hpp"
-#include "TextureScale.hpp"
+#include "ScaledTexture.hpp"
 #include "CheatConfig.hpp"
 
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Input/ButtonState.hpp>
-#include <Microsoft/Xna/Framework/Input/Keys.hpp>
-#include <Microsoft/Xna/Framework/Matrix.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <algorithm>
 #include <utility>
@@ -108,7 +112,7 @@ namespace GalaxyEggbert::Game
             return Rect{m.w - r.x1, r.y0, m.w - r.x0, r.y1};
         }
 
-        Microsoft::Xna::Framework::Vector2 DPadCenter(const ScreenMetrics& m, bool jumpRight) noexcept
+        Math::Vec2 DPadCenter(const ScreenMetrics& m, bool jumpRight) noexcept
         {
             return {jumpRight ? 100.0f * m.s : m.w - 100.0f * m.s, m.h - 100.0f * m.s};
         }
@@ -131,8 +135,8 @@ namespace GalaxyEggbert::Game
         {
             const auto c = DPadCenter(m, jumpRight);
             const float half = 28.0f * m.s;
-            const float cy = c.Y - (kDPadDrawRadius + 14.0f) * m.s - half;
-            return Rect{c.X - half, cy - half, c.X + half, cy + half};
+            const float cy = c.y - (kDPadDrawRadius + 14.0f) * m.s - half;
+            return Rect{c.x - half, cy - half, c.x + half, cy + half};
         }
 
         // The crouch button (the original's PlayDown): in the original it takes the stick's corner
@@ -633,11 +637,8 @@ namespace GalaxyEggbert::Game
         }
     }
 
-    void InputPad::LoadContent(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    void InputPad::LoadContent()
     {
-        using Microsoft::Xna::Framework::Graphics::BasicEffect;
-        using Microsoft::Xna::Framework::Graphics::Texture2D;
-
         const char* kPaths[13] = {
             "Content/icons/pad.png",
             "Content/backgrounds/pause.png",
@@ -663,56 +664,39 @@ namespace GalaxyEggbert::Game
         }
 
         // 2x sheets when wanted (TextureScale.hpp); each texture remembers the scale it was loaded at.
-        const auto LoadScaled = [&device](Texture2D& target, const char* path)
-        {
-            int scale = 1;
-            target = Texture2D(ScaledContentPath(path, &scale), device);
-            SetTextureScale(&target, scale);
-        };
-        LoadScaled(padTexture_, kPaths[0]);
-        LoadScaled(pauseBgTexture_, kPaths[1]);
-        LoadScaled(blupiyoupieTexture_, kPaths[2]);
-        LoadScaled(winBgTexture_, kPaths[3]);
-        LoadScaled(lostBgTexture_, kPaths[4]);
-        LoadScaled(setupBgTexture_, kPaths[5]);
-        LoadScaled(textTexture_, kPaths[6]);
-        LoadScaled(waitBgTexture_, kPaths[7]);
-        LoadScaled(jaugeTexture_, kPaths[8]);
-        LoadScaled(initBgTexture_, kPaths[9]);
-        LoadScaled(speedyblupiTexture_, kPaths[10]);
-        LoadScaled(gearTexture_, kPaths[11]);
-        LoadScaled(buttonTexture_, kPaths[12]);
+        LoadScaledTexture(padTexture_, kPaths[0]);
+        LoadScaledTexture(pauseBgTexture_, kPaths[1]);
+        LoadScaledTexture(blupiyoupieTexture_, kPaths[2]);
+        LoadScaledTexture(winBgTexture_, kPaths[3]);
+        LoadScaledTexture(lostBgTexture_, kPaths[4]);
+        LoadScaledTexture(setupBgTexture_, kPaths[5]);
+        LoadScaledTexture(textTexture_, kPaths[6]);
+        LoadScaledTexture(waitBgTexture_, kPaths[7]);
+        LoadScaledTexture(jaugeTexture_, kPaths[8]);
+        LoadScaledTexture(initBgTexture_, kPaths[9]);
+        LoadScaledTexture(speedyblupiTexture_, kPaths[10]);
+        LoadScaledTexture(gearTexture_, kPaths[11]);
+        LoadScaledTexture(buttonTexture_, kPaths[12]);
 
-        const auto makeEffect = [&device](Texture2D& texture)
-        {
-            auto effect = std::make_unique<BasicEffect>(device);
-            effect->VertexColorEnabled = false;
-            effect->setTextureEnabledProperty(true);
-            effect->setTextureProperty(&texture);
-            return effect;
-        };
-        padEffect_ = makeEffect(padTexture_);
-        pauseBgEffect_ = makeEffect(pauseBgTexture_);
-        blupiyoupieEffect_ = makeEffect(blupiyoupieTexture_);
-        winBgEffect_ = makeEffect(winBgTexture_);
-        lostBgEffect_ = makeEffect(lostBgTexture_);
-        setupBgEffect_ = makeEffect(setupBgTexture_);
-        textEffect_ = makeEffect(textTexture_);
-        waitBgEffect_ = makeEffect(waitBgTexture_);
-        jaugeEffect_ = makeEffect(jaugeTexture_);
-        initBgEffect_ = makeEffect(initBgTexture_);
-        speedyblupiEffect_ = makeEffect(speedyblupiTexture_);
-        gearEffect_ = makeEffect(gearTexture_);
-        buttonEffect_ = makeEffect(buttonTexture_);
+        padMaterial_.texture = &padTexture_;
+        pauseBgMaterial_.texture = &pauseBgTexture_;
+        blupiyoupieMaterial_.texture = &blupiyoupieTexture_;
+        winBgMaterial_.texture = &winBgTexture_;
+        lostBgMaterial_.texture = &lostBgTexture_;
+        setupBgMaterial_.texture = &setupBgTexture_;
+        textMaterial_.texture = &textTexture_;
+        waitBgMaterial_.texture = &waitBgTexture_;
+        jaugeMaterial_.texture = &jaugeTexture_;
+        initBgMaterial_.texture = &initBgTexture_;
+        speedyblupiMaterial_.texture = &speedyblupiTexture_;
+        gearMaterial_.texture = &gearTexture_;
+        buttonMaterial_.texture = &buttonTexture_;
         if (std::filesystem::exists("Content/icons/flags.png"))
         {
-            LoadScaled(flagsTexture_, "Content/icons/flags.png");
-            flagsEffect_ = makeEffect(flagsTexture_);
+            LoadScaledTexture(flagsTexture_, "Content/icons/flags.png");
+            flagsMaterial_.texture = &flagsTexture_;
             flagsLoaded_ = true;
         }
-        helpPanelEffect_ = std::make_unique<BasicEffect>(device);
-        helpPanelEffect_->VertexColorEnabled = false;
-        helpPanelEffect_->setTextureEnabledProperty(false);
         loaded_ = true;
     }
 
@@ -743,13 +727,13 @@ namespace GalaxyEggbert::Game
         dpadDragOffsetY_ = 0.0f;
     }
 
-    void InputPad::FlushQuads(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                Microsoft::Xna::Framework::Graphics::BasicEffect& effect,
-                                std::unique_ptr<CnaEngine::Graphics::GpuMesh>& renderer,
+    void InputPad::FlushQuads(Render::Device& device,
+                                Render::Material& material,
+                                std::unique_ptr<Render::Mesh>& renderer,
                                 const std::vector<Quad>& quads, int viewportW, int viewportH,
                                 float alpha)
     {
-        QuadBatch::FlushQuads(device, effect, renderer, quads, viewportW, viewportH, alpha);
+        QuadBatch::FlushQuads(device, material, renderer, quads, viewportW, viewportH, alpha);
     }
 
     // The scale (at most @p scale) at which @p text, drawn as AppendCenteredLabel draws it, fits the
@@ -838,7 +822,7 @@ namespace GalaxyEggbert::Game
                              (top + kAt + kLine * static_cast<float>(names.size()) + kPad) * s};
     }
 
-    void InputPad::DrawActiveCheats(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+    void InputPad::DrawActiveCheats(Render::Device& device, int viewportW,
                                      int viewportH, const std::vector<std::string>& names, float top)
     {
         if (!loaded_ || names.empty())
@@ -862,40 +846,34 @@ namespace GalaxyEggbert::Game
             AppendGamerLabel(labels, name, kAt * s, y * s, kScale, s);
             y += kLine;
         }
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *padEffect_, padRenderer_, panel, viewportW, viewportH, 0.6f);
-        FlushQuads(device, *textEffect_, textRenderer_, labels, viewportW, viewportH, 1.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, padMaterial_, padRenderer_, panel, viewportW, viewportH, 0.6f);
+        FlushQuads(device, textMaterial_, textRenderer_, labels, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    void InputPad::DrawLabels(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH,
+    void InputPad::DrawLabels(Render::Device& device, int viewportW, int viewportH,
                               const std::vector<ScreenLabel>& labels)
     {
         if (!loaded_ || labels.empty() || viewportH <= 0)
         {
             return;
         }
-        if (!whiteTextEffect_)
+        if (whiteTextTexture_.Empty())
         {
-            // text.png's glyphs are black: a white copy takes any colour from the effect's diffuse.
-            const int w = textTexture_.getWidthProperty();
-            const int h = textTexture_.getHeightProperty();
-            std::vector<Microsoft::Xna::Framework::Color> texels(static_cast<std::size_t>(w) * static_cast<std::size_t>(h));
-            textTexture_.GetData(texels.data(), static_cast<int>(texels.size()));
-            for (auto& texel : texels)
+            // text.png's glyphs are black: a white copy takes any colour from the material's diffuse.
+            int scale = 1;
+            Render::Image sheet = Render::LoadPng(ScaledContentPath("Content/icons/text.png", &scale));
+            for (auto& pixel : sheet.pixels)
             {
-                texel = Microsoft::Xna::Framework::Color(255, 255, 255, static_cast<int>(texel.getAProperty()));
+                pixel = Math::Color(255, 255, 255, pixel.a);
             }
-            whiteTextTexture_ = std::make_unique<Microsoft::Xna::Framework::Graphics::Texture2D>(device, w, h);
-            whiteTextTexture_->SetData(texels.data(), static_cast<int>(texels.size()));
-            SetTextureScale(whiteTextTexture_.get(), TextureScaleOf(&textTexture_));
-            whiteTextEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-            whiteTextEffect_->VertexColorEnabled = false;
-            whiteTextEffect_->setTextureEnabledProperty(true);
-            whiteTextEffect_->setTextureProperty(whiteTextTexture_.get());
+            whiteTextTexture_ = Render::Texture(sheet);
+            SetTextureScale(&whiteTextTexture_, scale);
+            whiteTextMaterial_.texture = &whiteTextTexture_;
         }
         const float s = static_cast<float>(viewportH) / kRefH;
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
+        device.state.blend = Render::Blend::Alpha;
         for (const auto& label : labels)
         {
             const float kScale = label.scale;
@@ -903,29 +881,29 @@ namespace GalaxyEggbert::Game
             const float height = kGlyphCellPx * kScale * s;
             std::vector<Quad> glyphs;
             AppendGamerLabel(glyphs, label.text, label.x - width * 0.5f, label.y - height * 0.5f, kScale, s);
-            whiteTextEffect_->setDiffuseColorProperty(label.colour);
-            FlushQuads(device, *whiteTextEffect_, textRenderer_, glyphs, viewportW, viewportH, 1.0f);
+            whiteTextMaterial_.diffuse = label.colour;
+            FlushQuads(device, whiteTextMaterial_, textRenderer_, glyphs, viewportW, viewportH, 1.0f);
         }
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    void InputPad::DrawRects(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH,
-                             const std::vector<QuadBatch::Rect>& rects, const Microsoft::Xna::Framework::Vector3& colour,
+    void InputPad::DrawRects(Render::Device& device, int viewportW, int viewportH,
+                             const std::vector<QuadBatch::Rect>& rects, const Math::Vec3& colour,
                              float alpha)
     {
         if (!loaded_ || rects.empty() || viewportW <= 0 || viewportH <= 0) return;
         std::vector<Quad> quads;
         quads.reserve(rects.size());
         for (const auto& r : rects) quads.push_back({r.x0, r.y0, r.x1, r.y1, 0.0f, 0.0f, 1.0f, 1.0f});
-        const auto diffuse = helpPanelEffect_->getDiffuseColorProperty();
-        helpPanelEffect_->setDiffuseColorProperty(colour);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *helpPanelEffect_, helpPanelRenderer_, quads, viewportW, viewportH, alpha);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
-        helpPanelEffect_->setDiffuseColorProperty(diffuse);
+        const auto diffuse = helpPanelMaterial_.diffuse;
+        helpPanelMaterial_.diffuse = colour;
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, helpPanelMaterial_, helpPanelRenderer_, quads, viewportW, viewportH, alpha);
+        device.state.blend = Render::Blend::Opaque;
+        helpPanelMaterial_.diffuse = diffuse;
     }
 
-    void InputPad::DrawDebug(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+    void InputPad::DrawDebug(Render::Device& device, int viewportW,
                              int viewportH, const std::vector<std::string>& lines, bool touchControls)
     {
         if (!loaded_ || !kCheatsEnabled || lines.empty() || viewportW <= 0 || viewportH <= 0) return;
@@ -992,16 +970,16 @@ namespace GalaxyEggbert::Game
                 else numeric(secondValue,left+218.f*s,y);
             }
         }
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *helpPanelEffect_, helpPanelRenderer_, panel, viewportW, viewportH, .72f);
-        const auto diffuse = textEffect_->getDiffuseColorProperty();
-        textEffect_->setDiffuseColorProperty({0.f, 0.f, 0.f});
-        FlushQuads(device, *textEffect_, textRenderer_, text, viewportW, viewportH, 1.f);
-        textEffect_->setDiffuseColorProperty(diffuse);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, helpPanelMaterial_, helpPanelRenderer_, panel, viewportW, viewportH, .72f);
+        const auto diffuse = textMaterial_.diffuse;
+        textMaterial_.diffuse = {0.f, 0.f, 0.f};
+        FlushQuads(device, textMaterial_, textRenderer_, text, viewportW, viewportH, 1.f);
+        textMaterial_.diffuse = diffuse;
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    void InputPad::DrawControlsHelp(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void InputPad::DrawControlsHelp(Render::Device& device,
                                     int viewportW, int viewportH, bool cheats, int page, bool large)
     {
         if (!loaded_ || viewportW <= 0 || viewportH <= 0) return;
@@ -1109,13 +1087,13 @@ namespace GalaxyEggbert::Game
         }
         line(Tr("[Close]"), 550, 25, .55f, 75.0f);
         line(Tr("Game paused - F1 or Esc to close"), 28, 439, 0.6f, 590.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *helpPanelEffect_, helpPanelRenderer_, panel, viewportW, viewportH, 0.87f);
-        const auto diffuse = textEffect_->getDiffuseColorProperty();
-        textEffect_->setDiffuseColorProperty({0.0f, 0.0f, 0.0f});
-        FlushQuads(device, *textEffect_, textRenderer_, text, viewportW, viewportH, 1.0f);
-        textEffect_->setDiffuseColorProperty(diffuse);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, helpPanelMaterial_, helpPanelRenderer_, panel, viewportW, viewportH, 0.87f);
+        const auto diffuse = textMaterial_.diffuse;
+        textMaterial_.diffuse = {0.0f, 0.0f, 0.0f};
+        FlushQuads(device, textMaterial_, textRenderer_, text, viewportW, viewportH, 1.0f);
+        textMaterial_.diffuse = diffuse;
+        device.state.blend = Render::Blend::Opaque;
     }
 
     void InputPad::AppendGamerLabel(std::vector<Quad>& quads, std::string_view text, float leftX, float topY,
@@ -1251,7 +1229,7 @@ namespace GalaxyEggbert::Game
         return anim;
     }
 
-    bool InputPad::UpdatePlay(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    bool InputPad::UpdatePlay(const Input::MouseState& mouse,
                                 int viewportW, int viewportH, PlayInput& outInput) noexcept
     {
         outInput = PlayInput{};
@@ -1262,17 +1240,16 @@ namespace GalaxyEggbert::Game
         // respond even if pad.png somehow failed to load, and so this
         // logic is testable headless without a GraphicsDevice (see
         // tools/VerifyGEInputPad.cpp).
-        using Microsoft::Xna::Framework::Input::ButtonState;
 
         const ScreenMetrics m = Metrics(viewportW, viewportH);
-        const float mouseX = static_cast<float>(mouse.getXProperty());
-        const float mouseY = static_cast<float>(mouse.getYProperty());
-        const bool mouseDown = mouse.getLeftButtonProperty() == ButtonState::Pressed;
+        const float mouseX = static_cast<float>(mouse.x);
+        const float mouseY = static_cast<float>(mouse.y);
+        const bool mouseDown = mouse.left;
 
         const auto padCenter = DPadCenter(m, jumpRight_);
         const float padHalf = kDPadRadius * m.s;
-        const bool overDPad = !accelMode_ && InRect(mouseX, mouseY, Rect{padCenter.X - padHalf, padCenter.Y - padHalf,
-                                                                         padCenter.X + padHalf, padCenter.Y + padHalf});
+        const bool overDPad = !accelMode_ && InRect(mouseX, mouseY, Rect{padCenter.x - padHalf, padCenter.y - padHalf,
+                                                                         padCenter.x + padHalf, padCenter.y + padHalf});
         const bool overJump = InRect(mouseX, mouseY, PlayJumpRect(m, jumpRight_));
         const bool overAction = InRect(mouseX, mouseY, PlayActionRect(m, jumpRight_));
         const bool overPause = InRect(mouseX, mouseY, PlayPauseRect(m));
@@ -1308,8 +1285,8 @@ namespace GalaxyEggbert::Game
         // a fixed initial grab offset).
         if (mouseDown && activeControl_ == kPlayControlDPad)
         {
-            const float dx = mouseX - padCenter.X;
-            const float dy = mouseY - padCenter.Y;
+            const float dx = mouseX - padCenter.x;
+            const float dy = mouseY - padCenter.y;
             const float threshold = kDPadThreshold * m.s;
             outInput.turnInput = dx > threshold ? 1.0f : (dx < -threshold ? -1.0f : 0.0f);
             // Screen Y increases downward; dragging the thumb UP (negative
@@ -1349,7 +1326,7 @@ namespace GalaxyEggbert::Game
                (vehicleFireEnabled_ && InRect(t.x,t.y,PlayFireRect(m,jumpRight_)));
     }
 
-    void InputPad::DrawCheatKeyboard(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h)
+    void InputPad::DrawCheatKeyboard(Render::Device& device, int w, int h)
     {
         if (!loaded_ || !cheatKeyboard_.Visible()) return;
         std::vector<Quad> normal, pressed, labels;
@@ -1363,36 +1340,36 @@ namespace GalaxyEggbert::Game
             PadIconUv(21,LogicalWidth(padTexture_),LogicalHeight(padTexture_),q.u0,q.v0,q.u1,q.v1,
                       TextureScaleOf(&padTexture_));
             (cheatKeyboard_.Focused() == int(i) ? pressed : normal).push_back(q);
-            using Microsoft::Xna::Framework::Input::Keys;
+            using Input::Key;
             const int code = int(key.code);
-            const std::string face = key.code == Keys::None ? std::string(Tr("Cancel"))
-                : key.code == Keys::Tab ? std::string("Tab")
-                : code >= int(Keys::A) && code <= int(Keys::Z)
-                ? std::string(1,char('A' + code - int(Keys::A))) : "F" + std::to_string(code - int(Keys::F1) + 1);
+            const std::string face = key.code == Key::None ? std::string(Tr("Cancel"))
+                : key.code == Key::Tab ? std::string("Tab")
+                : code >= int(Key::A) && code <= int(Key::Z)
+                ? std::string(1,char('A' + code - int(Key::A))) : "F" + std::to_string(code - int(Key::F1) + 1);
             // Shrunk to the key's width when a translation of Cancel is long.
             const float size = std::min({0.8f, (r.y1 - r.y0) / (40.0f * s),
                                          (r.x1 - r.x0) * 0.85f / (std::max(1.0f, TextMetrics::Width(face)) * s)});
             AppendGamerLabel(labels,face,(r.x0+r.x1)*0.5f - TextMetrics::Width(face)*size*s*0.5f,
                              (r.y0+r.y1)*0.5f - 16.0f*size*s,size,s);
         }
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
+        device.state.blend = Render::Blend::Alpha;
         // Cover notices and training hints as well as the world: their letters must not show
         // through the original pad icons' translucent centres.
         const std::vector<Quad> panel{{0,0,float(w),keys.back().rect.y1 + std::max(2.0f,std::min(w,h)/120.0f),0,0,1,1}};
-        FlushQuads(device,*helpPanelEffect_,helpPanelRenderer_,panel,w,h,1.0f);
+        FlushQuads(device,helpPanelMaterial_,helpPanelRenderer_,panel,w,h,1.0f);
         if (const int at = cheatKeyboard_.Focused(); at >= 0 && at < int(keys.size()))
         {
             const auto& r = keys[at].rect;
             const std::vector<Quad> border{{r.x0-2,r.y0-2,r.x1+2,r.y1+2,0,0,1,1}};
-            const auto colour = helpPanelEffect_->getDiffuseColorProperty();
-            helpPanelEffect_->setDiffuseColorProperty({1.0f,0.48f,0.0f});
-            FlushQuads(device,*helpPanelEffect_,helpPanelRenderer_,border,w,h,1.0f);
-            helpPanelEffect_->setDiffuseColorProperty(colour);
+            const auto colour = helpPanelMaterial_.diffuse;
+            helpPanelMaterial_.diffuse = {1.0f,0.48f,0.0f};
+            FlushQuads(device,helpPanelMaterial_,helpPanelRenderer_,border,w,h,1.0f);
+            helpPanelMaterial_.diffuse = colour;
         }
-        FlushQuads(device,*padEffect_,padRenderer_,normal,w,h,1.0f);
-        FlushQuads(device,*padEffect_,padPressedRenderer_,pressed,w,h,1.0f);
-        FlushQuads(device,*textEffect_,textRenderer_,labels,w,h,1.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        FlushQuads(device,padMaterial_,padRenderer_,normal,w,h,1.0f);
+        FlushQuads(device,padMaterial_,padPressedRenderer_,pressed,w,h,1.0f);
+        FlushQuads(device,textMaterial_,textRenderer_,labels,w,h,1.0f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
     bool InputPad::UpdatePlayTouches(const std::vector<TouchPoint>& contacts, int viewportW, int viewportH,
@@ -1412,7 +1389,7 @@ namespace GalaxyEggbert::Game
         const ScreenMetrics m = Metrics(viewportW, viewportH);
         const auto padCenter = DPadCenter(m, jumpRight_);
         const float padHalf = kDPadRadius * m.s;
-        const Rect padRect{padCenter.X - padHalf, padCenter.Y - padHalf, padCenter.X + padHalf, padCenter.Y + padHalf};
+        const Rect padRect{padCenter.x - padHalf, padCenter.y - padHalf, padCenter.x + padHalf, padCenter.y + padHalf};
         const Rect jumpRect = PlayJumpRect(m, jumpRight_);
         const Rect actionRect = PlayActionRect(m, jumpRight_);
         const Rect pauseRect = PlayPauseRect(m);
@@ -1446,8 +1423,8 @@ namespace GalaxyEggbert::Game
                 onControl = true;
                 if (down)
                 {
-                    const float dx = t.x - padCenter.X;
-                    const float dy = t.y - padCenter.Y;
+                    const float dx = t.x - padCenter.x;
+                    const float dy = t.y - padCenter.y;
                     const float threshold = kDPadThreshold * m.s;
                     outInput.turnInput = dx > threshold ? 1.0f : (dx < -threshold ? -1.0f : 0.0f);
                     outInput.moveInput = dy < -threshold ? 1.0f : (dy > threshold ? -1.0f : 0.0f);
@@ -1515,7 +1492,7 @@ namespace GalaxyEggbert::Game
         return onControl;
     }
 
-    void InputPad::DrawPlay(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void InputPad::DrawPlay(Render::Device& device,
                               int viewportW, int viewportH)
     {
         if (!loaded_)
@@ -1548,10 +1525,10 @@ namespace GalaxyEggbert::Game
         const float drawHalf = kDPadDrawRadius * m.s;
         if (!accelMode_)
         {
-            appendIconQuad(normalQuads, padCenter.X - drawHalf, padCenter.Y - drawHalf, padCenter.X + drawHalf,
-                           padCenter.Y + drawHalf, kIconDPadRing);
-            const float thumbCx = padCenter.X + dpadDragOffsetX_ * m.s;
-            const float thumbCy = padCenter.Y + dpadDragOffsetY_ * m.s;
+            appendIconQuad(normalQuads, padCenter.x - drawHalf, padCenter.y - drawHalf, padCenter.x + drawHalf,
+                           padCenter.y + drawHalf, kIconDPadRing);
+            const float thumbCx = padCenter.x + dpadDragOffsetX_ * m.s;
+            const float thumbCy = padCenter.y + dpadDragOffsetY_ * m.s;
             appendIconQuad(activeControl_ == kPlayControlDPad ? pressedQuads : normalQuads,
                            thumbCx - drawHalf, thumbCy - drawHalf, thumbCx + drawHalf, thumbCy + drawHalf,
                            kIconDPadThumb);
@@ -1594,9 +1571,9 @@ namespace GalaxyEggbert::Game
         // draws. With AlphaBlend every translucent pixel came out too bright:
         // the menu's dark blue button panel showed whitish (user report,
         // 2026-10-25).
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *padEffect_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *padEffect_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPlayPressedAlpha);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, padMaterial_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPlayPressedAlpha);
         if (vehicleFireEnabled_)
         {
             const auto r=PlayFireRect(m,jumpRight_);
@@ -1605,9 +1582,9 @@ namespace GalaxyEggbert::Game
             const std::string_view fire=Tr("Fire");
             AppendGamerLabel(labels,fire,(r.x0+r.x1)*.5f-TextMetrics::Width(fire)*font*m.s*.5f,
                              (r.y0+r.y1)*.5f-12*font*m.s,font,m.s);
-            FlushQuads(device,*textEffect_,textRenderer_,labels,viewportW,viewportH,1);
+            FlushQuads(device,textMaterial_,textRenderer_,labels,viewportW,viewportH,1);
         }
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Opaque;
     }
 
     QuadBatch::Rect InputPad::PauseRecordRect(int viewportW, int viewportH) noexcept
@@ -1708,16 +1685,15 @@ namespace GalaxyEggbert::Game
         return Rect{cx - 150.0f * s, 412.0f * s, cx - 20.0f * s, 466.0f * s};
     }
 
-    InputPad::DemoSlotsInput InputPad::UpdateDemoSlots(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    InputPad::DemoSlotsInput InputPad::UpdateDemoSlots(const Input::MouseState& mouse,
                                                        int viewportW, int viewportH,
                                                        const std::vector<DemoSlotInfo>& slots, int listRows,
                                                        bool paged, const ScreenKeyboard* keyboard) noexcept
     {
-        using Microsoft::Xna::Framework::Input::ButtonState;
         DemoSlotsInput result;
-        const float x = static_cast<float>(mouse.getXProperty());
-        const float y = static_cast<float>(mouse.getYProperty());
-        const bool down = mouse.getLeftButtonProperty() == ButtonState::Pressed;
+        const float x = static_cast<float>(mouse.x);
+        const float y = static_cast<float>(mouse.y);
+        const bool down = mouse.left;
         // Controls: 0-9 the slots, 10-19 their Original buttons, 20 Cancel, 21 Export, 22 Import,
         // 23 Name, 30-36 the list's rows, 40-46 their bins (the list replaces the slots), 50/51 its
         // arrows; while naming only the keyboard's keys, 100 and up.
@@ -1774,7 +1750,7 @@ namespace GalaxyEggbert::Game
         return result;
     }
 
-    void InputPad::DrawDemoSlots(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+    void InputPad::DrawDemoSlots(Render::Device& device, int viewportW,
                                  int viewportH, const std::vector<DemoSlotInfo>& slots, const std::string& message,
                                  const std::string& title, int activeMode, const std::vector<std::string>* listRows,
                                  int armedRow, const std::string& pageLabel, const DemoSlotsExtras& extras)
@@ -1889,14 +1865,14 @@ namespace GalaxyEggbert::Game
             const float size = width * 0.45f > 620.0f * s ? 620.0f * s / width : 0.45f;
             centred(labels, message, w * 0.5f, 384.0f * s, size);
         }
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *padEffect_, padRenderer_, panels, viewportW, viewportH, 0.75f);
-        FlushQuads(device, *padEffect_, padRenderer_, rows, viewportW, viewportH, 0.6f);
-        FlushQuads(device, *padEffect_, padRenderer_, normal, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *padEffect_, padPressedRenderer_, pressed, viewportW, viewportH, kPausePressedAlpha);
-        FlushQuads(device, *textEffect_, textRenderer_, labels, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *textEffect_, textRenderer_, faint, viewportW, viewportH, 0.6f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, padMaterial_, padRenderer_, panels, viewportW, viewportH, 0.75f);
+        FlushQuads(device, padMaterial_, padRenderer_, rows, viewportW, viewportH, 0.6f);
+        FlushQuads(device, padMaterial_, padRenderer_, normal, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padPressedRenderer_, pressed, viewportW, viewportH, kPausePressedAlpha);
+        FlushQuads(device, textMaterial_, textRenderer_, labels, viewportW, viewportH, 1.0f);
+        FlushQuads(device, textMaterial_, textRenderer_, faint, viewportW, viewportH, 0.6f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
     QuadBatch::Rect InputPad::RecordingRect(int control, int w, int h) noexcept
@@ -1955,7 +1931,7 @@ namespace GalaxyEggbert::Game
         return state;
     }
 
-    void InputPad::DrawRecordings(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h,
+    void InputPad::DrawRecordings(Render::Device& device, int w, int h,
                                   const std::vector<DemoCollectionEntry>& entries, int page, int selected,
                                   const std::string& message, bool upload, std::optional<Rect> focus)
     {
@@ -2015,14 +1991,13 @@ namespace GalaxyEggbert::Game
         return TextMetrics::Width(text) * size * static_cast<float>(viewportH) / kRefH;
     }
 
-    PanelInput InputPad::UpdatePanel(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    PanelInput InputPad::UpdatePanel(const Input::MouseState& mouse,
                                      const std::vector<PanelButton>& buttons, const ScreenKeyboard* keyboard) noexcept
     {
-        using Microsoft::Xna::Framework::Input::ButtonState;
         PanelInput result;
-        const float x = static_cast<float>(mouse.getXProperty());
-        const float y = static_cast<float>(mouse.getYProperty());
-        const bool down = mouse.getLeftButtonProperty() == ButtonState::Pressed;
+        const float x = static_cast<float>(mouse.x);
+        const float y = static_cast<float>(mouse.y);
+        const bool down = mouse.left;
         if (keyboard != nullptr)
         {
             // A line being typed: only the keyboard's keys (100 and up), a click off it is the screen's.
@@ -2052,7 +2027,7 @@ namespace GalaxyEggbert::Game
         return result;
     }
 
-    void InputPad::DrawPanel(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH,
+    void InputPad::DrawPanel(Render::Device& device, int viewportW, int viewportH,
                              const std::string& title, const std::vector<PanelButton>& buttons,
                              const std::vector<PanelLine>& lines, const ScreenKeyboard* keyboard,
                              std::optional<QuadBatch::Rect> focus)
@@ -2130,15 +2105,15 @@ namespace GalaxyEggbert::Game
             const Rect f = *focus;
             icon(pressed, Rect{f.x0 - 4.0f * s, f.y0 - 4.0f * s, f.x1 + 4.0f * s, f.y1 + 4.0f * s}, 21);
         }
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *padEffect_, padRenderer_, panels, viewportW, viewportH, 0.75f);
-        FlushQuads(device, *padEffect_, padRenderer_, rows, viewportW, viewportH, 0.6f);
-        FlushQuads(device, *padEffect_, padRenderer_, normal, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *padEffect_, padRenderer_, dead, viewportW, viewportH, 0.45f);
-        FlushQuads(device, *padEffect_, padPressedRenderer_, pressed, viewportW, viewportH, kPausePressedAlpha);
-        FlushQuads(device, *textEffect_, textRenderer_, labels, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *textEffect_, textRenderer_, faint, viewportW, viewportH, 0.55f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, padMaterial_, padRenderer_, panels, viewportW, viewportH, 0.75f);
+        FlushQuads(device, padMaterial_, padRenderer_, rows, viewportW, viewportH, 0.6f);
+        FlushQuads(device, padMaterial_, padRenderer_, normal, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padRenderer_, dead, viewportW, viewportH, 0.45f);
+        FlushQuads(device, padMaterial_, padPressedRenderer_, pressed, viewportW, viewportH, kPausePressedAlpha);
+        FlushQuads(device, textMaterial_, textRenderer_, labels, viewportW, viewportH, 1.0f);
+        FlushQuads(device, textMaterial_, textRenderer_, faint, viewportW, viewportH, 0.55f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
     namespace
@@ -2183,14 +2158,13 @@ namespace GalaxyEggbert::Game
         return targets;
     }
 
-    InputPad::LanguagePickerInput InputPad::UpdateLanguagePicker(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    InputPad::LanguagePickerInput InputPad::UpdateLanguagePicker(const Input::MouseState& mouse,
                                                                  int viewportW, int viewportH) noexcept
     {
-        using Microsoft::Xna::Framework::Input::ButtonState;
         LanguagePickerInput result;
         const auto l = ComputePickerLayout(viewportW, viewportH);
-        const float x = static_cast<float>(mouse.getXProperty()), y = static_cast<float>(mouse.getYProperty());
-        const bool down = mouse.getLeftButtonProperty() == ButtonState::Pressed;
+        const float x = static_cast<float>(mouse.x), y = static_cast<float>(mouse.y);
+        const bool down = mouse.left;
         const auto over = [&]() {
             for (std::size_t i = 0; i < kLanguageCount; ++i)
                 if (InRect(x, y, l.cells[i])) return static_cast<int>(i);
@@ -2212,7 +2186,7 @@ namespace GalaxyEggbert::Game
         return result;
     }
 
-    void InputPad::DrawLanguagePicker(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+    void InputPad::DrawLanguagePicker(Render::Device& device, int viewportW,
                                       int viewportH, std::optional<QuadBatch::Rect> focus)
     {
         if (!loaded_)
@@ -2270,17 +2244,17 @@ namespace GalaxyEggbert::Game
             const Rect f = *focus;
             icon(pressed, Rect{f.x0 - 4.0f * s, f.y0 - 4.0f * s, f.x1 + 4.0f * s, f.y1 + 4.0f * s}, 21);
         }
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *padEffect_, padRenderer_, panels, viewportW, viewportH, 0.95f);
-        FlushQuads(device, *padEffect_, padRenderer_, normal, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *padEffect_, padPressedRenderer_, pressed, viewportW, viewportH, kPausePressedAlpha);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, padMaterial_, padRenderer_, panels, viewportW, viewportH, 0.95f);
+        FlushQuads(device, padMaterial_, padRenderer_, normal, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padPressedRenderer_, pressed, viewportW, viewportH, kPausePressedAlpha);
         if (flagsLoaded_ && !flags.empty())
-            FlushQuads(device, *flagsEffect_, flagsRenderer_, flags, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *textEffect_, textRenderer_, labels, viewportW, viewportH, 1.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+            FlushQuads(device, flagsMaterial_, flagsRenderer_, flags, viewportW, viewportH, 1.0f);
+        FlushQuads(device, textMaterial_, textRenderer_, labels, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    InputPad::PauseInput InputPad::UpdatePause(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    InputPad::PauseInput InputPad::UpdatePause(const Input::MouseState& mouse,
                                                     int viewportW, int viewportH,
                                                     bool showBack, bool showRestart, bool showRecord,
                                                     bool showOriginal) noexcept
@@ -2288,12 +2262,11 @@ namespace GalaxyEggbert::Game
         PauseInput result;
 
         // Same reasoning as UpdatePlay() above -- not gated on loaded_.
-        using Microsoft::Xna::Framework::Input::ButtonState;
 
         const ScreenMetrics m = Metrics(viewportW, viewportH);
-        const float mouseX = static_cast<float>(mouse.getXProperty());
-        const float mouseY = static_cast<float>(mouse.getYProperty());
-        const bool mouseDown = mouse.getLeftButtonProperty() == ButtonState::Pressed;
+        const float mouseX = static_cast<float>(mouse.x);
+        const float mouseY = static_cast<float>(mouse.y);
+        const bool mouseDown = mouse.left;
 
         // Unconditional: Menu/Setup/Continue. Conditional: Back/Restart --
         // real visibility rules (mission!=1; mission!=1 && mission%10!=0).
@@ -2336,7 +2309,7 @@ namespace GalaxyEggbert::Game
         return result;
     }
 
-    void InputPad::DrawPause(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void InputPad::DrawPause(Render::Device& device,
                               int viewportW, int viewportH, bool showBack, bool showRestart,
                               float phaseTimeSeconds, GalaxyEggbert::Def::GamePhase fadeOutPhase,
                               bool showRecord, bool showButtons, bool showOriginal,
@@ -2461,34 +2434,33 @@ namespace GalaxyEggbert::Game
             }
         }
 
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *pauseBgEffect_, pauseBgRenderer_, backgroundQuads, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, pauseBgMaterial_, pauseBgRenderer_, backgroundQuads, viewportW, viewportH, 1.0f);
         if (!charMesh.Mesh().Empty())
         {
-            blupiyoupieEffect_->World = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-            blupiyoupieEffect_->View = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-            blupiyoupieEffect_->Projection = Microsoft::Xna::Framework::Matrix::CreateOrthographicOffCenter(
+            blupiyoupieMaterial_.world = Math::Mat4::Identity();
+            blupiyoupieMaterial_.view = Math::Mat4::Identity();
+            blupiyoupieMaterial_.projection = Math::OrthographicOffCenter(
                 0.0f, static_cast<float>(viewportW), static_cast<float>(viewportH), 0.0f, 0.0f, 1.0f);
-            blupiyoupieEffect_->setAlphaProperty(anim.opacity);
-            blupiyoupieRenderer_ = UploadTexturedMesh(device, charMesh.Mesh());
-            blupiyoupieRenderer_->Draw(device, *blupiyoupieEffect_);
-            blupiyoupieEffect_->setAlphaProperty(1.0f);
+            blupiyoupieMaterial_.alpha = anim.opacity;
+            blupiyoupieRenderer_ = UploadTexturedMesh(charMesh.Mesh());
+            blupiyoupieRenderer_->Draw(device, blupiyoupieMaterial_);
+            blupiyoupieMaterial_.alpha = 1.0f;
         }
-        FlushQuads(device, *padEffect_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *padEffect_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPausePressedAlpha);
-        FlushQuads(device, *textEffect_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        FlushQuads(device, padMaterial_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPausePressedAlpha);
+        FlushQuads(device, textMaterial_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    bool InputPad::UpdateWinLost(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    bool InputPad::UpdateWinLost(const Input::MouseState& mouse,
                                    int viewportW, int viewportH) noexcept
     {
-        using Microsoft::Xna::Framework::Input::ButtonState;
 
         const ScreenMetrics m = Metrics(viewportW, viewportH);
-        const float mouseX = static_cast<float>(mouse.getXProperty());
-        const float mouseY = static_cast<float>(mouse.getYProperty());
-        const bool mouseDown = mouse.getLeftButtonProperty() == ButtonState::Pressed;
+        const float mouseX = static_cast<float>(mouse.x);
+        const float mouseY = static_cast<float>(mouse.y);
+        const bool mouseDown = mouse.left;
 
         const bool overReturn = InRect(mouseX, mouseY, WinLostReturnRect(m));
 
@@ -2510,7 +2482,7 @@ namespace GalaxyEggbert::Game
         return returnPressed;
     }
 
-    void InputPad::DrawWinLost(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void InputPad::DrawWinLost(Render::Device& device,
                                 int viewportW, int viewportH, bool won, float phaseTimeSeconds)
     {
         if (!loaded_)
@@ -2585,23 +2557,23 @@ namespace GalaxyEggbert::Game
             (activeControl_ == kWinLostControlReturn ? pressedQuads : normalQuads).push_back(q);
         }
 
-        auto& bgEffect = won ? *winBgEffect_ : *lostBgEffect_;
+        auto& bgMaterial = won ? winBgMaterial_ : lostBgMaterial_;
         auto& bgRenderer = won ? winBgRenderer_ : lostBgRenderer_;
 
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, bgEffect, bgRenderer, backgroundQuads, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, bgMaterial, bgRenderer, backgroundQuads, viewportW, viewportH, 1.0f);
         if (!charMesh.Mesh().Empty())
         {
-            blupiyoupieEffect_->World = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-            blupiyoupieEffect_->View = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-            blupiyoupieEffect_->Projection = Microsoft::Xna::Framework::Matrix::CreateOrthographicOffCenter(
+            blupiyoupieMaterial_.world = Math::Mat4::Identity();
+            blupiyoupieMaterial_.view = Math::Mat4::Identity();
+            blupiyoupieMaterial_.projection = Math::OrthographicOffCenter(
                 0.0f, static_cast<float>(viewportW), static_cast<float>(viewportH), 0.0f, 0.0f, 1.0f);
-            blupiyoupieRenderer_ = UploadTexturedMesh(device, charMesh.Mesh());
-            blupiyoupieRenderer_->Draw(device, *blupiyoupieEffect_);
+            blupiyoupieRenderer_ = UploadTexturedMesh(charMesh.Mesh());
+            blupiyoupieRenderer_->Draw(device, blupiyoupieMaterial_);
         }
-        FlushQuads(device, *padEffect_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *padEffect_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPlayPressedAlpha);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        FlushQuads(device, padMaterial_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPlayPressedAlpha);
+        device.state.blend = Render::Blend::Opaque;
     }
 
     std::vector<QuadBatch::Rect> InputPad::SetupTargets(int viewportW, int viewportH,
@@ -2626,18 +2598,17 @@ namespace GalaxyEggbert::Game
         return targets;
     }
 
-    InputPad::SetupInput InputPad::UpdateSetup(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    InputPad::SetupInput InputPad::UpdateSetup(const Input::MouseState& mouse,
                                                     int viewportW, int viewportH, bool showReset,
                                                     bool accelOn) noexcept
     {
         SetupInput result;
 
-        using Microsoft::Xna::Framework::Input::ButtonState;
 
         const ScreenMetrics m = Metrics(viewportW, viewportH);
-        const float mouseX = static_cast<float>(mouse.getXProperty());
-        const float mouseY = static_cast<float>(mouse.getYProperty());
-        const bool mouseDown = mouse.getLeftButtonProperty() == ButtonState::Pressed;
+        const float mouseX = static_cast<float>(mouse.x);
+        const float mouseY = static_cast<float>(mouse.y);
+        const bool mouseDown = mouse.left;
 
         const bool overSounds = InRect(mouseX, mouseY, SetupSoundsRect(m));
         const bool overJump = InRect(mouseX, mouseY, SetupJumpRect(m));
@@ -2716,7 +2687,7 @@ namespace GalaxyEggbert::Game
         return result;
     }
 
-    void InputPad::DrawSetup(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void InputPad::DrawSetup(Render::Device& device,
                               int viewportW, int viewportH, bool soundsOn, bool jumpRight, bool autoZoom,
                               bool accel, bool showReset, int selectedGamer, int effectsVolume,
                               int musicVolume, int accelSensitivity, float phaseTimeSeconds,
@@ -2918,36 +2889,35 @@ namespace GalaxyEggbert::Game
             }
         }
 
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *setupBgEffect_, setupBgRenderer_, backgroundQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *speedyblupiEffect_, speedyblupiRenderer_, speedyQuads, viewportW, viewportH,
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, setupBgMaterial_, setupBgRenderer_, backgroundQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, speedyblupiMaterial_, speedyblupiRenderer_, speedyQuads, viewportW, viewportH,
                    anim.speedyOpacity);
-        gearEffect_->World = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-        gearEffect_->View = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-        gearEffect_->Projection = Microsoft::Xna::Framework::Matrix::CreateOrthographicOffCenter(
+        gearMaterial_.world = Math::Mat4::Identity();
+        gearMaterial_.view = Math::Mat4::Identity();
+        gearMaterial_.projection = Math::OrthographicOffCenter(
             0.0f, static_cast<float>(viewportW), static_cast<float>(viewportH), 0.0f, 0.0f, 1.0f);
-        gearEffect_->setAlphaProperty(anim.gearOpacity);
-        gearRenderer_ = UploadTexturedMesh(device, gearMesh.Mesh());
-        gearRenderer_->Draw(device, *gearEffect_);
-        gearEffect_->setAlphaProperty(1.0f);
-        FlushQuads(device, *jaugeEffect_, jaugeRenderer_, sliderBarQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *padEffect_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *padEffect_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPausePressedAlpha);
-        FlushQuads(device, *textEffect_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        gearMaterial_.alpha = anim.gearOpacity;
+        gearRenderer_ = UploadTexturedMesh(gearMesh.Mesh());
+        gearRenderer_->Draw(device, gearMaterial_);
+        gearMaterial_.alpha = 1.0f;
+        FlushQuads(device, jaugeMaterial_, jaugeRenderer_, sliderBarQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPausePressedAlpha);
+        FlushQuads(device, textMaterial_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    InputPad::ResumeInput InputPad::UpdateResume(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    InputPad::ResumeInput InputPad::UpdateResume(const Input::MouseState& mouse,
                                                       int viewportW, int viewportH) noexcept
     {
         ResumeInput result;
 
-        using Microsoft::Xna::Framework::Input::ButtonState;
 
         const ScreenMetrics m = Metrics(viewportW, viewportH);
-        const float mouseX = static_cast<float>(mouse.getXProperty());
-        const float mouseY = static_cast<float>(mouse.getYProperty());
-        const bool mouseDown = mouse.getLeftButtonProperty() == ButtonState::Pressed;
+        const float mouseX = static_cast<float>(mouse.x);
+        const float mouseY = static_cast<float>(mouse.y);
+        const bool mouseDown = mouse.left;
 
         const bool overMenu = InRect(mouseX, mouseY, ResumeButtonRect(0, m));
         const bool overContinue = InRect(mouseX, mouseY, ResumeButtonRect(1, m));
@@ -2973,7 +2943,7 @@ namespace GalaxyEggbert::Game
         return result;
     }
 
-    void InputPad::DrawResume(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void InputPad::DrawResume(Render::Device& device,
                                int viewportW, int viewportH, float phaseTimeSeconds,
                                GalaxyEggbert::Def::GamePhase fadeOutPhase)
     {
@@ -3047,36 +3017,35 @@ namespace GalaxyEggbert::Game
             appendLabel(ResumeButtonRect(1, m), Tr("Continue"));
         }
 
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *pauseBgEffect_, pauseBgRenderer_, backgroundQuads, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, pauseBgMaterial_, pauseBgRenderer_, backgroundQuads, viewportW, viewportH, 1.0f);
         if (!charMesh.Mesh().Empty())
         {
-            blupiyoupieEffect_->World = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-            blupiyoupieEffect_->View = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-            blupiyoupieEffect_->Projection = Microsoft::Xna::Framework::Matrix::CreateOrthographicOffCenter(
+            blupiyoupieMaterial_.world = Math::Mat4::Identity();
+            blupiyoupieMaterial_.view = Math::Mat4::Identity();
+            blupiyoupieMaterial_.projection = Math::OrthographicOffCenter(
                 0.0f, static_cast<float>(viewportW), static_cast<float>(viewportH), 0.0f, 0.0f, 1.0f);
-            blupiyoupieEffect_->setAlphaProperty(anim.opacity);
-            blupiyoupieRenderer_ = UploadTexturedMesh(device, charMesh.Mesh());
-            blupiyoupieRenderer_->Draw(device, *blupiyoupieEffect_);
-            blupiyoupieEffect_->setAlphaProperty(1.0f);
+            blupiyoupieMaterial_.alpha = anim.opacity;
+            blupiyoupieRenderer_ = UploadTexturedMesh(charMesh.Mesh());
+            blupiyoupieRenderer_->Draw(device, blupiyoupieMaterial_);
+            blupiyoupieMaterial_.alpha = 1.0f;
         }
-        FlushQuads(device, *padEffect_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *padEffect_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPausePressedAlpha);
-        FlushQuads(device, *textEffect_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        FlushQuads(device, padMaterial_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPausePressedAlpha);
+        FlushQuads(device, textMaterial_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    bool InputPad::UpdateCheatGesture(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    bool InputPad::UpdateCheatGesture(const Input::MouseState& mouse,
                                         int viewportW, int viewportH) noexcept
     {
         if (!kCheatsEnabled || cheatEntryLocked_) return false;
-        using Microsoft::Xna::Framework::Input::ButtonState;
 
         const float scale = static_cast<float>(viewportH) / kRefH;
         const float offsetX = (static_cast<float>(viewportW) - kRefW * scale) * 0.5f;
-        const float mouseRefX = (static_cast<float>(mouse.getXProperty()) - offsetX) / scale;
-        const float mouseRefY = static_cast<float>(mouse.getYProperty()) / scale;
-        const bool mouseDown = mouse.getLeftButtonProperty() == ButtonState::Pressed;
+        const float mouseRefX = (static_cast<float>(mouse.x) - offsetX) / scale;
+        const float mouseRefY = static_cast<float>(mouse.y) / scale;
+        const bool mouseDown = mouse.left;
 
         bool unlocked = false;
         if (mouseDown && !cheatMouseWasDown_)
@@ -3111,17 +3080,16 @@ namespace GalaxyEggbert::Game
         return unlocked;
     }
 
-    int InputPad::UpdateCheatMenu(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    int InputPad::UpdateCheatMenu(const Input::MouseState& mouse,
                                     int viewportW, int viewportH) noexcept
     {
         if (!kCheatsEnabled || cheatEntryLocked_) return 0;
-        using Microsoft::Xna::Framework::Input::ButtonState;
 
         const float scale = static_cast<float>(viewportH) / kRefH;
         const float offsetX = (static_cast<float>(viewportW) - kRefW * scale) * 0.5f;
-        const float mouseRefX = (static_cast<float>(mouse.getXProperty()) - offsetX) / scale;
-        const float mouseRefY = static_cast<float>(mouse.getYProperty()) / scale;
-        const bool mouseDown = mouse.getLeftButtonProperty() == ButtonState::Pressed;
+        const float mouseRefX = (static_cast<float>(mouse.x) - offsetX) / scale;
+        const float mouseRefY = static_cast<float>(mouse.y) / scale;
+        const bool mouseDown = mouse.left;
 
         const bool overRow = mouseRefY >= 0.0f && mouseRefY < kCheatButtonH;
         const int hoveredIndex = overRow ? static_cast<int>(mouseRefX / kCheatButtonW) : -1;
@@ -3294,10 +3262,10 @@ namespace GalaxyEggbert::Game
     }
 
     InputPad::TypedCheatResult InputPad::UpdateTypedGhostCheat(
-        const Microsoft::Xna::Framework::Input::KeyboardState& keyboard, bool isPlayPhase,
+        const Input::KeyboardState& keyboard, bool isPlayPhase,
         int orderedLetter) noexcept
     {
-        using Microsoft::Xna::Framework::Input::Keys;
+        using Input::Key;
 
         TypedCheatResult result;
         if (!isPlayPhase || !kCheatsEnabled)
@@ -3322,11 +3290,11 @@ namespace GalaxyEggbert::Game
             }
         }
 
-        static constexpr Keys kLetterKeys[26] = {
-            Keys::A, Keys::B, Keys::C, Keys::D, Keys::E, Keys::F, Keys::G, Keys::H,
-            Keys::I, Keys::J, Keys::K, Keys::L, Keys::M, Keys::N, Keys::O, Keys::P,
-            Keys::Q, Keys::R, Keys::S, Keys::T, Keys::U, Keys::V, Keys::W, Keys::X,
-            Keys::Y, Keys::Z};
+        static constexpr Key kLetterKeys[26] = {
+            Key::A, Key::B, Key::C, Key::D, Key::E, Key::F, Key::G, Key::H,
+            Key::I, Key::J, Key::K, Key::L, Key::M, Key::N, Key::O, Key::P,
+            Key::Q, Key::R, Key::S, Key::T, Key::U, Key::V, Key::W, Key::X,
+            Key::Y, Key::Z};
 
         typedIdleSeconds_ += 1.0f / 60.0f;
         // Preserve the reference's rolling cheat buffer even when the player types slowly.
@@ -3334,7 +3302,7 @@ namespace GalaxyEggbert::Game
 
         for (int li = 0; li < 26; ++li)
         {
-            const bool down = keyboard.IsKeyDown(kLetterKeys[li]);
+            const bool down = keyboard.IsDown(kLetterKeys[li]);
             if (!down) suppressedGameplayLetters_ &= ~(1u << li);
             // Text events preserve short presses and their order between rendered frames.
             // -1 keeps the snapshot path for autoplay and devices without text input;
@@ -3389,23 +3357,22 @@ namespace GalaxyEggbert::Game
         }
         if (typingCheat_ || completed)
             for (int i = 0; i < 26; ++i)
-                if (keyboard.IsKeyDown(kLetterKeys[i])) suppressedGameplayLetters_ |= 1u << i;
+                if (keyboard.IsDown(kLetterKeys[i])) suppressedGameplayLetters_ |= 1u << i;
         return result;
     }
 
-    Microsoft::Xna::Framework::Input::KeyboardState InputPad::FilterGameplayKeyboard(
-        const Microsoft::Xna::Framework::Input::KeyboardState& keyboard) const
+    Input::KeyboardState InputPad::FilterGameplayKeyboard(
+        const Input::KeyboardState& keyboard) const
     {
-        using namespace Microsoft::Xna::Framework::Input;
-        if (!kCheatsEnabled || suppressedGameplayLetters_ == 0) return keyboard;
-        const auto pressed = keyboard.GetPressedKeys();
-        std::unordered_set<Keys> keys(pressed.begin(), pressed.end());
+        using Input::Key;
+        Input::KeyboardState filtered = keyboard;
+        if (!kCheatsEnabled) return filtered;
         for (int i = 0; i < 26; ++i)
-            if (suppressedGameplayLetters_ & (1u << i)) keys.erase(static_cast<Keys>(int(Keys::A) + i));
-        return KeyboardState(keys);
+            if (suppressedGameplayLetters_ & (1u << i)) filtered.Release(static_cast<Key>(int(Key::A) + i));
+        return filtered;
     }
 
-    void InputPad::DrawCheatMenu(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void InputPad::DrawCheatMenu(Render::Device& device,
                                   int viewportW, int viewportH)
     {
         if (!loaded_ || !kCheatsEnabled)
@@ -3440,14 +3407,14 @@ namespace GalaxyEggbert::Game
                                 refToScreenY(kCheatButtonH + kCheatLabelYOffset), scale);
         }
 
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *padEffect_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *padEffect_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPausePressedAlpha);
-        FlushQuads(device, *textEffect_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, padMaterial_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPausePressedAlpha);
+        FlushQuads(device, textMaterial_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    void InputPad::DrawGoodbye(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+    void InputPad::DrawGoodbye(Render::Device& device, int viewportW,
                                int viewportH, float seconds, bool overTitleScene)
     {
         if (!loaded_)
@@ -3487,21 +3454,21 @@ namespace GalaxyEggbert::Game
         // After a moment, how to leave (the original waited for the same), the text being dark on the panel.
         if (seconds > 1.5f)
             centred(faintQuads, Tr("A key, a click or a button closes the game."), top + 64.0f * scale);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
+        device.state.blend = Render::Blend::Alpha;
         if (!overTitleScene)
         {
             const float logoW = 640.0f * scale, logoH = 160.0f * scale;
             const std::vector<Quad> logo{Quad{(w - logoW) * 0.5f, h * 0.06f, (w + logoW) * 0.5f, h * 0.06f + logoH,
                                               0.0f, 0.0f, 1.0f, 1.0f}};
-            FlushQuads(device, *speedyblupiEffect_, speedyblupiRenderer_, logo, viewportW, viewportH, 1.0f);
+            FlushQuads(device, speedyblupiMaterial_, speedyblupiRenderer_, logo, viewportW, viewportH, 1.0f);
         }
-        FlushQuads(device, *padEffect_, padRenderer_, panelQuads, viewportW, viewportH, kInitPanelOpacity);
-        FlushQuads(device, *textEffect_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *textEffect_, textRenderer_, faintQuads, viewportW, viewportH, 0.7f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        FlushQuads(device, padMaterial_, padRenderer_, panelQuads, viewportW, viewportH, kInitPanelOpacity);
+        FlushQuads(device, textMaterial_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, textMaterial_, textRenderer_, faintQuads, viewportW, viewportH, 0.7f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    void InputPad::DrawRewindLoading(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+    void InputPad::DrawRewindLoading(Render::Device& device, int viewportW,
                                      int viewportH)
     {
         if (!loaded_ || viewportW <= 0 || viewportH <= 0) return;
@@ -3517,13 +3484,13 @@ namespace GalaxyEggbert::Game
                   panel.u1, panel.v1, TextureScaleOf(&padTexture_));
         std::vector<Quad> labelQuads;
         AppendCenteredLabel(labelQuads, label, cx, cy - textH * 0.5f, scale);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *padEffect_, padRenderer_, std::vector<Quad>{panel}, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *textEffect_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, padMaterial_, padRenderer_, std::vector<Quad>{panel}, viewportW, viewportH, 1.0f);
+        FlushQuads(device, textMaterial_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    void InputPad::DrawGalaxyLoading(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+    void InputPad::DrawGalaxyLoading(Render::Device& device, int viewportW,
                                       int viewportH, float phaseTimeSeconds, bool overTitleScene, float replayProgress)
     {
         if (!loaded_)
@@ -3597,22 +3564,22 @@ namespace GalaxyEggbert::Game
             jaugeQuads.push_back(q);
         }
 
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
+        device.state.blend = Render::Blend::Alpha;
         if (!overTitleScene)
         {
             // No scene behind yet: the Galaxy Eggbert logo (640 x 160) on the dark of the cleared screen.
             const float logoW = 640.0f * scale, logoH = 160.0f * scale;
             const std::vector<Quad> logo{Quad{(w - logoW) * 0.5f, h * 0.06f, (w + logoW) * 0.5f, h * 0.06f + logoH,
                                               0.0f, 0.0f, 1.0f, 1.0f}};
-            FlushQuads(device, *speedyblupiEffect_, speedyblupiRenderer_, logo, viewportW, viewportH, 1.0f);
+            FlushQuads(device, speedyblupiMaterial_, speedyblupiRenderer_, logo, viewportW, viewportH, 1.0f);
         }
-        FlushQuads(device, *padEffect_, padRenderer_, panelQuads, viewportW, viewportH, kInitPanelOpacity);
-        FlushQuads(device, *textEffect_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *jaugeEffect_, jaugeRenderer_, jaugeQuads, viewportW, viewportH, 1.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        FlushQuads(device, padMaterial_, padRenderer_, panelQuads, viewportW, viewportH, kInitPanelOpacity);
+        FlushQuads(device, textMaterial_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, jaugeMaterial_, jaugeRenderer_, jaugeQuads, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    void InputPad::DrawWait(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+    void InputPad::DrawWait(Render::Device& device, int viewportW,
                               int viewportH, float phaseTimeSeconds)
     {
         if (!loaded_)
@@ -3681,23 +3648,22 @@ namespace GalaxyEggbert::Game
             jaugeQuads.push_back(q);
         }
 
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *waitBgEffect_, waitBgRenderer_, backgroundQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *jaugeEffect_, jaugeRenderer_, jaugeQuads, viewportW, viewportH, 1.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, waitBgMaterial_, waitBgRenderer_, backgroundQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, jaugeMaterial_, jaugeRenderer_, jaugeQuads, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    InputPad::InitInput InputPad::UpdateInit(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    InputPad::InitInput InputPad::UpdateInit(const Input::MouseState& mouse,
                                                   int viewportW, int viewportH) noexcept
     {
         InitInput result;
 
-        using Microsoft::Xna::Framework::Input::ButtonState;
 
         const InitLayout layout = ComputeInitLayout(viewportW, viewportH);
-        const float mouseX = static_cast<float>(mouse.getXProperty());
-        const float mouseY = static_cast<float>(mouse.getYProperty());
-        const bool mouseDown = mouse.getLeftButtonProperty() == ButtonState::Pressed;
+        const float mouseX = static_cast<float>(mouse.x);
+        const float mouseY = static_cast<float>(mouse.y);
+        const bool mouseDown = mouse.left;
 
         const bool overGamerA = InRect(mouseX, mouseY, layout.gamer[0]);
         const bool overGamerB = InRect(mouseX, mouseY, layout.gamer[1]);
@@ -3762,7 +3728,7 @@ namespace GalaxyEggbert::Game
         return result;
     }
 
-    void InputPad::DrawInit(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+    void InputPad::DrawInit(Render::Device& device, int viewportW,
                              int viewportH, float phaseTimeSeconds, int selectedGamer,
                              const std::array<InitGamerInfo, 3>& gamers, GalaxyEggbert::Def::GamePhase fadeOutPhase,
                              bool overTitleScene, bool fullscreen, const std::string& versionText,
@@ -4056,34 +4022,34 @@ namespace GalaxyEggbert::Game
                                            static_cast<float>(row + 1) * kButtonCellPx / buttonSheetH});
         }
 
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
+        device.state.blend = Render::Blend::Alpha;
         // Over Galaxy's 3D title scene the menu is only its panels, buttons
         // and labels; Mobile Eggbert's init.png, title and blupiyoupie art
         // remain the fallback without the scene.
         if (!overTitleScene)
         {
-            FlushQuads(device, *initBgEffect_, initBgRenderer_, backgroundQuads, viewportW, viewportH, 1.0f);
-            FlushQuads(device, *speedyblupiEffect_, speedyblupiRenderer_, titleQuads, viewportW, viewportH,
+            FlushQuads(device, initBgMaterial_, initBgRenderer_, backgroundQuads, viewportW, viewportH, 1.0f);
+            FlushQuads(device, speedyblupiMaterial_, speedyblupiRenderer_, titleQuads, viewportW, viewportH,
                        titleOpacity);
         }
         if (!overTitleScene && !charMesh.Mesh().Empty())
         {
-            blupiyoupieEffect_->World = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-            blupiyoupieEffect_->View = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-            blupiyoupieEffect_->Projection = Microsoft::Xna::Framework::Matrix::CreateOrthographicOffCenter(
+            blupiyoupieMaterial_.world = Math::Mat4::Identity();
+            blupiyoupieMaterial_.view = Math::Mat4::Identity();
+            blupiyoupieMaterial_.projection = Math::OrthographicOffCenter(
                 0.0f, static_cast<float>(viewportW), static_cast<float>(viewportH), 0.0f, 0.0f, 1.0f);
-            blupiyoupieEffect_->setAlphaProperty(charOpacity);
-            blupiyoupieRenderer_ = UploadTexturedMesh(device, charMesh.Mesh());
-            blupiyoupieRenderer_->Draw(device, *blupiyoupieEffect_);
-            blupiyoupieEffect_->setAlphaProperty(1.0f);
+            blupiyoupieMaterial_.alpha = charOpacity;
+            blupiyoupieRenderer_ = UploadTexturedMesh(charMesh.Mesh());
+            blupiyoupieRenderer_->Draw(device, blupiyoupieMaterial_);
+            blupiyoupieMaterial_.alpha = 1.0f;
         }
-        FlushQuads(device, *padEffect_, padRenderer_, panelQuads, viewportW, viewportH, kInitPanelOpacity);
-        FlushQuads(device, *padEffect_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *padEffect_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPausePressedAlpha);
-        FlushQuads(device, *buttonEffect_, buttonRenderer_, editorIconQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padRenderer_, panelQuads, viewportW, viewportH, kInitPanelOpacity);
+        FlushQuads(device, padMaterial_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPausePressedAlpha);
+        FlushQuads(device, buttonMaterial_, buttonRenderer_, editorIconQuads, viewportW, viewportH, 1.0f);
         if (flagsLoaded_ && !flagQuads.empty())
-            FlushQuads(device, *flagsEffect_, flagsRenderer_, flagQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *textEffect_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+            FlushQuads(device, flagsMaterial_, flagsRenderer_, flagQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, textMaterial_, textRenderer_, labelQuads, viewportW, viewportH, 1.0f);
+        device.state.blend = Render::Blend::Opaque;
     }
 }

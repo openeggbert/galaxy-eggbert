@@ -1,8 +1,6 @@
 #pragma once
 
-#include <Microsoft/Xna/Framework/Input/KeyboardState.hpp>
-#include <Microsoft/Xna/Framework/Input/Keys.hpp>
-#include <unordered_set>
+#include <GalaxyEggbert/Input/State.hpp>
 #include <deque>
 
 namespace GalaxyEggbert::Editor
@@ -12,35 +10,34 @@ namespace GalaxyEggbert::Editor
     class EditorCommandKeys
     {
     public:
-        void Record(Microsoft::Xna::Framework::Input::Keys key)
+        void Record(Input::Key key)
         {
-            using Microsoft::Xna::Framework::Input::Keys;
-            if ((key == Keys::V || key == Keys::O || key == Keys::Delete || key == Keys::Back) && pending_.size() < 256) pending_.push_back(key);
+            using Input::Key;
+            if ((key == Key::V || key == Key::O || key == Key::Delete || key == Key::Backspace) && pending_.size() < 256) pending_.push_back(key);
         }
         void Reset() noexcept { pending_.clear(); releaseNext_ = true; }
 
-        [[nodiscard]] Microsoft::Xna::Framework::Input::KeyboardState Next(
-            const Microsoft::Xna::Framework::Input::KeyboardState& physical)
+        [[nodiscard]] Input::KeyboardState Next(
+            const Input::KeyboardState& physical)
         {
-            using namespace Microsoft::Xna::Framework::Input;
-            const auto pressed = physical.GetPressedKeys();
-            std::unordered_set<Keys> keys(pressed.begin(), pressed.end());
-            keys.erase(Keys::V);
-            keys.erase(Keys::O);
-            keys.erase(Keys::Delete);
-            keys.erase(Keys::Back);
+            using namespace Input;
+            KeyboardState keys = physical;
+            keys.Release(Key::V);
+            keys.Release(Key::O);
+            keys.Release(Key::Delete);
+            keys.Release(Key::Backspace);
             if (releaseNext_) releaseNext_ = false;
             else if (!pending_.empty())
             {
-                keys.insert(pending_.front());
+                keys.Press(pending_.front());
                 pending_.pop_front();
                 releaseNext_ = true;
             }
-            return KeyboardState(keys);
+            return keys;
         }
 
     private:
-        std::deque<Microsoft::Xna::Framework::Input::Keys> pending_;
+        std::deque<Input::Key> pending_;
         bool releaseNext_ = false;
     };
 }

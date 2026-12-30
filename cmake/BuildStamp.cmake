@@ -1,7 +1,7 @@
 # The build's date and time for the main menu (the owner, 2026-11-11).
 #
-# ge_add_build_stamp(<target>) adds a generated source defining GalaxyEggbert::CNA::BuildStampText()
-# (src/GalaxyEggbertCNA/BuildStamp.hpp). It is written again only when something <target> is
+# ge_add_build_stamp(<target>) adds a generated source defining GalaxyEggbert::App::BuildStampText()
+# (src/GalaxyEggbert/App/BuildStamp.hpp). It is written again only when something <target> is
 # linked from changed -- one of its sources, a header under include/ or src/, a library of its
 # link closure, or its configuration (a fingerprint file(GENERATE) rewrites only when the build type,
 # the flags or the target's definitions or options changed: such a change recompiles the game
@@ -62,13 +62,13 @@ function(ge_add_build_stamp target)
         list(APPEND dependencies "${source}")
     endforeach()
     file(GLOB_RECURSE headers CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp" "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
+        "${PROJECT_SOURCE_DIR}/include/*.hpp" "${PROJECT_SOURCE_DIR}/include/*.h"
+        "${PROJECT_SOURCE_DIR}/src/*.hpp" "${PROJECT_SOURCE_DIR}/src/*.h")
     _ge_link_closure_libraries(${target} libraries)
 
-    set(stamp "${CMAKE_CURRENT_BINARY_DIR}/generated/src/GalaxyEggbertBuildStamp.cpp")
+    set(stamp "${PROJECT_BINARY_DIR}/generated/src/GalaxyEggbertBuildStamp.cpp")
     string(TOUPPER "${CMAKE_BUILD_TYPE}" build_type)
-    set(configuration "${CMAKE_CURRENT_BINARY_DIR}/generated/src/GalaxyEggbertBuildStamp.configuration")
+    set(configuration "${PROJECT_BINARY_DIR}/generated/src/GalaxyEggbertBuildStamp.configuration")
     file(GENERATE OUTPUT "${configuration}" CONTENT
 "build type: ${CMAKE_BUILD_TYPE}
 flags: ${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${build_type}} | ${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${build_type}}
@@ -77,8 +77,8 @@ options: $<TARGET_PROPERTY:${target},COMPILE_OPTIONS>
 link options: $<TARGET_PROPERTY:${target},LINK_OPTIONS>
 ")
     add_custom_command(OUTPUT "${stamp}"
-        COMMAND "${CMAKE_COMMAND}" "-DOUT=${stamp}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/WriteBuildStamp.cmake"
-        DEPENDS ${dependencies} ${headers} ${libraries} "${CMAKE_CURRENT_SOURCE_DIR}/cmake/WriteBuildStamp.cmake"
+        COMMAND "${CMAKE_COMMAND}" "-DOUT=${stamp}" -P "${PROJECT_SOURCE_DIR}/cmake/WriteBuildStamp.cmake"
+        DEPENDS ${dependencies} ${headers} ${libraries} "${PROJECT_SOURCE_DIR}/cmake/WriteBuildStamp.cmake"
                 "${configuration}" "${GALAXY_EGGBERT_GENERATED_INCLUDE_DIR}/GalaxyEggbert/Version.hpp"
         COMMENT "Galaxy Eggbert: build stamp"
         VERBATIM)

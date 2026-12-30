@@ -1,23 +1,24 @@
-// WorldRenderer's effects layer (SceneEffects; the Setup's "3D effects"): the fog on every world
-// effect, the soft shadows on the ground, the particles. Off, nothing here draws and the fog is
+// WorldRenderer's effects layer (SceneEffects; the Setup's "3D effects"): the fog on every
+// material, the soft shadows on the ground, the particles. Off, nothing here draws and the fog is
 // switched off again, so the world comes out exactly as without the layer.
 
 #include <GalaxyEggbert/Game/WorldRenderer.hpp>
 
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
 
-#include <CnaEngine/Graphics/VertexLayouts.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Image.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
+#include <GalaxyEggbert/Render/VertexLayout.hpp>
 
-#include <Microsoft/Xna/Framework/Color.hpp>
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/DepthStencilState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/IEffectFog.hpp>
-#include <Microsoft/Xna/Framework/Graphics/ModelMeshPart.hpp>
-#include <Microsoft/Xna/Framework/Graphics/PrimitiveType.hpp>
-#include <Microsoft/Xna/Framework/Graphics/SkinnedModelEXT.hpp>
 #include <GalaxyEggbert/Game/BlockModels.hpp>
 #include <GalaxyEggbert/Game/TerrainRenderer.hpp>
-#include <Microsoft/Xna/Framework/Graphics/RasterizerState.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -27,43 +28,38 @@ namespace GalaxyEggbert::Game
 {
     namespace
     {
-        using Microsoft::Xna::Framework::Color;
-        using Microsoft::Xna::Framework::Matrix;
-        using Microsoft::Xna::Framework::Vector2;
-        using Microsoft::Xna::Framework::Vector3;
-        namespace Graphics = Microsoft::Xna::Framework::Graphics;
+        using Math::Color;
+        using Math::Mat4;
+        using Math::Vec2;
+        using Math::Vec3;
 
-        void SetFog(Graphics::IEffectFog* effect, const SceneEffects& effects)
+        void SetFog(Render::Material* material, const SceneEffects& effects)
         {
-            if (effect == nullptr)
+            if (material == nullptr)
             {
                 return;
             }
-            effect->setFogEnabledProperty(effects.enabled);
+            material->fog.on = effects.enabled;
             if (effects.enabled)
             {
-                effect->setFogColorProperty(effects.fogColor);
-                effect->setFogStartProperty(effects.fogStart);
-                effect->setFogEndProperty(effects.fogEnd);
+                material->fog.color = effects.fogColor;
+                material->fog.start = effects.fogStart;
+                material->fog.end = effects.fogEnd;
             }
         }
 
-        CnaEngine::Graphics::MeshBuilder ColoredQuadBuilder()
+        Render::MeshBuilder ColoredQuadBuilder()
         {
-            return CnaEngine::Graphics::MeshBuilder({CnaEngine::Graphics::VertexAttribute::Position,
-                                                     CnaEngine::Graphics::VertexAttribute::Color,
-                                                     CnaEngine::Graphics::VertexAttribute::TexCoord0});
+            return Render::MeshBuilder({.colors = true});
         }
 
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> UploadColored(Graphics::GraphicsDevice& device,
-                                                                    const CnaEngine::Graphics::MeshData& mesh)
+        std::unique_ptr<Render::Mesh> UploadColored(const Render::MeshData& mesh)
         {
-            return std::make_unique<CnaEngine::Graphics::GpuMesh>(CnaEngine::Graphics::GpuMesh::Upload(
-                device, mesh, CnaEngine::Graphics::VertexLayout::PositionColorTexture()));
+            return std::make_unique<Render::Mesh>(mesh, Render::VertexLayout::PositionColorTexture);
         }
     }
 
-    void WorldRenderer::ApplyFog(Graphics::GraphicsDevice&, const SceneFrame& frame, const WorldRenderAssets& assets)
+    void WorldRenderer::ApplyFog(Render::Device&, const SceneFrame& frame, const WorldRenderAssets& assets)
     {
         // The far world fades into the colour of the world's own sky (its background picture), as the
         // distance haze of a 1998 3D game; the background itself stays as it is.
@@ -78,10 +74,10 @@ namespace GalaxyEggbert::Game
         SetFog(assets.blupi, effects);
         SetFog(assets.blupi1, effects);
         SetFog(assets.bigDecor, effects);
-        SetFog(m_decalEffect.get(), effects);
+        SetFog(&m_decalMaterial, effects);
     }
 
-    void WorldRenderer::DrawShadows(Graphics::GraphicsDevice& device, const SceneFrame& frame)
+    void WorldRenderer::DrawShadows(Render::Device& device, const SceneFrame& frame)
     {
         // Soft round shadows on the ground under Blupi and the objects, thrown a little away from the
         // sun (TerrainLighting.hpp's light) and paler the higher what throws them is; drawn over the
@@ -90,10 +86,10 @@ namespace GalaxyEggbert::Game
         {
             return;
         }
-        if (!m_shadowTexture)
+        if (m_shadowTexture.Empty())
         {
             constexpr int kSize = 64;
-            std::vector<Color> texels(static_cast<std::size_t>(kSize * kSize));
+            Render::Image picture(kSize, kSize);
             for (int y = 0; y < kSize; ++y)
             {
                 for (int x = 0; x < kSize; ++x)
@@ -104,16 +100,12 @@ namespace GalaxyEggbert::Game
                     // Dark in the middle, a soft rim (smoothstep from 0.45 to 1).
                     const float t = std::clamp((r - 0.45f) / 0.55f, 0.0f, 1.0f);
                     const float alpha = 1.0f - t * t * (3.0f - 2.0f * t);
-                    texels[static_cast<std::size_t>(y * kSize + x)] =
-                        Color(0, 0, 0, static_cast<int>(std::lround(alpha * 255.0f)));
+                    picture.At(x, y) = Color(0, 0, 0, static_cast<int>(std::lround(alpha * 255.0f)));
                 }
             }
-            m_shadowTexture = std::make_unique<Graphics::Texture2D>(device, kSize, kSize);
-            m_shadowTexture->SetData(texels.data(), static_cast<int>(texels.size()));
-            m_shadowEffect = std::make_unique<Graphics::BasicEffect>(device);
-            m_shadowEffect->VertexColorEnabled = true;
-            m_shadowEffect->setTextureEnabledProperty(true);
-            m_shadowEffect->setTextureProperty(m_shadowTexture.get());
+            m_shadowTexture = Render::Texture(picture);
+            m_shadowMaterial.vertexColors = true;
+            m_shadowMaterial.texture = &m_shadowTexture;
         }
         auto mesh = ColoredQuadBuilder();
         constexpr float kLift = 0.015f; // a hair over the ground, against depth fighting
@@ -127,55 +119,55 @@ namespace GalaxyEggbert::Game
             const float alpha = std::clamp(shadow.strength, 0.0f, 1.0f);
             mesh.SetColor(Color(255, 255, 255, static_cast<int>(std::lround(alpha * 255.0f))));
             // Lying on the ground: right along +X, up along -Z (its front faces +Y).
-            mesh.AddBillboard(shadow.center + Vector3(0.0f, kLift, 0.0f), Vector2(shadow.radius * 2.0f, shadow.radius * 2.0f),
-                              Vector3(1.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, -1.0f));
+            mesh.AddBillboard(shadow.center + Vec3(0.0f, kLift, 0.0f), Vec2(shadow.radius * 2.0f, shadow.radius * 2.0f),
+                              Vec3(1.0f, 0.0f, 0.0f), Vec3(0.0f, 0.0f, -1.0f));
         }
         if (mesh.Mesh().Empty())
         {
             return;
         }
-        m_shadowMesh = UploadColored(device, mesh.Mesh());
-        m_shadowEffect->View = frame.camera.view;
-        m_shadowEffect->Projection = frame.camera.projection;
-        m_shadowEffect->World = Matrix::getIdentityProperty();
-        device.setBlendStateProperty(Graphics::BlendState::NonPremultiplied);
-        device.setDepthStencilStateProperty(Graphics::DepthStencilState::DepthRead);
-        device.setRasterizerStateProperty(Graphics::RasterizerState::CullCounterClockwise);
-        m_shadowMesh->Draw(device, *m_shadowEffect);
-        device.setDepthStencilStateProperty(Graphics::DepthStencilState::Default);
-        device.setBlendStateProperty(Graphics::BlendState::Opaque);
+        m_shadowMesh = UploadColored(mesh.Mesh());
+        m_shadowMaterial.view = frame.camera.view;
+        m_shadowMaterial.projection = frame.camera.projection;
+        m_shadowMaterial.world = Mat4::Identity();
+        device.state.blend = Render::Blend::Alpha;
+        device.state.depth = Render::Depth::ReadOnly;
+        device.state.cull = Render::Cull::BackFaces;
+        m_shadowMesh->Draw(device, m_shadowMaterial);
+        device.state.depth = Render::Depth::ReadWrite;
+        device.state.blend = Render::Blend::Opaque;
     }
 
-    void WorldRenderer::RenderShadowMap(Graphics::GraphicsDevice& device, const SceneFrame& frame,
+    void WorldRenderer::RenderShadowMap(Render::Device& device, const SceneFrame& frame,
                                         const WorldRenderAssets& assets)
     {
-        if (!frame.world || !frame.effects.shadowMap || !m_scene.Prepare(device))
+        if (!frame.world || !frame.effects.shadowMap || !m_scene.Prepare())
         {
             m_scene.DropShadowMap(); // none this frame (a lower level): the shaders must not read the last
             return;
         }
         // The billboards' shadows: each sprite stood upright across the sun's way (its silhouette, its
         // clear texels cut away), so a sprite throws its own shape onto the ground.
-        const Vector3 sun = SceneShaders::SunDirection();
-        Vector3 across(-sun.Z, 0.0f, sun.X);
-        const float acrossLength = std::sqrt(across.X * across.X + across.Z * across.Z);
-        across = acrossLength > 0.001f ? across * (1.0f / acrossLength) : Vector3(1.0f, 0.0f, 0.0f);
-        std::vector<std::pair<Graphics::Texture2D*, CnaEngine::Graphics::MeshData>> sprites;
-        const auto addSprites = [&](Graphics::BasicEffect* effect, const std::vector<SceneQuad>& quads) {
-            if (effect == nullptr || effect->getTextureProperty() == nullptr || quads.empty())
+        const Vec3 sun = SceneShaders::SunDirection();
+        Vec3 across(-sun.z, 0.0f, sun.x);
+        const float acrossLength = std::sqrt(across.x * across.x + across.z * across.z);
+        across = acrossLength > 0.001f ? across * (1.0f / acrossLength) : Vec3(1.0f, 0.0f, 0.0f);
+        std::vector<std::pair<const Render::Texture*, Render::MeshData>> sprites;
+        const auto addSprites = [&](const Render::Material* material, const std::vector<SceneQuad>& quads) {
+            if (material == nullptr || material->texture == nullptr || quads.empty())
             {
                 return;
             }
             auto mesh = ColoredQuadBuilder();
             for (const auto& quad : quads)
             {
-                mesh.AddBillboard(quad.center, quad.size, across, Vector3(0.0f, 1.0f, 0.0f), quad.uv);
+                mesh.AddBillboard(quad.center, quad.size, across, Vec3(0.0f, 1.0f, 0.0f), quad.uv);
             }
-            sprites.emplace_back(effect->getTextureProperty(), mesh.Take());
+            sprites.emplace_back(material->texture, mesh.Take());
         };
         for (const auto& batch : frame.billboards)
         {
-            addSprites(SheetEffect(batch.sheet, assets), batch.quads);
+            addSprites(SheetMaterial(batch.sheet, assets), batch.quads);
         }
         addSprites(assets.objectM, frame.marine);
 
@@ -195,20 +187,20 @@ namespace GalaxyEggbert::Game
             {
                 break;
             }
-            device.setBlendStateProperty(Graphics::BlendState::Opaque);
-            device.setDepthStencilStateProperty(Graphics::DepthStencilState::Default);
+            device.state.blend = Render::Blend::Opaque;
+            device.state.depth = Render::Depth::ReadWrite;
             // Both sides: the terrain's meshes hold only its open faces, a model may be open too.
-            device.setRasterizerStateProperty(Graphics::RasterizerState::CullNone);
+            device.state.cull = Render::Cull::None;
             auto& solid = m_scene.DepthSolid();
             auto& cutout = m_scene.DepthCutout();
             if (frame.terrain && assets.terrainRenderer != nullptr && assets.terrain != nullptr)
             {
-                if (auto* texture = assets.terrain->getTextureProperty())
+                if (auto* texture = assets.terrain->texture)
                 {
-                    cutout.SetTexture(0, *texture);
+                    cutout.SetTexture(device, 0, *texture);
                 }
-                solid.setWorldProperty(Matrix::getIdentityProperty());
-                cutout.setWorldProperty(Matrix::getIdentityProperty());
+                solid.world = Mat4::Identity();
+                cutout.world = Mat4::Identity();
                 assets.terrainRenderer->DrawShadowCasters(device, solid, cutout);
 
                 // The lifts and crates.
@@ -219,13 +211,13 @@ namespace GalaxyEggbert::Game
                 }
                 if (!cubes.Mesh().Empty())
                 {
-                    UploadLitTexturedMesh(device, cubes.Mesh())->Draw(device, solid);
+                    UploadLitTexturedMesh(cubes.Mesh())->Draw(device, solid);
                 }
             }
             for (const auto& [texture, mesh] : sprites)
             {
-                cutout.SetTexture(0, *texture);
-                UploadColored(device, mesh)->Draw(device, cutout);
+                cutout.SetTexture(device, 0, *texture);
+                UploadColored(mesh)->Draw(device, cutout);
             }
             // The models near enough to throw a shadow into this cascade.
             const float reach = cascade == 0 ? 32.0f : 110.0f;
@@ -234,35 +226,29 @@ namespace GalaxyEggbert::Game
                 {
                     return;
                 }
-                const auto at = model.world.getTranslationProperty();
-                const float dx = at.X - focus.X, dy = at.Y - focus.Y, dz = at.Z - focus.Z;
+                const auto at = model.world.Translation();
+                const float dx = at.x - focus.x, dy = at.y - focus.y, dz = at.z - focus.z;
                 if (dx * dx + dy * dy + dz * dz > reach * reach)
                 {
                     return;
                 }
-                model.model->ComputeBoneTransformsEXT(model.clip, System::TimeSpan::FromSeconds(model.seconds), model.loop,
-                                                      m_bones);
+                model.model->Pose(model.clip, model.seconds, model.loop, m_bones);
                 auto* caster = m_scene.SkinnedCaster(m_bones, model.world);
                 if (caster == nullptr)
                 {
                     return;
                 }
-                for (const auto& part : model.model->Parts)
+                for (const auto& part : model.model->Parts())
                 {
-                    if (model.sawSeconds >= 0.0f && !IsVisibleSawPart(part.Name, model.sawSeconds))
+                    if (model.sawSeconds >= 0.0f && !IsVisibleSawPart(part.name, model.sawSeconds))
                     {
                         continue;
                     }
-                    if (model.boothFrontOnly && IsBoothBodyPart(part.Name))
+                    if (model.boothFrontOnly && IsBoothBodyPart(part.name))
                     {
                         continue;
                     }
-                    caster->Apply();
-                    device.SetVertexBuffer(part.Part->getVertexBufferProperty());
-                    device.SetIndexBuffer(part.Part->getIndexBufferProperty());
-                    device.DrawIndexedPrimitives(Graphics::PrimitiveType::TriangleList, part.Part->getVertexOffsetProperty(),
-                                                 0, part.Part->getNumVerticesProperty(), part.Part->getStartIndexProperty(),
-                                                 part.Part->getPrimitiveCountProperty());
+                    part.mesh->Draw(device, *caster);
                 }
             };
             if (assets.models != nullptr)
@@ -277,37 +263,37 @@ namespace GalaxyEggbert::Game
             }
         }
         m_scene.EndShadowPass(device);
-        device.setRasterizerStateProperty(Graphics::RasterizerState::CullCounterClockwise);
+        device.state.cull = Render::Cull::BackFaces;
     }
 
-    bool WorldRenderer::DrawGeometry(Graphics::GraphicsDevice& device, const SceneFrame& frame, const WorldRenderAssets& assets)
+    bool WorldRenderer::DrawGeometry(Render::Device& device, const SceneFrame& frame, const WorldRenderAssets& assets)
     {
         // Ultra's geometry pass (UltraFinish.hpp): the terrain, the lifts and crates, the water (a mirror)
         // and the solid models, as the shadow map draws them but from the camera; the billboards and the
         // translucent models are not in it.
-        if (!frame.world || !frame.effects.ultra || !m_scene.BeginGeometry(device, frame))
+        if (!frame.world || !frame.effects.ultra || !m_scene.BeginGeometry(frame))
         {
             return false;
         }
-        device.setBlendStateProperty(Graphics::BlendState::Opaque);
-        device.setDepthStencilStateProperty(Graphics::DepthStencilState::Default);
-        device.setRasterizerStateProperty(Graphics::RasterizerState::CullNone);
+        device.state.blend = Render::Blend::Opaque;
+        device.state.depth = Render::Depth::ReadWrite;
+        device.state.cull = Render::Cull::None;
         auto& solid = m_scene.GeometrySolid();
         auto& cutout = m_scene.GeometryCutout();
         if (frame.terrain && assets.terrainRenderer != nullptr && assets.terrain != nullptr)
         {
-            if (auto* texture = assets.terrain->getTextureProperty())
+            if (auto* texture = assets.terrain->texture)
             {
-                cutout.SetTexture(0, *texture);
+                cutout.SetTexture(device, 0, *texture);
             }
             // The terrain with its surface map (a mirror where smooth or metal), when Ultra has it.
             if (assets.ultra != nullptr && assets.ultra->terrainSurface != nullptr)
             {
                 auto& colored = m_scene.GeometryOccluded();
                 auto& plain = m_scene.GeometryLit();
-                colored.SetTexture(4, *assets.ultra->terrainSurface);
-                plain.SetTexture(4, *assets.ultra->terrainSurface);
-                device.getSamplerStatesProperty()[4] = Graphics::SamplerState::LinearWrap;
+                colored.SetTexture(device, 4, *assets.ultra->terrainSurface);
+                plain.SetTexture(device, 4, *assets.ultra->terrainSurface);
+                device.state.samplers[4] = Render::Sampler::LinearWrap;
                 assets.terrainRenderer->DrawGeometryPass(device, colored, plain, cutout);
             }
             else
@@ -321,12 +307,12 @@ namespace GalaxyEggbert::Game
             }
             if (!cubes.Mesh().Empty())
             {
-                UploadLitTexturedMesh(device, cubes.Mesh())->Draw(device, solid);
+                UploadLitTexturedMesh(cubes.Mesh())->Draw(device, solid);
             }
             auto& water = m_scene.GeometryWater();
-            water.SetUniformFloat("uReflect", 0.85f);
+            water.SetFloat("uReflect", 0.85f);
             assets.terrainRenderer->DrawWater(device, water);
-            water.SetUniformFloat("uReflect", 0.0f);
+            water.SetFloat("uReflect", 0.0f);
         }
         const auto& eye = frame.camera.position;
         const auto draw = [&](const SceneModel& model) {
@@ -334,35 +320,26 @@ namespace GalaxyEggbert::Game
             {
                 return;
             }
-            const auto at = model.world.getTranslationProperty();
-            const float dx = at.X - eye.X, dy = at.Y - eye.Y, dz = at.Z - eye.Z;
+            const auto at = model.world.Translation();
+            const float dx = at.x - eye.x, dy = at.y - eye.y, dz = at.z - eye.z;
             if (dx * dx + dy * dy + dz * dz > 150.0f * 150.0f)
             {
                 return;
             }
-            model.model->ComputeBoneTransformsEXT(model.clip, System::TimeSpan::FromSeconds(model.seconds), model.loop, m_bones);
-            auto* effect = m_scene.SkinnedGeometry(m_bones, model.world);
-            if (effect == nullptr)
+            model.model->Pose(model.clip, model.seconds, model.loop, m_bones);
+            auto* shader = m_scene.SkinnedGeometry(m_bones, model.world);
+            if (shader == nullptr)
             {
                 return;
             }
-            for (const auto& part : model.model->Parts)
+            for (const auto& part : model.model->Parts())
             {
-                if ((model.sawSeconds >= 0.0f && !IsVisibleSawPart(part.Name, model.sawSeconds)) ||
-                    (model.boothFrontOnly && IsBoothBodyPart(part.Name)))
+                if ((model.sawSeconds >= 0.0f && !IsVisibleSawPart(part.name, model.sawSeconds)) ||
+                    (model.boothFrontOnly && IsBoothBodyPart(part.name)))
                 {
                     continue;
                 }
-                effect->Apply();
-                if (DrawSmoothPart(device, *part.Part))
-                {
-                    continue; // as the main pass draws it, smoother
-                }
-                device.SetVertexBuffer(part.Part->getVertexBufferProperty());
-                device.SetIndexBuffer(part.Part->getIndexBufferProperty());
-                device.DrawIndexedPrimitives(Graphics::PrimitiveType::TriangleList, part.Part->getVertexOffsetProperty(), 0,
-                                             part.Part->getNumVerticesProperty(), part.Part->getStartIndexProperty(),
-                                             part.Part->getPrimitiveCountProperty());
+                DrawModelPart(device, *shader, part); // smoother, as the main pass draws it
             }
         };
         if (assets.models != nullptr)
@@ -375,11 +352,11 @@ namespace GalaxyEggbert::Game
                 }
             }
         }
-        device.setRasterizerStateProperty(Graphics::RasterizerState::CullCounterClockwise);
+        device.state.cull = Render::Cull::BackFaces;
         return true;
     }
 
-    void WorldRenderer::DrawParticles(Graphics::GraphicsDevice& device, const SceneFrame& frame,
+    void WorldRenderer::DrawParticles(Render::Device& device, const SceneFrame& frame,
                                       const WorldRenderAssets& assets)
     {
         // The explosions, splashes and sparks as particles: pieces of their own sprites, each its own
@@ -392,12 +369,12 @@ namespace GalaxyEggbert::Game
         {
             m_particleMeshes.resize(frame.effects.particles.size());
         }
-        device.setDepthStencilStateProperty(Graphics::DepthStencilState::DepthRead);
+        device.state.depth = Render::Depth::ReadOnly;
         for (std::size_t i = 0; i < frame.effects.particles.size(); ++i)
         {
             const auto& batch = frame.effects.particles[i];
-            auto* effect = SheetEffect(batch.sheet, assets);
-            if (effect == nullptr || batch.quads.empty())
+            auto* material = SheetMaterial(batch.sheet, assets);
+            if (material == nullptr || batch.quads.empty())
             {
                 continue;
             }
@@ -408,8 +385,7 @@ namespace GalaxyEggbert::Game
                 {
                     if (glow != nullptr && quad.glow != *glow) continue;
                     mesh.SetColor(quad.color);
-                    mesh.AddBillboard(quad.center, quad.size, quad.right, quad.up, quad.uv, Vector2(0.5f, 0.5f),
-                                      quad.rotation);
+                    mesh.AddBillboard(quad.center, quad.size, quad.right, quad.up, quad.uv, quad.rotation);
                 }
                 return mesh;
             };
@@ -425,25 +401,25 @@ namespace GalaxyEggbert::Game
                     const auto mesh = build(&glow);
                     if (mesh.Mesh().Empty()) continue;
                     // Their light from around: the group's mean (a burst stands in one place).
-                    Vector3 gi(0.0f, 0.0f, 0.0f);
+                    Vec3 gi(0.0f, 0.0f, 0.0f);
                     int count = 0;
                     for (const auto& quad : batch.quads)
                         if (quad.glow == glow) { gi = gi + quad.gi; ++count; }
-                    m_glowMeshes.push_back(UploadColored(device, mesh.Mesh()));
-                    m_glowMeshes.back()->Draw(device, *m_scene.UltraParticleWith(effect->getTextureProperty(), glow,
+                    m_glowMeshes.push_back(UploadColored(mesh.Mesh()));
+                    m_glowMeshes.back()->Draw(device, *m_scene.UltraParticleWith(device, material->texture, glow,
                                                                                  gi / static_cast<float>(std::max(count, 1))));
                 }
                 continue;
             }
-            m_particleMeshes[i] = UploadColored(device, build(nullptr).Mesh());
-            effect->View = frame.camera.view;
-            effect->Projection = frame.camera.projection;
-            effect->World = Matrix::getIdentityProperty();
-            const bool vertexColors = effect->VertexColorEnabled;
-            effect->VertexColorEnabled = true;
-            m_particleMeshes[i]->Draw(device, *effect);
-            effect->VertexColorEnabled = vertexColors;
+            m_particleMeshes[i] = UploadColored(build(nullptr).Mesh());
+            material->view = frame.camera.view;
+            material->projection = frame.camera.projection;
+            material->world = Mat4::Identity();
+            const bool vertexColors = material->vertexColors;
+            material->vertexColors = true;
+            m_particleMeshes[i]->Draw(device, *material);
+            material->vertexColors = vertexColors;
         }
-        device.setDepthStencilStateProperty(Graphics::DepthStencilState::Default);
+        device.state.depth = Render::Depth::ReadWrite;
     }
 }

@@ -1,7 +1,5 @@
 #include "Sound.hpp"
 
-#include <Microsoft/Xna/Framework/Audio/SoundState.hpp>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -14,7 +12,7 @@ namespace GalaxyEggbert::Game
     {
         // Ported verbatim, with approval, from mobile-eggbert Sound.hpp's
         // tableVolumePitch. Index [ch*2] = volume multiplier,
-        // [ch*2+1] = pitch (XNA octaves; BD-0031).
+        // [ch*2+1] = pitch (octaves; BD-0031).
         constexpr float kVolumePitch[200] = {
             1.0f, 0.0f,  0.5f, 1.0f,  0.5f, 1.0f,  1.0f, 0.2f,  1.0f, 0.2f,
             1.0f, 0.1f,  1.0f, 0.3f,  1.0f, 0.2f,  1.0f, 0.3f,  1.0f, 0.5f,
@@ -39,9 +37,8 @@ namespace GalaxyEggbert::Game
         };
     }
 
-    void Sound::LoadContent()
+    void Sound::LoadContent(const Audio::Mixer& mixer)
     {
-        using Microsoft::Xna::Framework::Audio::SoundEffect;
         if (const char* log = std::getenv("GALAXY_SOUND_LOG"); log != nullptr && *log != '\0' && *log != '0')
         {
             logPlays_ = true;
@@ -53,7 +50,7 @@ namespace GalaxyEggbert::Game
             std::snprintf(path, sizeof(path), "Content/sounds/sound%03d.wav", i);
             if (std::filesystem::exists(path))
             {
-                channels_[i].effect = std::make_unique<SoundEffect>(path);
+                channels_[i].clip = std::make_unique<Audio::Clip>(mixer, path);
             }
         }
     }
@@ -63,7 +60,7 @@ namespace GalaxyEggbert::Game
         int count = 0;
         for (const Channel& ch : channels_)
         {
-            if (ch.effect)
+            if (ch.clip)
             {
                 ++count;
             }
@@ -114,13 +111,13 @@ namespace GalaxyEggbert::Game
         const int idx = static_cast<int>(GalaxyEggbert::Def::ToRaw(channel));
         if (idx < 0 || idx >= kNumChannels) return;
         const Channel& ch = channels_[static_cast<std::size_t>(idx)];
-        if (!ch.effect) return;
+        if (!ch.clip) return;
         const auto now = std::chrono::steady_clock::now();
         auto& until = notedUntil_[static_cast<std::size_t>(idx)];
         if (channel != GalaxyEggbert::Def::SoundChannel::SoundChannel10 && now < until) return;
         // As long as it plays here: its length, shortened by the table's pitch (octaves).
         const float pitch = std::max(0.0f, kVolumePitch[static_cast<std::size_t>(idx) * 2 + 1]);
-        const double seconds = ch.effect->getDurationProperty().getTotalSecondsProperty() / std::pow(2.0, pitch);
+        const double seconds = ch.clip->Seconds() / std::pow(2.0, pitch);
         until = now + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(seconds));
         outbox_->push_back({channel, false, x, y, z});
     }
@@ -146,9 +143,6 @@ namespace GalaxyEggbert::Game
         const auto early = SoundDecision(true, replayMuted_, decorSound && blupiHidden_ && MutedWhileHidden(channel),
                                          enabled_, true, false);
         if (early != SoundOutcome::Played) { Record(channel,early,positional,x,y,z); return; }
-        using Microsoft::Xna::Framework::Audio::SoundEffectInstance;
-        using Microsoft::Xna::Framework::Audio::SoundState;
-
         const int idx = static_cast<int>(GalaxyEggbert::Def::ToRaw(channel));
         if (idx < 0 || idx >= kNumChannels)
         {
@@ -156,7 +150,7 @@ namespace GalaxyEggbert::Game
             return;
         }
         Channel& ch = channels_[static_cast<std::size_t>(idx)];
-        if (!ch.effect)
+        if (!ch.clip)
         {
             Record(channel,SoundOutcome::Missing,positional,x,y,z);
             return; // no WAV file for this channel -- silent no-op
@@ -168,63 +162,36 @@ namespace GalaxyEggbert::Game
         // restarted, which stuttered explosions in quick succession (2026-11-11). The finished
         // ones are dropped; with 10 still sounding the oldest gives way (the original's list of 10
         // grew past it instead).
+        // The original's Sound::Play (mobile-eggbert Sound.cpp:96-110): the table's volume
+        // multiplies, its pitch replaces the caller's (octaves from -1 to 1, clamped below at 0):
+        // most channels play 0.1-0.5 octave up, Blupi's push and pull efforts (38, 39) and the
+        // life-loss sounds (1, 2) a whole octave up (BD-0031).
+        const float volume = kVolumePitch[static_cast<std::size_t>(idx) * 2] * effectsVolume_;
+        const float octavesUp = std::max(0.0f, kVolumePitch[static_cast<std::size_t>(idx) * 2 + 1]);
         if (channel == GalaxyEggbert::Def::SoundChannel::SoundChannel10 && !loop)
         {
             auto& plays = ch.overlapping;
-            plays.erase(std::remove_if(plays.begin(), plays.end(),
-                                       [](const std::unique_ptr<SoundEffectInstance>& play)
-                                       { return play->getStateProperty() != SoundState::Playing; }),
-                        plays.end());
+            std::erase_if(plays, [](const std::unique_ptr<Audio::Voice>& play) { return !play->IsPlaying(); });
             if (plays.size() >= kMaxOverlapping)
             {
-                plays.front()->Stop();
                 plays.erase(plays.begin());
             }
-            plays.push_back(std::make_unique<SoundEffectInstance>(ch.effect->CreateInstance()));
-            plays.back()->setVolumeProperty(kVolumePitch[static_cast<std::size_t>(idx) * 2] * effectsVolume_);
-            plays.back()->setPitchProperty(std::max(0.0f, kVolumePitch[static_cast<std::size_t>(idx) * 2 + 1]));
-            plays.back()->Play();
+            plays.push_back(std::make_unique<Audio::Voice>(*ch.clip, false));
+            plays.back()->Play(volume, octavesUp);
             LogPlay(idx);
             Record(channel,SoundOutcome::Played,positional,x,y,z);
             return;
         }
         const auto decision = SoundDecision(true,false,false,true,true,
-            !loop && ch.instance && ch.instance->getStateProperty() == SoundState::Playing);
+            !loop && ch.voice && ch.voice->IsPlaying());
         if (decision != SoundOutcome::Played) { Record(channel,decision,positional,x,y,z); return; }
 
-        // Real bug fix (2026-07-11, reported live via a debugger backtrace:
-        // crashes after a while with `System::InvalidOperationException`
-        // from `SoundEffectInstance::setIsLoopedProperty`, thrown from
-        // inside `Sound::Play`/`PlayStep`). setIsLoopedProperty() is only
-        // valid BEFORE an instance's first Play() call -- its own
-        // `hasStarted_` guard, set the first time Play() runs, is never
-        // reset, not even by Stop() (see SoundEffectInstance.hpp's own
-        // doc comment on setIsLoopedProperty: "@throws ... if the instance
-        // has already been played"). This code used to call it
-        // unconditionally on every Play(), including on a reused,
-        // already-started instance (the `else` branch below) -- the very
-        // first *second* play of any channel (e.g. the second footstep
-        // while walking) threw, uncaught, and crashed the whole game. Only
-        // set it once, right after actually constructing a fresh instance.
-        if (!ch.instance)
+        // Whether a channel loops is decided by its first play.
+        if (!ch.voice)
         {
-            ch.instance = std::make_unique<SoundEffectInstance>(ch.effect->CreateInstance());
-            ch.instance->setIsLoopedProperty(loop);
+            ch.voice = std::make_unique<Audio::Voice>(*ch.clip, loop);
         }
-        else
-        {
-            ch.instance->Stop();
-        }
-
-        // The original's Sound::Play (mobile-eggbert Sound.cpp:96-110): the table's volume
-        // multiplies, its pitch replaces the caller's (XNA's Pitch, octaves from -1 to 1, clamped
-        // below at 0): most channels play 0.1-0.5 octave up, Blupi's push and pull efforts (38,
-        // 39) and the life-loss sounds (1, 2) a whole octave up (BD-0031).
-        const float volume = kVolumePitch[static_cast<std::size_t>(idx) * 2] * effectsVolume_;
-        const float pitch = std::max(0.0f, kVolumePitch[static_cast<std::size_t>(idx) * 2 + 1]);
-        ch.instance->setVolumeProperty(volume);
-        ch.instance->setPitchProperty(pitch);
-        ch.instance->Play();
+        ch.voice->Play(volume, octavesUp); // from the beginning
         LogPlay(idx);
         Record(channel,SoundOutcome::Played,positional,x,y,z);
     }
@@ -254,23 +221,21 @@ namespace GalaxyEggbert::Game
             outbox_->push_back({channel, true, listenerX_, listenerY_, listenerZ_});
         }
         Channel& ch = channels_[static_cast<std::size_t>(idx)];
-        if (ch.instance)
+        if (ch.voice)
         {
-            ch.instance->Stop();
+            ch.voice->Stop();
         }
-        for (auto& play : ch.overlapping) play->Stop();
-        ch.overlapping.clear();
+        ch.overlapping.clear(); // a voice falls silent with its end
     }
 
     void Sound::StopAll()
     {
         for (Channel& ch : channels_)
         {
-            if (ch.instance)
+            if (ch.voice)
             {
-                ch.instance->Stop();
+                ch.voice->Stop();
             }
-            for (auto& play : ch.overlapping) play->Stop();
             ch.overlapping.clear();
         }
     }

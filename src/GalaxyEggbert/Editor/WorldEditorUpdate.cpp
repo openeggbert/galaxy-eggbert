@@ -13,8 +13,9 @@
 #include <GalaxyEggbert/Game/ObjectDefinitionRegistry.hpp>
 #include <GalaxyEggbert/Game/WorldRuntime.hpp>
 
-#include <Microsoft/Xna/Framework/Input/ButtonState.hpp>
-#include <Microsoft/Xna/Framework/Input/Keys.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Camera.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -65,38 +66,28 @@ namespace GalaxyEggbert::Editor
         }
     }
 
-    Microsoft::Xna::Framework::Vector3 WorldEditor::UpdateCamera(
-        const Microsoft::Xna::Framework::Input::KeyboardState& keyboard,
-        const Microsoft::Xna::Framework::Input::MouseState& mouse,
-        float dt, CnaEngine::Graphics::Camera& camera, const Navigation& navigation)
+    Math::Vec3 WorldEditor::UpdateCamera(
+        const Input::KeyboardState& keyboard,
+        const Input::MouseState& mouse,
+        float dt, Render::Camera& camera, const Navigation& navigation)
     {
-        using Microsoft::Xna::Framework::Input::ButtonState;
-        using Microsoft::Xna::Framework::Input::Keys;
-        using Microsoft::Xna::Framework::Input::Mouse;
+        using Input::Key;
         yaw_ += navigation.yaw;
         pitch_ = std::clamp(pitch_ + navigation.pitch, -kPitchLimit, kPitchLimit);
 
-        const bool rightHeld = mouse.getRightButtonProperty() == ButtonState::Pressed;
-        if (rightHeld && !mouseLookHeldLastFrame_)
+        const bool rightHeld = mouse.right;
+        // While the button is held the game captures the mouse (LooksWithMouse()): from the next frame
+        // on its place is how far it moved.
+        if (rightHeld && mouseLookHeldLastFrame_)
         {
-            Mouse::SetCaptureEXT(true);
-            Mouse::setIsRelativeMouseModeEXTProperty(true);
-        }
-        else if (!rightHeld && mouseLookHeldLastFrame_)
-        {
-            Mouse::setIsRelativeMouseModeEXTProperty(false);
-            Mouse::SetCaptureEXT(false);
-        }
-        else if (rightHeld)
-        {
-            yaw_ += static_cast<float>(mouse.getXProperty()) * kMouseLookRadiansPerPixel;
+            yaw_ += static_cast<float>(mouse.x) * kMouseLookRadiansPerPixel;
             pitch_ = std::clamp(
-                pitch_ - static_cast<float>(mouse.getYProperty()) * kMouseLookRadiansPerPixel,
+                pitch_ - static_cast<float>(mouse.y) * kMouseLookRadiansPerPixel,
                 -kPitchLimit, kPitchLimit);
         }
         mouseLookHeldLastFrame_ = rightHeld;
 
-        const int scroll = mouse.getScrollWheelValueProperty();
+        const int scroll = mouse.wheel;
         if (!hasLastScrollWheelValue_)
         {
             camera.SetPerspective(kEditorDefaultFov, camera.AspectRatio(), camera.NearPlane(), camera.FarPlane());
@@ -116,34 +107,34 @@ namespace GalaxyEggbert::Editor
         hasLastScrollWheelValue_ = true;
 
         const float cosPitch = std::cos(pitch_);
-        const Microsoft::Xna::Framework::Vector3 forward(
+        const Math::Vec3 forward(
             std::sin(yaw_) * cosPitch, std::sin(pitch_), -std::cos(yaw_) * cosPitch);
-        const Microsoft::Xna::Framework::Vector3 right(std::cos(yaw_), 0.0f, std::sin(yaw_));
-        const Microsoft::Xna::Framework::Vector3 up(0.0f, 1.0f, 0.0f);
+        const Math::Vec3 right(std::cos(yaw_), 0.0f, std::sin(yaw_));
+        const Math::Vec3 up(0.0f, 1.0f, 0.0f);
 
         float moveX = 0.0f;
         float moveY = 0.0f;
         float moveZ = 0.0f;
         const auto move = [&moveX, &moveY, &moveZ](
-            const Microsoft::Xna::Framework::Vector3& axis, float amount)
+            const Math::Vec3& axis, float amount)
         {
-            moveX += axis.X * amount;
-            moveY += axis.Y * amount;
-            moveZ += axis.Z * amount;
+            moveX += axis.x * amount;
+            moveY += axis.y * amount;
+            moveZ += axis.z * amount;
         };
-        if (keyboard.IsKeyDown(Keys::W)) move(forward, 1.0f);
-        if (keyboard.IsKeyDown(Keys::S)) move(forward, -1.0f);
-        if (keyboard.IsKeyDown(Keys::D)) move(right, 1.0f);
-        if (keyboard.IsKeyDown(Keys::A)) move(right, -1.0f);
-        if (keyboard.IsKeyDown(Keys::LeftControl) || keyboard.IsKeyDown(Keys::RightControl)) move(up, 1.0f);
-        if (keyboard.IsKeyDown(Keys::Z)) move(up, -1.0f);
-        const bool shift = keyboard.IsKeyDown(Keys::LeftShift) || keyboard.IsKeyDown(Keys::RightShift);
-        const bool selectionKey = keyboard.IsKeyDown(Keys::NumPad4) || keyboard.IsKeyDown(Keys::NumPad6) ||
-            keyboard.IsKeyDown(Keys::NumPad7) || keyboard.IsKeyDown(Keys::NumPad9) ||
-            keyboard.IsKeyDown(Keys::NumPad8) || keyboard.IsKeyDown(Keys::NumPad2) ||
-            keyboard.IsKeyDown(Keys::Left) || keyboard.IsKeyDown(Keys::Right) ||
-            keyboard.IsKeyDown(Keys::Up) || keyboard.IsKeyDown(Keys::Down) ||
-            keyboard.IsKeyDown(Keys::Home) || keyboard.IsKeyDown(Keys::PageUp);
+        if (keyboard.IsDown(Key::W)) move(forward, 1.0f);
+        if (keyboard.IsDown(Key::S)) move(forward, -1.0f);
+        if (keyboard.IsDown(Key::D)) move(right, 1.0f);
+        if (keyboard.IsDown(Key::A)) move(right, -1.0f);
+        if (keyboard.IsDown(Key::LeftControl) || keyboard.IsDown(Key::RightControl)) move(up, 1.0f);
+        if (keyboard.IsDown(Key::Z)) move(up, -1.0f);
+        const bool shift = keyboard.IsDown(Key::LeftShift) || keyboard.IsDown(Key::RightShift);
+        const bool selectionKey = keyboard.IsDown(Key::NumPad4) || keyboard.IsDown(Key::NumPad6) ||
+            keyboard.IsDown(Key::NumPad7) || keyboard.IsDown(Key::NumPad9) ||
+            keyboard.IsDown(Key::NumPad8) || keyboard.IsDown(Key::NumPad2) ||
+            keyboard.IsDown(Key::Left) || keyboard.IsDown(Key::Right) ||
+            keyboard.IsDown(Key::Up) || keyboard.IsDown(Key::Down) ||
+            keyboard.IsDown(Key::Home) || keyboard.IsDown(Key::PageUp);
         if (shift && !selectionKey && !extendedSelection_ && !navigation.selecting) move(up,-1.0f);
         move(forward, navigation.forward);
         move(right, navigation.strafe);
@@ -152,25 +143,25 @@ namespace GalaxyEggbert::Editor
         camX_ += moveX * flySpeed_ * dt;
         camY_ += moveY * flySpeed_ * dt;
         camZ_ += moveZ * flySpeed_ * dt;
-        cameraTarget_ = {camX_ + forward.X, camY_ + forward.Y, camZ_ + forward.Z};
+        cameraTarget_ = {camX_ + forward.x, camY_ + forward.y, camZ_ + forward.z};
         camera.SetLookAt({camX_, camY_, camZ_}, cameraTarget_, up);
         return forward;
     }
 
     bool WorldEditor::UpdatePlacementOffset(
-        const Microsoft::Xna::Framework::Input::KeyboardState& keyboard,
+        const Input::KeyboardState& keyboard,
         EditorPalette::Action paletteAction)
     {
-        using Microsoft::Xna::Framework::Input::Keys;
-        const bool extend = keyboard.IsKeyDown(Keys::LeftShift) || keyboard.IsKeyDown(Keys::RightShift);
+        using Input::Key;
+        const bool extend = keyboard.IsDown(Key::LeftShift) || keyboard.IsDown(Key::RightShift);
         const bool offsetAction = paletteAction >= EditorPalette::Action::PlacementXMinus &&
                                   paletteAction <= EditorPalette::Action::PlacementZPlus;
-        const bool offsetKey = keyboard.IsKeyDown(Keys::NumPad4) || keyboard.IsKeyDown(Keys::NumPad6) ||
-                               keyboard.IsKeyDown(Keys::NumPad7) || keyboard.IsKeyDown(Keys::NumPad9) ||
-                               keyboard.IsKeyDown(Keys::NumPad8) || keyboard.IsKeyDown(Keys::NumPad2) ||
-                               (extend && (keyboard.IsKeyDown(Keys::Left) || keyboard.IsKeyDown(Keys::Right) ||
-                                keyboard.IsKeyDown(Keys::Up) || keyboard.IsKeyDown(Keys::Down) ||
-                                keyboard.IsKeyDown(Keys::Home) || keyboard.IsKeyDown(Keys::PageUp)));
+        const bool offsetKey = keyboard.IsDown(Key::NumPad4) || keyboard.IsDown(Key::NumPad6) ||
+                               keyboard.IsDown(Key::NumPad7) || keyboard.IsDown(Key::NumPad9) ||
+                               keyboard.IsDown(Key::NumPad8) || keyboard.IsDown(Key::NumPad2) ||
+                               (extend && (keyboard.IsDown(Key::Left) || keyboard.IsDown(Key::Right) ||
+                                keyboard.IsDown(Key::Up) || keyboard.IsDown(Key::Down) ||
+                                keyboard.IsDown(Key::Home) || keyboard.IsDown(Key::PageUp)));
         if (offsetAction || (offsetKey && !placementOffsetKeyHeldLastFrame_))
         {
             manualPlacement_ = true;
@@ -198,13 +189,13 @@ namespace GalaxyEggbert::Editor
             default: break;
         }
 
-        const bool xMinus = keyboard.IsKeyDown(Keys::NumPad4) || (extend && keyboard.IsKeyDown(Keys::Left));
-        const bool xPlus = keyboard.IsKeyDown(Keys::NumPad6) || (extend && keyboard.IsKeyDown(Keys::Right));
-        const bool zMinus = keyboard.IsKeyDown(Keys::NumPad8) || (extend && keyboard.IsKeyDown(Keys::Up));
-        const bool zPlus = keyboard.IsKeyDown(Keys::NumPad2) || (extend && keyboard.IsKeyDown(Keys::Down));
-        const bool yMinus = keyboard.IsKeyDown(Keys::NumPad7) || (extend && keyboard.IsKeyDown(Keys::Home));
-        const bool yPlus = keyboard.IsKeyDown(Keys::NumPad9) || (extend && keyboard.IsKeyDown(Keys::PageUp));
-        const bool reset = keyboard.IsKeyDown(Keys::NumPad5);
+        const bool xMinus = keyboard.IsDown(Key::NumPad4) || (extend && keyboard.IsDown(Key::Left));
+        const bool xPlus = keyboard.IsDown(Key::NumPad6) || (extend && keyboard.IsDown(Key::Right));
+        const bool zMinus = keyboard.IsDown(Key::NumPad8) || (extend && keyboard.IsDown(Key::Up));
+        const bool zPlus = keyboard.IsDown(Key::NumPad2) || (extend && keyboard.IsDown(Key::Down));
+        const bool yMinus = keyboard.IsDown(Key::NumPad7) || (extend && keyboard.IsDown(Key::Home));
+        const bool yPlus = keyboard.IsDown(Key::NumPad9) || (extend && keyboard.IsDown(Key::PageUp));
+        const bool reset = keyboard.IsDown(Key::NumPad5);
         const bool held = xMinus || xPlus || zMinus || zPlus || yMinus || yPlus || reset;
         if (held && !placementOffsetKeyHeldLastFrame_)
         {
@@ -224,49 +215,48 @@ namespace GalaxyEggbert::Editor
         return held;
     }
 
-    Microsoft::Xna::Framework::Vector3 WorldEditor::AimDirection(
-        const Microsoft::Xna::Framework::Vector3& forward,
-        const Microsoft::Xna::Framework::Input::MouseState& mouse,
-        int viewportWidth, int viewportHeight, const CnaEngine::Graphics::Camera& camera) const
+    Math::Vec3 WorldEditor::AimDirection(
+        const Math::Vec3& forward,
+        const Input::MouseState& mouse,
+        int viewportWidth, int viewportHeight, const Render::Camera& camera) const
     {
-        using Microsoft::Xna::Framework::Input::ButtonState;
-        if (mouse.getRightButtonProperty() == ButtonState::Pressed || viewportWidth <= 0 ||
+        if (mouse.right || viewportWidth <= 0 ||
             viewportHeight <= 0)
         {
             return forward;
         }
-        const float ndcX = 2.0f * static_cast<float>(mouse.getXProperty()) / static_cast<float>(viewportWidth) - 1.0f;
-        const float ndcY = 1.0f - 2.0f * static_cast<float>(mouse.getYProperty()) / static_cast<float>(viewportHeight);
+        const float ndcX = 2.0f * static_cast<float>(mouse.x) / static_cast<float>(viewportWidth) - 1.0f;
+        const float ndcY = 1.0f - 2.0f * static_cast<float>(mouse.y) / static_cast<float>(viewportHeight);
         const float tanHalf = std::tan(camera.FieldOfView() * 0.5f);
-        const Microsoft::Xna::Framework::Vector3 right(std::cos(yaw_), 0.0f, std::sin(yaw_));
-        const Microsoft::Xna::Framework::Vector3 up(
-            right.Y * forward.Z - right.Z * forward.Y,
-            right.Z * forward.X - right.X * forward.Z,
-            right.X * forward.Y - right.Y * forward.X);
+        const Math::Vec3 right(std::cos(yaw_), 0.0f, std::sin(yaw_));
+        const Math::Vec3 up(
+            right.y * forward.z - right.z * forward.y,
+            right.z * forward.x - right.x * forward.z,
+            right.x * forward.y - right.y * forward.x);
         const float sx = ndcX * tanHalf * camera.AspectRatio();
         const float sy = ndcY * tanHalf;
-        Microsoft::Xna::Framework::Vector3 direction(
-            forward.X + right.X * sx + up.X * sy,
-            forward.Y + right.Y * sx + up.Y * sy,
-            forward.Z + right.Z * sx + up.Z * sy);
+        Math::Vec3 direction(
+            forward.x + right.x * sx + up.x * sy,
+            forward.y + right.y * sx + up.y * sy,
+            forward.z + right.z * sx + up.z * sy);
         const float length = std::sqrt(
-            direction.X * direction.X + direction.Y * direction.Y + direction.Z * direction.Z);
+            direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
         if (length > 0.0f)
         {
-            direction = {direction.X / length, direction.Y / length, direction.Z / length};
+            direction = {direction.x / length, direction.y / length, direction.z / length};
         }
         return direction;
     }
 
     void WorldEditor::AimAt(
-        const Worlds::World& world, const Microsoft::Xna::Framework::Vector3& direction)
+        const Worlds::World& world, const Math::Vec3& direction)
     {
         aimKind_ = AimKind::None;
         const RaycastHit hit = Raycast(
             world,
             camX_ + static_cast<float>(GalaxyEggbert::Game::WorldRuntime::kWorldCenterX), camY_,
             camZ_ + static_cast<float>(GalaxyEggbert::Game::WorldRuntime::kWorldCenterZ),
-            direction.X, direction.Y, direction.Z, kMaxRaycastDistance);
+            direction.x, direction.y, direction.z, kMaxRaycastDistance);
         if (hit.hit)
         {
             aimKind_ = AimKind::Voxel;
@@ -278,17 +268,17 @@ namespace GalaxyEggbert::Editor
             aimNormalZ_ = hit.normalZ;
             return;
         }
-        if (direction.Y >= -0.0001f)
+        if (direction.y >= -0.0001f)
         {
             return;
         }
-        const float distance = -camY_ / direction.Y;
+        const float distance = -camY_ / direction.y;
         const int targetX = static_cast<int>(std::floor(
             camX_ + static_cast<float>(GalaxyEggbert::Game::WorldRuntime::kWorldCenterX) +
-            direction.X * distance + 0.5f));
+            direction.x * distance + 0.5f));
         const int targetZ = static_cast<int>(std::floor(
             camZ_ + static_cast<float>(GalaxyEggbert::Game::WorldRuntime::kWorldCenterZ) +
-            direction.Z * distance + 0.5f));
+            direction.z * distance + 0.5f));
         const int blocksPerAxis = static_cast<int>(world.blocksPerAxis());
         if (distance < 0.0f || distance > kMaxRaycastDistance ||
             targetX < 0 || targetX >= blocksPerAxis ||
@@ -335,42 +325,41 @@ namespace GalaxyEggbert::Editor
     }
 
     WorldEditor::FrameInput WorldEditor::ReadFrameInput(
-        const Microsoft::Xna::Framework::Input::KeyboardState& keyboard,
-        const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        const Input::KeyboardState& keyboard,
+        const Input::MouseState& mouse,
         EditorPalette::UpdateResult paletteResult) const
     {
-        using Microsoft::Xna::Framework::Input::ButtonState;
-        using Microsoft::Xna::Framework::Input::Keys;
-        const bool extend = keyboard.IsKeyDown(Keys::LeftShift) || keyboard.IsKeyDown(Keys::RightShift);
-        if (keyboard.IsKeyDown(Keys::F10) && !stopKeyHeldLastFrame_) paletteResult.action = EditorPalette::Action::Stop;
+        using Input::Key;
+        const bool extend = keyboard.IsDown(Key::LeftShift) || keyboard.IsDown(Key::RightShift);
+        if (keyboard.IsDown(Key::F10) && !stopKeyHeldLastFrame_) paletteResult.action = EditorPalette::Action::Stop;
         return {
             paletteResult,
-            mouse.getLeftButtonProperty() == ButtonState::Pressed,
-            mouse.getMiddleButtonProperty() == ButtonState::Pressed || keyboard.IsKeyDown(Keys::Back),
-            keyboard.IsKeyDown(Keys::Enter),
-            keyboard.IsKeyDown(Keys::U),
-            keyboard.IsKeyDown(Keys::R),
-            keyboard.IsKeyDown(Keys::F),
-            keyboard.IsKeyDown(Keys::Escape),
-            keyboard.IsKeyDown(Keys::G),
-            keyboard.IsKeyDown(Keys::T),
-            keyboard.IsKeyDown(Keys::Tab),
-            keyboard.IsKeyDown(Keys::OemPlus),
-            keyboard.IsKeyDown(Keys::OemMinus),
-            keyboard.IsKeyDown(Keys::Delete),
-            !extend && keyboard.IsKeyDown(Keys::Left),
-            !extend && keyboard.IsKeyDown(Keys::Right),
-            keyboard.IsKeyDown(Keys::LeftControl) || keyboard.IsKeyDown(Keys::RightControl) || keyboard.IsKeyDown(Keys::RightAlt),
-            keyboard.IsKeyDown(Keys::M),
-            keyboard.IsKeyDown(Keys::O),
-            keyboard.IsKeyDown(Keys::V),
-            keyboard.IsKeyDown(Keys::H),
-            keyboard.IsKeyDown(Keys::C),
-            keyboard.IsKeyDown(Keys::P),
-            keyboard.IsKeyDown(Keys::Q),
-            keyboard.IsKeyDown(Keys::X),
-            keyboard.IsKeyDown(Keys::Space),
-            keyboard.IsKeyDown(Keys::F10),
+            mouse.left,
+            mouse.middle || keyboard.IsDown(Key::Backspace),
+            keyboard.IsDown(Key::Enter),
+            keyboard.IsDown(Key::U),
+            keyboard.IsDown(Key::R),
+            keyboard.IsDown(Key::F),
+            keyboard.IsDown(Key::Escape),
+            keyboard.IsDown(Key::G),
+            keyboard.IsDown(Key::T),
+            keyboard.IsDown(Key::Tab),
+            keyboard.IsDown(Key::Equals),
+            keyboard.IsDown(Key::Minus),
+            keyboard.IsDown(Key::Delete),
+            !extend && keyboard.IsDown(Key::Left),
+            !extend && keyboard.IsDown(Key::Right),
+            keyboard.IsDown(Key::LeftControl) || keyboard.IsDown(Key::RightControl) || keyboard.IsDown(Key::RightAlt),
+            keyboard.IsDown(Key::M),
+            keyboard.IsDown(Key::O),
+            keyboard.IsDown(Key::V),
+            keyboard.IsDown(Key::H),
+            keyboard.IsDown(Key::C),
+            keyboard.IsDown(Key::P),
+            keyboard.IsDown(Key::Q),
+            keyboard.IsDown(Key::X),
+            keyboard.IsDown(Key::Space),
+            keyboard.IsDown(Key::F10),
         };
     }
 
@@ -1250,7 +1239,7 @@ namespace GalaxyEggbert::Editor
     }
 
     bool WorldEditor::HandleObjectEditing(
-        const FrameInput& input, CnaEngine::Graphics::Camera& camera,
+        const FrameInput& input, Render::Camera& camera,
         int viewportWidth, int viewportHeight, Worlds::World& world)
     {
         if (input.selectHeld && !selectKeyHeldLastFrame_)
@@ -1266,7 +1255,7 @@ namespace GalaxyEggbert::Editor
             float bestDistance = kObjectPickRadius * kObjectPickRadius;
             for (const auto& record : CollectMoveObjects(world))
             {
-                const Microsoft::Xna::Framework::Vector3 renderPosition(
+                const Math::Vec3 renderPosition(
                     record.posStartX - static_cast<float>(GalaxyEggbert::Game::WorldRuntime::kWorldCenterX),
                     record.posStartY,
                     record.posStartZ - static_cast<float>(GalaxyEggbert::Game::WorldRuntime::kWorldCenterZ));
@@ -1289,9 +1278,9 @@ namespace GalaxyEggbert::Editor
                     selectedAnchorX_ = static_cast<std::uint16_t>(std::floor(record.posStartX));
                     selectedAnchorY_ = static_cast<std::uint16_t>(std::floor(record.posStartY));
                     selectedAnchorZ_ = static_cast<std::uint16_t>(std::floor(record.posStartZ));
-                    selectedRenderX_ = renderPosition.X;
-                    selectedRenderY_ = renderPosition.Y;
-                    selectedRenderZ_ = renderPosition.Z;
+                    selectedRenderX_ = renderPosition.x;
+                    selectedRenderY_ = renderPosition.y;
+                    selectedRenderZ_ = renderPosition.z;
                 }
             }
             for (const auto& start : CollectPlayerStarts(world))

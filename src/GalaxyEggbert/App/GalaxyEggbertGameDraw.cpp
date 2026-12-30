@@ -10,7 +10,12 @@
 #include <ctime>
 #include <GalaxyEggbert/Game/UserFolder.hpp>
 
-#include <Microsoft/Xna/Framework/Vector4.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Rect.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <GalaxyEggbert/Game/WaterSurface.hpp>
 #include <GalaxyEggbert/Game/CheatConfig.hpp>
@@ -46,22 +51,9 @@
 #include <GalaxyEggbert/Game/ObjectVerticalPlacement.hpp>
 #include <GalaxyEggbert/Game/TerrainLighting.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
-#include <Microsoft/Xna/Framework/Graphics/RasterizerState.hpp>
-#include <Microsoft/Xna/Framework/Color.hpp>
-#include <Microsoft/Xna/Framework/Input/GamePad.hpp>
-#include <Microsoft/Xna/Framework/Input/Keyboard.hpp>
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
-#include <Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp>
-#include <Microsoft/Xna/Framework/Rectangle.hpp>
-#include <Microsoft/Xna/Framework/Graphics/ModelMeshPart.hpp>
-#include <Microsoft/Xna/Framework/Graphics/PrimitiveType.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/SamplerState.hpp>
 
 #include <algorithm>
-#include <Microsoft/Xna/Framework/BoundingFrustum.hpp>
-#include <Microsoft/Xna/Framework/BoundingSphere.hpp>
-#include <Microsoft/Xna/Framework/ContainmentType.hpp>
 #include <chrono>
 #include <unordered_set>
 #include <cmath>
@@ -79,25 +71,23 @@
 #include <GalaxyEggbert/Net/NetRules.hpp>
 #include <GalaxyEggbert/Game/WorldRenderer.hpp>
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     using namespace GalaxyEggbert::Game;
-    using namespace GalaxyEggbert::CNA::detail;
+    using namespace GalaxyEggbert::App::detail;
 
-    void GalaxyEggbertGame::Draw(const Microsoft::Xna::Framework::GameTime& gameTime)
+    void GalaxyEggbertGame::Draw()
     {
-        (void)gameTime;
         if (replayingResume_)
         {
             const float seconds = ResumeReplaySeconds();
             if (!ResumeLoadingShown()) return;
-            auto& device = getGraphicsDeviceProperty();
-            device.SetRenderTarget(nullptr);
-            device.Clear(Microsoft::Xna::Framework::Color(0, 35, 98));
-            const auto viewport = device.getViewportProperty();
+            auto& device = device_;
+            device.SetTarget(nullptr);
+            device.Clear(Math::Color(0, 35, 98));
             const float progress = resumeReplayTotal_ == 0 ? 1.0f
                 : static_cast<float>(static_cast<double>(resumeTicks_) / resumeReplayTotal_);
-            inputPad_.DrawGalaxyLoading(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+            inputPad_.DrawGalaxyLoading(device, device.Width(), device.Height(),
                                         seconds, false, progress);
             return;
         }
@@ -109,9 +99,9 @@ namespace GalaxyEggbert::CNA
         if (between)
         {
             const float t = drawAlpha_;
-            const auto lerp = [t](const Microsoft::Xna::Framework::Vector3& a, const Microsoft::Xna::Framework::Vector3& b)
+            const auto lerp = [t](const Math::Vec3& a, const Math::Vec3& b)
             { return a + (b - a) * t; };
-            const Microsoft::Xna::Framework::Vector3 blupi(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ());
+            const Math::Vec3 blupi(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ());
             const auto drawnEye = lerp(previousEye_, eye);
             const auto drawnTarget = lerp(previousTarget_, target);
             if (drawnEye != drawnTarget)
@@ -153,8 +143,8 @@ namespace GalaxyEggbert::CNA
         {
             const auto drawnEye = camera_.Position();
             std::fprintf(interpTrace, "step %llu alpha %.3f between %d eye %.4f %.4f %.4f shake %.2f %.2f lag %.3f moved %zu",
-                         static_cast<unsigned long long>(interpolatedTicks_), drawAlpha_, between ? 1 : 0, drawnEye.X,
-                         drawnEye.Y, drawnEye.Z, cameraShake_.GetOffsetX(), cameraShake_.GetOffsetY(), particleLag_,
+                         static_cast<unsigned long long>(interpolatedTicks_), drawAlpha_, between ? 1 : 0, drawnEye.x,
+                         drawnEye.y, drawnEye.z, cameraShake_.GetOffsetX(), cameraShake_.GetOffsetY(), particleLag_,
                          moved.size());
             if (!moved.empty())
             {
@@ -179,7 +169,7 @@ namespace GalaxyEggbert::CNA
         if (between)
         {
             camera_.SetLookAt(eye, target);
-            blupiDrawOffset_ = Microsoft::Xna::Framework::Vector3(0.0f, 0.0f, 0.0f);
+            blupiDrawOffset_ = Math::Vec3(0.0f, 0.0f, 0.0f);
             particleLag_ = 0.0f;
             auto& objects = worldRuntime_.GetMobileObjectsMutable();
             for (const auto& [i, place] : moved)
@@ -241,15 +231,15 @@ namespace GalaxyEggbert::CNA
         }
     }
 
-    void GalaxyEggbertGame::DrawPositionAxes(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+    void GalaxyEggbertGame::DrawPositionAxes(Render::Device& device, int viewportW,
                                              int viewportH, float left, float top)
     {
         // The "position" cheat's axes (the owner, 2026-11-09): the world's X, Y and Z as three arrows in
         // the editor's colours (red, green, blue), under the cheats' list, turning as the camera turns --
         // which way to face to go along X, Y or Z. Drawn in the world a little in front of the camera
         // (so they turn with it), over everything, about two lines of text high.
-        using Microsoft::Xna::Framework::Vector3;
-        using Microsoft::Xna::Framework::Vector4;
+        using Math::Vec3;
+        using Math::Vec4;
         const float s = static_cast<float>(viewportH) / 480.0f;
         // Their foot: under the list, a little in from its left.
         const float footX = left + 36.0f * s;
@@ -259,71 +249,71 @@ namespace GalaxyEggbert::CNA
         constexpr float kDepth = 2.0f;
         const float tanY = std::tan(camera_.FieldOfView() * 0.5f);
         const float tanX = tanY * camera_.AspectRatio();
-        const Vector3 forward = camera_.Forward();
-        const Vector3 right = camera_.Right();
-        const Vector3 up = camera_.Up();
-        const Vector3 foot = camera_.Position() + forward * kDepth + right * (ndcX * kDepth * tanX) + up * (ndcY * kDepth * tanY);
+        const Vec3 forward = camera_.Forward();
+        const Vec3 right = camera_.Right();
+        const Vec3 up = camera_.Up();
+        const Vec3 foot = camera_.Position() + forward * kDepth + right * (ndcX * kDepth * tanX) + up * (ndcY * kDepth * tanY);
         // About 22 reference pixels long on the screen.
         const float length = 22.0f / 480.0f * 2.0f * kDepth * tanY;
         struct Axis
         {
-            Vector3 direction;
-            Microsoft::Xna::Framework::Color colour;
+            Vec3 direction;
+            Math::Color colour;
             const char* name;
         };
-        const Axis axes[3] = {{Vector3(1.0f, 0.0f, 0.0f), Microsoft::Xna::Framework::Color(235, 70, 60), "X"},
-                              {Vector3(0.0f, 1.0f, 0.0f), Microsoft::Xna::Framework::Color(70, 215, 95), "Y"},
-                              {Vector3(0.0f, 0.0f, 1.0f), Microsoft::Xna::Framework::Color(70, 135, 250), "Z"}};
+        const Axis axes[3] = {{Vec3(1.0f, 0.0f, 0.0f), Math::Color(235, 70, 60), "X"},
+                              {Vec3(0.0f, 1.0f, 0.0f), Math::Color(70, 215, 95), "Y"},
+                              {Vec3(0.0f, 0.0f, 1.0f), Math::Color(70, 135, 250), "Z"}};
         positionAxes_.Clear();
         std::vector<GalaxyEggbert::Game::InputPad::ScreenLabel> labels;
         const auto viewProjection = camera_.ViewProjection();
         for (const auto& axis : axes)
         {
-            const Vector3 tip = foot + axis.direction * length;
+            const Vec3 tip = foot + axis.direction * length;
             // A thicker shaft (three lines a hair apart across the view) and an arrowhead facing the camera.
-            Vector3 across = Vector3::Cross(axis.direction, forward);
-            if (across.LengthSquared() < 1e-4f)
+            Vec3 across = Math::Cross(axis.direction, forward);
+            if (Math::LengthSquared(across) < 1e-4f)
             {
                 across = up;
             }
-            across.Normalize();
+            across = Math::Normalize(across);
             const float hair = length * 0.03f;
             for (const float o : {-hair, 0.0f, hair})
             {
-                positionAxes_.Line(foot + across * o, tip + across * o, axis.colour);
+                positionAxes_.Add(foot + across * o, tip + across * o, axis.colour);
             }
-            const Vector3 back = tip - axis.direction * (length * 0.28f);
-            positionAxes_.Line(tip, back + across * (length * 0.14f), axis.colour);
-            positionAxes_.Line(tip, back - across * (length * 0.14f), axis.colour);
-            positionAxes_.Line(back + across * (length * 0.14f), back - across * (length * 0.14f), axis.colour);
+            const Vec3 back = tip - axis.direction * (length * 0.28f);
+            positionAxes_.Add(tip, back + across * (length * 0.14f), axis.colour);
+            positionAxes_.Add(tip, back - across * (length * 0.14f), axis.colour);
+            positionAxes_.Add(back + across * (length * 0.14f), back - across * (length * 0.14f), axis.colour);
             // Its name past its tip, where the camera sees it.
-            const Vector3 at = foot + axis.direction * (length * 1.35f);
-            const Vector4 clip = Vector4::Transform(Vector4(at.X, at.Y, at.Z, 1.0f), viewProjection);
-            if (clip.W > 0.01f)
+            const Vec3 at = foot + axis.direction * (length * 1.35f);
+            const Vec4 clip = Math::Transform(Vec4(at.x, at.y, at.z, 1.0f), viewProjection);
+            if (clip.w > 0.01f)
             {
-                labels.push_back({(clip.X / clip.W * 0.5f + 0.5f) * static_cast<float>(viewportW),
-                                  (0.5f - clip.Y / clip.W * 0.5f) * static_cast<float>(viewportH), axis.name,
-                                  Vector3(axis.colour.getRProperty() / 255.0f, axis.colour.getGProperty() / 255.0f,
-                                          axis.colour.getBProperty() / 255.0f)});
+                labels.push_back({(clip.x / clip.w * 0.5f + 0.5f) * static_cast<float>(viewportW),
+                                  (0.5f - clip.y / clip.w * 0.5f) * static_cast<float>(viewportH), axis.name,
+                                  Vec3(axis.colour.r / 255.0f, axis.colour.g / 255.0f,
+                                          axis.colour.b / 255.0f)});
             }
         }
-        positionAxes_.Draw(device, camera_, false);
+        positionAxes_.Draw(device, camera_.View(), camera_.Projection(), false);
         inputPad_.DrawLabels(device, viewportW, viewportH, labels);
     }
 
-    void GalaxyEggbertGame::DrawNetNames(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+    void GalaxyEggbertGame::DrawNetNames(Render::Device& device, int viewportW,
                                          int viewportH)
     {
         // The other players' names over their heads, in their colours (a Galaxy addition, the owner's
         // Q-021: in 3D another Blupi is easily lost from sight, behind a wall or far off; BD-0120).
         // Through walls, as far as 30 cells; not a hidden one (the drink's Hide, SEC_HIDE).
-        using Microsoft::Xna::Framework::Vector3;
-        using Microsoft::Xna::Framework::Vector4;
+        using Math::Vec3;
+        using Math::Vec4;
         namespace Net = GalaxyEggbert::Net;
         if (!NetMatchActive() || viewportW <= 0 || viewportH <= 0) return;
         const auto& n = *net_;
-        static const Vector3 kTeamColours[Net::kTeams] = {Vector3(1.0f, 0.88f, 0.15f), Vector3(1.0f, 0.55f, 0.10f),
-                                                          Vector3(0.35f, 0.60f, 1.0f), Vector3(0.35f, 0.90f, 0.35f)};
+        static const Vec3 kTeamColours[Net::kTeams] = {Vec3(1.0f, 0.88f, 0.15f), Vec3(1.0f, 0.55f, 0.10f),
+                                                          Vec3(0.35f, 0.60f, 1.0f), Vec3(0.35f, 0.90f, 0.35f)};
         const auto viewProjection = camera_.ViewProjection();
         const float s = static_cast<float>(viewportH) / 480.0f;
         std::vector<GalaxyEggbert::Game::InputPad::ScreenLabel> labels;
@@ -335,26 +325,26 @@ namespace GalaxyEggbert::CNA
                 p.aura == GalaxyEggbert::Def::ToRaw(GalaxyEggbert::Def::SecretPower::Hide))
                 continue;
             const float t = NetPoseBlend(n, i);
-            const Vector3 at(peer.previous.x + (p.x - peer.previous.x) * t, peer.previous.y + (p.y - peer.previous.y) * t + 0.7f,
+            const Vec3 at(peer.previous.x + (p.x - peer.previous.x) * t, peer.previous.y + (p.y - peer.previous.y) * t + 0.7f,
                              peer.previous.z + (p.z - peer.previous.z) * t);
-            const float dx = at.X - blupi_.GetX(), dy = at.Y - blupi_.GetY(), dz = at.Z - blupi_.GetZ();
+            const float dx = at.x - blupi_.GetX(), dy = at.y - blupi_.GetY(), dz = at.z - blupi_.GetZ();
             if (dx * dx + dy * dy + dz * dz > 30.0f * 30.0f) continue;
-            const Vector4 clip = Vector4::Transform(Vector4(at.X, at.Y, at.Z, 1.0f), viewProjection);
-            if (clip.W <= 0.01f) continue;
-            const float x = (clip.X / clip.W * 0.5f + 0.5f) * static_cast<float>(viewportW);
-            const float y = (0.5f - clip.Y / clip.W * 0.5f) * static_cast<float>(viewportH);
+            const Vec4 clip = Math::Transform(Vec4(at.x, at.y, at.z, 1.0f), viewProjection);
+            if (clip.w <= 0.01f) continue;
+            const float x = (clip.x / clip.w * 0.5f + 0.5f) * static_cast<float>(viewportW);
+            const float y = (0.5f - clip.y / clip.w * 0.5f) * static_cast<float>(viewportH);
             if (x < -50.0f || x > static_cast<float>(viewportW) + 50.0f || y < -20.0f || y > static_cast<float>(viewportH) + 20.0f)
                 continue;
-            labels.push_back({x + 1.2f * s, y + 1.2f * s, peer.name, Vector3(0.0f, 0.0f, 0.0f)});
+            labels.push_back({x + 1.2f * s, y + 1.2f * s, peer.name, Vec3(0.0f, 0.0f, 0.0f)});
             labels.push_back({x, y, peer.name, kTeamColours[peer.team % Net::kTeams]});
         }
         inputPad_.DrawLabels(device, viewportW, viewportH, labels);
     }
 
-    void GalaxyEggbertGame::DrawDiagnostics(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h)
+    void GalaxyEggbertGame::DrawDiagnostics(Render::Device& device, int w, int h)
     {
-        using Microsoft::Xna::Framework::Vector3;
-        using Microsoft::Xna::Framework::Vector4;
+        using Math::Vec3;
+        using Math::Vec4;
         if (cheatIds_)
         {
             std::vector<InputPad::ScreenLabel> labels;
@@ -365,14 +355,14 @@ namespace GalaxyEggbert::CNA
             {
                 const auto& object=objects[i];
                 if (!object.active) continue;
-                const Vector3 at(object.currentX,object.currentY+.8f,object.currentZ);
-                if ((at-camera_.Position()).LengthSquared()>25*25) continue;
-                const auto clip=Vector4::Transform(Vector4(at.X,at.Y,at.Z,1),vp);
-                if (clip.W<=.01f || std::abs(clip.X)>clip.W || std::abs(clip.Y)>clip.W) continue;
-                const float x=(clip.X/clip.W*.5f+.5f)*w, y=(.5f-clip.Y/clip.W*.5f)*h;
+                const Vec3 at(object.currentX,object.currentY+.8f,object.currentZ);
+                if (Math::LengthSquared(at-camera_.Position())>25*25) continue;
+                const auto clip=Math::Transform(Vec4(at.x,at.y,at.z,1),vp);
+                if (clip.w<=.01f || std::abs(clip.x)>clip.w || std::abs(clip.y)>clip.w) continue;
+                const float x=(clip.x/clip.w*.5f+.5f)*w, y=(.5f-clip.y/clip.w*.5f)*h;
                 const std::string text=std::to_string(i)+" / "+std::to_string(static_cast<int>(object.type));
-                labels.push_back({x+s,y+s,text,Vector3(0,0,0),.4f});
-                labels.push_back({x,y,text,Vector3(1,1,.5f),.4f});
+                labels.push_back({x+s,y+s,text,Vec3(0,0,0),.4f});
+                labels.push_back({x,y,text,Vec3(1,1,.5f),.4f});
             }
             inputPad_.DrawLabels(device,w,h,labels);
         }
@@ -395,7 +385,7 @@ namespace GalaxyEggbert::CNA
         }
     }
 
-    void GalaxyEggbertGame::DrawPerf(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h)
+    void GalaxyEggbertGame::DrawPerf(Render::Device& device, int w, int h)
     {
         // The `perf` cheat's graph (brief E): the last four seconds of drawn frames, the newest at the
         // right, each a column as wide as it lasted and as tall as its time (grey; red when it took half
@@ -404,7 +394,7 @@ namespace GalaxyEggbert::CNA
         // it each frame's steps of the game (none grey, one green, two yellow, more red); the numbers
         // below. Bottom left over the HUD's row (the lives, the chests' counter), or under the hints'
         // banner when the touch controls take the corners.
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Vec3;
         using GalaxyEggbert::Game::PerfHistory;
         using Rect = GalaxyEggbert::Game::QuadBatch::Rect;
         if (w <= 0 || h <= 0) return;
@@ -439,24 +429,24 @@ namespace GalaxyEggbert::CNA
             steps[std::clamp(sample.ticks, 0, 3)].push_back({xa, gy1 + 2.0f * s, xb, gy1 + 7.0f * s});
         }
         const float y60 = yOf(1000.0f / 60.0f), yTarget = yOf(targetMs);
-        inputPad_.DrawRects(device, w, h, {{left, top, left + panelW, top + kHeight * s}}, Vector3(0.0f, 0.0f, 0.0f), 0.62f);
-        inputPad_.DrawRects(device, w, h, {{gx0, gy0, gx1, gy1}}, Vector3(0.12f, 0.12f, 0.16f), 0.7f);
-        inputPad_.DrawRects(device, w, h, frames, Vector3(0.72f, 0.72f, 0.76f), 0.9f);
-        inputPad_.DrawRects(device, w, h, slow, Vector3(1.0f, 0.3f, 0.25f), 0.95f);
-        inputPad_.DrawRects(device, w, h, updates, Vector3(0.3f, 0.55f, 1.0f), 1.0f);
-        inputPad_.DrawRects(device, w, h, draws, Vector3(1.0f, 0.6f, 0.15f), 1.0f);
-        inputPad_.DrawRects(device, w, h, {{gx0, y60 - pixel * 0.5f, gx1, y60 + pixel * 0.5f}}, Vector3(1.0f, 1.0f, 1.0f), 0.85f);
+        inputPad_.DrawRects(device, w, h, {{left, top, left + panelW, top + kHeight * s}}, Vec3(0.0f, 0.0f, 0.0f), 0.62f);
+        inputPad_.DrawRects(device, w, h, {{gx0, gy0, gx1, gy1}}, Vec3(0.12f, 0.12f, 0.16f), 0.7f);
+        inputPad_.DrawRects(device, w, h, frames, Vec3(0.72f, 0.72f, 0.76f), 0.9f);
+        inputPad_.DrawRects(device, w, h, slow, Vec3(1.0f, 0.3f, 0.25f), 0.95f);
+        inputPad_.DrawRects(device, w, h, updates, Vec3(0.3f, 0.55f, 1.0f), 1.0f);
+        inputPad_.DrawRects(device, w, h, draws, Vec3(1.0f, 0.6f, 0.15f), 1.0f);
+        inputPad_.DrawRects(device, w, h, {{gx0, y60 - pixel * 0.5f, gx1, y60 + pixel * 0.5f}}, Vec3(1.0f, 1.0f, 1.0f), 0.85f);
         if (rate != 60)
             inputPad_.DrawRects(device, w, h, {{gx0, yTarget - pixel * 0.5f, gx1, yTarget + pixel * 0.5f}},
-                                Vector3(0.3f, 0.95f, 1.0f), 0.9f);
-        static const Vector3 kStepColours[4] = {Vector3(0.4f, 0.4f, 0.42f), Vector3(0.3f, 0.85f, 0.35f),
-                                                Vector3(1.0f, 0.85f, 0.2f), Vector3(1.0f, 0.3f, 0.25f)};
+                                Vec3(0.3f, 0.95f, 1.0f), 0.9f);
+        static const Vec3 kStepColours[4] = {Vec3(0.4f, 0.4f, 0.42f), Vec3(0.3f, 0.85f, 0.35f),
+                                                Vec3(1.0f, 0.85f, 0.2f), Vec3(1.0f, 0.3f, 0.25f)};
         for (int i = 0; i < 4; ++i) inputPad_.DrawRects(device, w, h, steps[i], kStepColours[i], 1.0f);
 
         // The words: left-aligned runs of coloured text (DrawLabels centres each).
         std::vector<InputPad::ScreenLabel> labels;
-        const Vector3 white(1.0f, 1.0f, 1.0f);
-        const auto text = [&](const std::string& value, float x, float yTop, const Vector3& colour, float scale = 0.36f) {
+        const Vec3 white(1.0f, 1.0f, 1.0f);
+        const auto text = [&](const std::string& value, float x, float yTop, const Vec3& colour, float scale = 0.36f) {
             const float width = static_cast<float>(TextMetrics::Width(value)) * scale * s;
             labels.push_back({x + width * 0.5f, yTop + 16.0f * scale * s, value, colour, scale});
             return x + width;
@@ -468,24 +458,24 @@ namespace GalaxyEggbert::CNA
         };
         float x = text("perf", left + 6.0f * s, top + 3.0f * s, white, 0.4f);
         x = text(fpsShown_ > 0.0f ? number("  %.0f fps", fpsShown_) : std::string("  -- fps"), x, top + 3.0f * s, white);
-        text(" (target " + std::to_string(rate) + ")", x, top + 3.0f * s, Vector3(0.3f, 0.95f, 1.0f));
+        text(" (target " + std::to_string(rate) + ")", x, top + 3.0f * s, Vec3(0.3f, 0.95f, 1.0f));
         text(number("%.0f ms", scaleMs), gx1 + 3.0f * s, gy0 - 5.0f * s, white, 0.3f);
         text("1/60", gx1 + 3.0f * s, y60 - 5.0f * s, white, 0.3f);
         if (rate != 60 && std::abs(yTarget - y60) >= 9.0f * s)
-            text("1/" + std::to_string(rate), gx1 + 3.0f * s, yTarget - 5.0f * s, Vector3(0.3f, 0.95f, 1.0f), 0.3f);
+            text("1/" + std::to_string(rate), gx1 + 3.0f * s, yTarget - 5.0f * s, Vec3(0.3f, 0.95f, 1.0f), 0.3f);
         const float line = 13.0f * s;
         float y = gy1 + 9.0f * s;
         text("frame " + number("avg %.1f ms", stats.averageMs) + number(", worst %.1f", stats.worstMs) +
                  number(", 1%% slowest %.1f", stats.slowestPercentMs),
              left + 6.0f * s, y, white);
         y += line;
-        x = text("update", left + 6.0f * s, y, Vector3(0.45f, 0.65f, 1.0f));
+        x = text("update", left + 6.0f * s, y, Vec3(0.45f, 0.65f, 1.0f));
         x = text(number(" avg %.1f", stats.updateAverageMs) + number(" worst %.1f   ", stats.updateWorstMs), x, y, white);
-        x = text("draw", x, y, Vector3(1.0f, 0.65f, 0.2f));
+        x = text("draw", x, y, Vec3(1.0f, 0.65f, 0.2f));
         text(number(" avg %.1f", stats.drawAverageMs) + number(" worst %.1f", stats.drawWorstMs), x, y, white);
         y += line;
         x = text("steps a frame:", left + 6.0f * s, y, white);
-        x = text("  0: " + std::to_string(stats.ticks[0]), x, y, Vector3(0.62f, 0.62f, 0.66f));
+        x = text("  0: " + std::to_string(stats.ticks[0]), x, y, Vec3(0.62f, 0.62f, 0.66f));
         x = text("  1: " + std::to_string(stats.ticks[1]), x, y, kStepColours[1]);
         text("  2+: " + std::to_string(stats.ticks[2]), x, y, kStepColours[2]);
         inputPad_.DrawLabels(device, w, h, labels);
@@ -528,7 +518,7 @@ namespace GalaxyEggbert::CNA
         return names;
     }
 
-    void GalaxyEggbertGame::DrawWarpPanel(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h)
+    void GalaxyEggbertGame::DrawWarpPanel(Render::Device& device, int w, int h)
     {
         // The `warp` cheat's panel (WarpPanel.hpp) as the network game's and the demo positions' screens.
         warpPanel_.Layout(w, h);
@@ -558,7 +548,7 @@ namespace GalaxyEggbert::CNA
 
     void GalaxyEggbertGame::DrawFrame()
     {
-        auto& device = getGraphicsDeviceProperty();
+        auto& device = device_;
         // The frames drawn a second, for the "fps" cheat: counted always (cheap), read every half second.
         {
             const auto now = std::chrono::steady_clock::now();
@@ -631,9 +621,9 @@ namespace GalaxyEggbert::CNA
         // second before the scene's own, looking like a magnified loading screen (the owner,
         // 2026-11-14). The night sky of the title scene follows black smoothly. Without the scene
         // (worlds3d/title.vwr unavailable) the logo's loading screen is drawn as before.
-        device.Clear(TitleScenePending() ? Microsoft::Xna::Framework::Color(0, 0, 0)
-                                       : Microsoft::Xna::Framework::Color(0, 35, 98));
-        device.SetDepthTestEnabled(true);
+        device.Clear(TitleScenePending() ? Math::Color(0, 0, 0)
+                                       : Math::Color(0, 35, 98));
+        device.state.depth = Render::Depth::ReadWrite;
 
         // Reported live (2026-07-13): the 3D world was visible bleeding
         // through the pillarbox margins around Wait's loading-gauge screen
@@ -665,14 +655,14 @@ namespace GalaxyEggbert::CNA
             // (it has its own target, so before the frame's).
             BuildSceneFrame(sceneFrame_, soulDrawnIn3D);
             // Ultra draws the world at the window's own pixels, not the 800x480 logical surface's (which
-            // CNA scales up to the window); the HUD after it stays on the logical surface. Its frames are
+            // is scaled up to the window); the HUD after it stays on the logical surface. Its frames are
             // moved by a fraction of a pixel each (the TAA's samples).
             int targetW = 0, targetH = 0;
             if (sceneFrame_.effects.ultra)
             {
-                const auto client = getWindowProperty().getClientBoundsProperty();
-                targetW = client.Width;
-                targetH = client.Height;
+                const Platform::Window::Size client = window_.ClientSize();
+                targetW = client.width;
+                targetH = client.height;
                 sceneFrame_.camera.projection = ultraFinish_.Jitter(sceneFrame_.camera.projection, targetW, targetH);
             }
             const auto assets = SceneAssets();
@@ -692,20 +682,20 @@ namespace GalaxyEggbert::CNA
                 }
                 else
                 {
-                    device.SetRenderTarget(nullptr);
+                    device.SetTarget(nullptr);
                 }
             }
             const bool ultra = effects.ultra &&
-                               ultraFinish_.Begin(device, Microsoft::Xna::Framework::Color(0, 35, 98), targetW, targetH);
+                               ultraFinish_.Begin(device, Math::Color(0, 35, 98), targetW, targetH);
             const bool finish = ultra || ((effects.smoothing || effects.glow) &&
-                                          postProcess_.Begin(device, Microsoft::Xna::Framework::Color(0, 35, 98), targetW, targetH));
+                                          postProcess_.Begin(device, Math::Color(0, 35, 98), targetW, targetH));
             if (!finish && sceneFrame_.effects.enabled)
             {
-                device.Clear(Microsoft::Xna::Framework::Color(0, 35, 98)); // the screen again after the shadow map
+                device.Clear(Math::Color(0, 35, 98)); // the screen again after the shadow map
             }
             if (sceneFrame_.effects.enabled)
             {
-                device.SetDepthTestEnabled(true);
+                device.state.depth = Render::Depth::ReadWrite;
             }
             worldIntoTarget_ = finish;
             DrawWorld(device, assets);
@@ -719,10 +709,15 @@ namespace GalaxyEggbert::CNA
             {
                 // The sun for its fog: the shadow map's cascades.
                 const auto& scene = worldRenderer_.Scene();
+                const auto shadowTexture = [&scene](int cascade) -> const Render::Texture*
+                {
+                    const Render::RenderTarget* map = scene.ShadowMap(cascade);
+                    return map != nullptr ? &map->Color() : nullptr;
+                };
                 GalaxyEggbert::Game::UltraSun sun;
                 sun.shadowed = scene.ShadowMapped();
-                sun.shadowNear = scene.ShadowMap(0);
-                sun.shadowFar = scene.ShadowMap(1);
+                sun.shadowNear = shadowTexture(0);
+                sun.shadowFar = shadowTexture(1);
                 sun.nearViewProjection = scene.LightViewProjection(0);
                 sun.farViewProjection = scene.LightViewProjection(1);
                 sun.direction = GalaxyEggbert::Game::SceneShaders::SunDirection();
@@ -739,11 +734,11 @@ namespace GalaxyEggbert::CNA
         // Restore opaque state after the AlphaBlend block above (billboards
         // only) -- Hud manages its own blend state, but this keeps device
         // state predictable for anything drawn after this point.
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Opaque;
 
         // HUD quads must not be depth-tested against the 3D scene (Draw()
         // re-enables depth at the top of every frame regardless).
-        device.SetDepthTestEnabled(false);
+        device.state.depth = Render::Depth::Off;
 
         DrawOverlay(device, soulDrawnIn3D);
         DrawFrameCaptures(device);
@@ -764,17 +759,17 @@ namespace GalaxyEggbert::CNA
         assets.blupi1 = blupi1ObjectEffect_.get();
         assets.bigDecor = bigDecorEffect_.get();
         assets.terrainRenderer = terrainRenderer_.get();
-        assets.ultra = UltraSceneAssetsForFrame(getGraphicsDeviceProperty());
+        assets.ultra = UltraSceneAssetsForFrame(device_);
         return assets;
     }
 
-    void GalaxyEggbertGame::DrawWorld(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void GalaxyEggbertGame::DrawWorld(Render::Device& device,
                                       const GalaxyEggbert::Game::WorldRenderAssets& assets)
     {
         // The renderer draws the frame built (BuildSceneFrame) from the game's content (SceneAssets).
         worldRenderer_.ResetStatistics();
         worldRenderer_.Draw(device, sceneFrame_, assets,
-                            [this](Microsoft::Xna::Framework::Graphics::GraphicsDevice& drawn) { CheckTerrainVisibility(drawn); });
+                            [this](Render::Device& drawn) { CheckTerrainVisibility(drawn); });
         const auto& statistics = worldRenderer_.Statistics();
         perfModelDraws_ += statistics.modelDraws;
         perfModelTriangles_ += statistics.modelTriangles;
@@ -783,7 +778,7 @@ namespace GalaxyEggbert::CNA
 
     // A one-shot check that the terrain is drawn textured (and screenshot.png of it), once the terrain and
     // every model are drawn and before the billboards.
-    void GalaxyEggbertGame::CheckTerrainVisibility(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    void GalaxyEggbertGame::CheckTerrainVisibility(Render::Device& device)
     {
         if (worldIntoTarget_)
         {
@@ -794,13 +789,8 @@ namespace GalaxyEggbert::CNA
         {
             terrainPixelPrinted = true;
             terrainPixelPrintedFrame_ = drawFrameIndex_;
-            // Backbuffer, not Viewport -- see GetBackBufferSize()'s comment. This site
-            // needs it for BOTH readbacks below: the whole-backbuffer capture, and the
-            // 5x5 single-pixel grid, whose sample rectangles CNA validates against the
-            // backbuffer bounds (a Viewport wider than the backbuffer made those throw
-            // std::out_of_range instead).
-            int w = 0, h = 0;
-            GetBackBufferSize(device, w, h);
+            const int w = Render::kScreenWidth;
+            const int h = Render::kScreenHeight;
 
             // Sample a 5x5 grid over the central 60% of the screen —
             // more robust than one center pixel, which can miss terrain
@@ -814,9 +804,7 @@ namespace GalaxyEggbert::CNA
                 {
                     const int px = w / 2 + (gx - kGridSize / 2) * (w / 10);
                     const int py = h / 2 + (gy - kGridSize / 2) * (h / 10);
-                    const Microsoft::Xna::Framework::Rectangle sample(px, py, 1, 1);
-                    Microsoft::Xna::Framework::Color pixel(0, 0, 0, 0);
-                    device.GetBackBufferData(&sample, &pixel, 0, 1);
+                    const Math::Color pixel = device.ReadPixel(px, py);
                     // Sky-blue clear color is (100, 149, 237); anything
                     // clearly different is terrain. Note (2026-07-09):
                     // when a real background image is loaded
@@ -831,15 +819,15 @@ namespace GalaxyEggbert::CNA
                     // background both produce many distinct colors,
                     // while a genuinely broken texture sample (a flat
                     // fallback tint) would not.
-                    if (std::abs(static_cast<int>(pixel.getRProperty()) - 100) > 10 ||
-                        std::abs(static_cast<int>(pixel.getGProperty()) - 149) > 10 ||
-                        std::abs(static_cast<int>(pixel.getBProperty()) - 237) > 10)
+                    if (std::abs(static_cast<int>(pixel.r) - 100) > 10 ||
+                        std::abs(static_cast<int>(pixel.g) - 149) > 10 ||
+                        std::abs(static_cast<int>(pixel.b) - 237) > 10)
                     {
                         ++nonBackgroundCount;
                         const std::uint32_t packed =
-                            (static_cast<std::uint32_t>(pixel.getRProperty()) << 16) |
-                            (static_cast<std::uint32_t>(pixel.getGProperty()) << 8) |
-                            static_cast<std::uint32_t>(pixel.getBProperty());
+                            (static_cast<std::uint32_t>(pixel.r) << 16) |
+                            (static_cast<std::uint32_t>(pixel.g) << 8) |
+                            static_cast<std::uint32_t>(pixel.b);
                         distinctTerrainColors.insert(packed);
                     }
                 }
@@ -857,18 +845,13 @@ namespace GalaxyEggbert::CNA
             // terrain is textured, but not that a specific tile's
             // geometry (e.g. an open top/bottom face) looks right; a
             // real image is the only way to confirm that by eye.
-            std::vector<Microsoft::Xna::Framework::Color> backBuffer(
-                static_cast<std::size_t>(w) * static_cast<std::size_t>(h),
-                Microsoft::Xna::Framework::Color(0, 0, 0, 0));
-            device.GetBackBufferData(backBuffer.data(), 0, static_cast<int>(backBuffer.size()));
-            Microsoft::Xna::Framework::Graphics::Texture2D screenshot(device, w, h);
-            screenshot.SetData(backBuffer.data(), static_cast<int>(backBuffer.size()));
+            const Render::Image screenshot = device.ReadPicture();
             // A development aid only: a game folder that cannot be written (installed for all users,
             // /opt, Program Files) must not end the game on its first frame (2026-11-11, the 0.1.0
             // packages: "ImageLoader: failed to save PNG" aborted it).
             try
             {
-                screenshot.SaveAsPng("screenshot.png");
+                Render::SavePng(screenshot, "screenshot.png");
                 std::cout << "GalaxyEggbertCNA: wrote screenshot.png (" << w << "x" << h << ")."
                           << std::endl;
             }
@@ -879,16 +862,15 @@ namespace GalaxyEggbert::CNA
         }
     }
 
-    void GalaxyEggbertGame::DrawOverlay(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void GalaxyEggbertGame::DrawOverlay(Render::Device& device,
                                         bool soulDrawnIn3D)
     {
         if (phase_ == GalaxyEggbert::Def::GamePhase::Play)
         {
-            const auto& viewport = device.getViewportProperty();
             const auto& eye = camera_.Position();
-            hud_.DrawUnderwaterTint(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+            hud_.DrawUnderwaterTint(device, device.Width(), device.Height(),
                 GalaxyEggbert::Game::WaterViewImmersion(worldRuntime_.GetWorld(),
-                    eye.X + WorldRuntime::kWorldCenterX, eye.Y, eye.Z + WorldRuntime::kWorldCenterZ));
+                    eye.x + WorldRuntime::kWorldCenterX, eye.y, eye.z + WorldRuntime::kWorldCenterZ));
         }
 
         // Real mobile-eggbert bottom HUD + interim animation-state
@@ -901,7 +883,6 @@ namespace GalaxyEggbert::CNA
         // for EasyGL). Drawn LAST so it wins submission order on both
         // backends.
         {
-            const auto& viewport = device.getViewportProperty();
             // Pause/Win/Lost (2026-07-13, plan.md MENU-028..039/046..057):
             // the real HUD is skipped entirely, replaced by
             // inputPad_.DrawPause()/DrawWinLost()'s real background/
@@ -923,8 +904,8 @@ namespace GalaxyEggbert::CNA
             const bool photo = cheatPhoto_ && phase_ == GalaxyEggbert::Def::GamePhase::Play;
             if (phase_ == GalaxyEggbert::Def::GamePhase::Play && !photo)
             {
-                DrawDiagnostics(device,viewport.getWidthProperty(),viewport.getHeightProperty());
-                if (cheatPerf_) DrawPerf(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                DrawDiagnostics(device,device.Width(),device.Height());
+                if (cheatPerf_) DrawPerf(device, device.Width(), device.Height());
             }
             if (!phaseHasRealScreen && !photo)
             {
@@ -954,7 +935,7 @@ namespace GalaxyEggbert::CNA
                 const int hudMission = worldRuntime_.GetMissionNumber();
                 const bool showTreasureCounter = hudMission != 1 && hudMission % 10 != 0;
                 hud_.SetPersoTeam(NetTeam()); // his team's bomb icon in a network game
-                hud_.Draw(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                hud_.Draw(device, device.Width(), device.Height(),
                           interaction_.Lives(),
                           interaction_.Key1Count() > 0, interaction_.Key2Count() > 0,
                           interaction_.Key3Count() > 0,
@@ -998,18 +979,18 @@ namespace GalaxyEggbert::CNA
                 const bool showBack = mission != 1 && !NetMatchActive();
                 const bool showRestart = mission != 1 && mission % 10 != 0 && !NetMatchActive();
                 if (NetTypingInMatch())
-                    DrawNetMatchKeyboard(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                    DrawNetMatchKeyboard(device, device.Width(), device.Height());
                 else
                     inputPad_.DrawPause(
-                        device, viewport.getWidthProperty(), viewport.getHeightProperty(), showBack, showRestart,
+                        device, device.Width(), device.Height(), showBack, showRestart,
                         phaseTimeSeconds_, fadeOutPhase_, CanRecordDemo() && !demoSlotsShown_ && !recordingSaveOpen_,
                         !demoSlotsShown_ && !recordingSaveOpen_,
                         (CanRevertWorld() || NetMatchActive()) && !demoSlotsShown_ && !recordingSaveOpen_,
                         NetMatchActive() ? TrMark("Message") : revertArmed_ ? TrMark("Sure?") : TrMark("Original"));
                 if (demoSlotsShown_)
-                    DrawDemoSlotsScreen(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                    DrawDemoSlotsScreen(device, device.Width(), device.Height());
                 else if (demoNoticeSeconds_ > 0.0f)
-                    inputPad_.DrawActiveCheats(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                    inputPad_.DrawActiveCheats(device, device.Width(), device.Height(),
                                                {demoNotice_});
             }
             else if (NetSpectating())
@@ -1021,12 +1002,12 @@ namespace GalaxyEggbert::CNA
                                                std::string(Tr("Left / right: another player.  Space: the results."))};
                 const auto notices = NetNotices();
                 lines.insert(lines.end(), notices.begin(), notices.end());
-                inputPad_.DrawActiveCheats(device, viewport.getWidthProperty(), viewport.getHeightProperty(), lines);
-                DrawNetNames(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                inputPad_.DrawActiveCheats(device, device.Width(), device.Height(), lines);
+                DrawNetNames(device, device.Width(), device.Height());
             }
             else if (phase_ == GalaxyEggbert::Def::GamePhase::Win || phase_ == GalaxyEggbert::Def::GamePhase::Lost)
             {
-                inputPad_.DrawWinLost(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                inputPad_.DrawWinLost(device, device.Width(), device.Height(),
                                      phase_ == GalaxyEggbert::Def::GamePhase::Win, phaseTimeSeconds_);
                 if (NetMatchActive())
                 {
@@ -1048,16 +1029,16 @@ namespace GalaxyEggbert::CNA
                                                  {GalaxyEggbert::Net::ClockText(net_->limitSeconds - net_->matchSeconds)}));
                     const auto results = NetResultLines();
                     lines.insert(lines.end(), results.begin(), results.end());
-                    inputPad_.DrawActiveCheats(device, viewport.getWidthProperty(), viewport.getHeightProperty(), lines);
+                    inputPad_.DrawActiveCheats(device, device.Width(), device.Height(), lines);
                 }
                 else if (demoNoticeSeconds_ > 0.0f)
-                    inputPad_.DrawActiveCheats(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                    inputPad_.DrawActiveCheats(device, device.Width(), device.Height(),
                                                {demoNotice_});
             }
             else if (phase_ == GalaxyEggbert::Def::GamePhase::PlaySetup ||
                      phase_ == GalaxyEggbert::Def::GamePhase::MainSetup)
             {
-                inputPad_.DrawSetup(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                inputPad_.DrawSetup(device, device.Width(), device.Height(),
                                     sound_.IsEnabled(), saveData_.GetJumpRight(), saveData_.GetAutoZoom(),
                                     saveData_.GetAccelActive(), phase_ == GalaxyEggbert::Def::GamePhase::MainSetup,
                                     saveData_.GetSelectedGamer(), saveData_.GetEffectsVolume(),
@@ -1066,14 +1047,14 @@ namespace GalaxyEggbert::CNA
                                     saveData_.GetTextureScale(), saveData_.GetPlayerName(saveData_.GetSelectedGamer()),
                                     nicknameEditing_ || languagePicking_ ? std::nullopt : focusHighlight_);
                 if (nicknameEditing_ && phase_ == GalaxyEggbert::Def::GamePhase::MainSetup)
-                    DrawNicknameEditing(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                    DrawNicknameEditing(device, device.Width(), device.Height());
                 if (languagePicking_)
-                    inputPad_.DrawLanguagePicker(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                    inputPad_.DrawLanguagePicker(device, device.Width(), device.Height(),
                                                  focusHighlight_);
             }
             else if (phase_ == GalaxyEggbert::Def::GamePhase::Resume)
             {
-                inputPad_.DrawResume(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                inputPad_.DrawResume(device, device.Width(), device.Height(),
                                      phaseTimeSeconds_, fadeOutPhase_);
             }
             else if (phase_ == GalaxyEggbert::Def::GamePhase::Wait)
@@ -1082,7 +1063,7 @@ namespace GalaxyEggbert::CNA
                 // when there is no title scene; black while it is still coming (TitleScenePending(),
                 // DrawFrame()); never Mobile Eggbert's wait.png.
                 if (!TitleScenePending())
-                    inputPad_.DrawGalaxyLoading(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                    inputPad_.DrawGalaxyLoading(device, device.Width(), device.Height(),
                                                 phaseTimeSeconds_, titleSceneActive_);
             }
             else if (phase_ == GalaxyEggbert::Def::GamePhase::Init)
@@ -1106,49 +1087,49 @@ namespace GalaxyEggbert::CNA
                 galaxyNamesStale_ = false;
                 if (goodbyeShown_)
                 {
-                    inputPad_.DrawGoodbye(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                    inputPad_.DrawGoodbye(device, device.Width(), device.Height(),
                                           goodbyeSeconds_, titleSceneActive_);
                 }
                 else
                 {
-                    inputPad_.DrawInit(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                    inputPad_.DrawInit(device, device.Width(), device.Height(),
                                        phaseTimeSeconds_, saveData_.GetSelectedGamer(), gamers, fadeOutPhase_,
                                        /*overTitleScene=*/titleSceneActive_,
-                                       graphics_ && graphics_->getIsFullScreenProperty(),
+                                       window_.IsFullscreen(),
                                        TrFormat("Version {0}", {GalaxyEggbert::VersionString()}),
                                        BuildStampText());
                 }
                 if (languagePicking_ && !goodbyeShown_)
                 {
-                    inputPad_.DrawLanguagePicker(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                    inputPad_.DrawLanguagePicker(device, device.Width(), device.Height(),
                                                  focusHighlight_);
                 }
                 else if (demoSlotsShown_)
                 {
                     // Over the pause screen's own picture, as from Pause (the menu's buttons hidden).
-                    inputPad_.DrawPause(device, viewport.getWidthProperty(), viewport.getHeightProperty(), false, false,
+                    inputPad_.DrawPause(device, device.Width(), device.Height(), false, false,
                                         phaseTimeSeconds_, GalaxyEggbert::Def::GamePhase::None, false, false);
-                    DrawDemoSlotsScreen(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                    DrawDemoSlotsScreen(device, device.Width(), device.Height());
                 }
                 else if (NetScreenShown())
                 {
                     // The network game's screens, over the same picture.
-                    inputPad_.DrawPause(device, viewport.getWidthProperty(), viewport.getHeightProperty(), false, false,
+                    inputPad_.DrawPause(device, device.Width(), device.Height(), false, false,
                                         phaseTimeSeconds_, GalaxyEggbert::Def::GamePhase::None, false, false);
-                    DrawNetScreen(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                    DrawNetScreen(device, device.Width(), device.Height());
                 }
             }
             else if (phase_ == GalaxyEggbert::Def::GamePhase::Play && !photo)
             {
                 if (tickInput_.touchControlsEnabled)
-                    inputPad_.DrawPlay(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                    inputPad_.DrawPlay(device, device.Width(), device.Height());
                 if (demoActive_)
                 {
                     // Speedy Blupi shows TX_DEMOPLAY ("Demo") top left while a demo plays.
                     std::vector<std::string> names{std::string(Tr("Demo"))};
                     const auto cheats = ActiveCheatNames();
                     names.insert(names.end(), cheats.begin(), cheats.end());
-                    inputPad_.DrawActiveCheats(device, viewport.getWidthProperty(), viewport.getHeightProperty(), names);
+                    inputPad_.DrawActiveCheats(device, device.Width(), device.Height(), names);
                 }
                 else
                 {
@@ -1163,18 +1144,18 @@ namespace GalaxyEggbert::CNA
                     if (demoNoticeSeconds_ > 0.0f && !noticeApart) names.push_back(demoNotice_);
                     const auto cheats = ActiveCheatNames();
                     names.insert(names.end(), cheats.begin(), cheats.end());
-                    inputPad_.DrawActiveCheats(device, viewport.getWidthProperty(), viewport.getHeightProperty(), names);
-                    DrawNetNames(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                    inputPad_.DrawActiveCheats(device, device.Width(), device.Height(), names);
+                    DrawNetNames(device, device.Width(), device.Height());
                     if (std::find(activeCheats_.begin(), activeCheats_.end(), "position") != activeCheats_.end())
                     {
-                        const auto list = GalaxyEggbert::Game::InputPad::ActiveCheatsRect(names, viewport.getHeightProperty());
-                        DrawPositionAxes(device, viewport.getWidthProperty(), viewport.getHeightProperty(), list.x0, list.y1);
+                        const auto list = GalaxyEggbert::Game::InputPad::ActiveCheatsRect(names, device.Height());
+                        DrawPositionAxes(device, device.Width(), device.Height(), list.x0, list.y1);
                     }
                     if (noticeApart)
                     {
                         // Under the hint's banner (40 reference pixels) and under the list beside it.
                         const float listBottom = names.empty() ? 0.0f : 5.0f + 18.0f * static_cast<float>(names.size());
-                        inputPad_.DrawActiveCheats(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                        inputPad_.DrawActiveCheats(device, device.Width(), device.Height(),
                                                    {demoNotice_}, std::max(40.0f, listBottom));
                     }
                 }
@@ -1195,10 +1176,9 @@ namespace GalaxyEggbert::CNA
                     info.keys = static_cast<int>(tickInput_.keys.size());
                     info.touches = static_cast<int>(std::count_if(tickInput_.touches.begin(), tickInput_.touches.end(),
                         [](const auto& t) {
-                            using Microsoft::Xna::Framework::Input::Touch::TouchLocationState;
-                            return t.state == int(TouchLocationState::Pressed) || t.state == int(TouchLocationState::Moved);
+                            return t.state == int(TouchState::Pressed) || t.state == int(TouchState::Moved);
                         }));
-                    info.gamepad = !SuppressLiveInput() && ReadGamepadFrame().connected;
+                    info.gamepad = !SuppressLiveInput() && input_.Gamepad().connected;
                     info.accelerometer = tickInput_.accelValid;
                     info.mode = blupi_.IsOnGround() ? "ground" : "air";
                     using VM = BlupiController::VehicleMode;
@@ -1219,7 +1199,7 @@ namespace GalaxyEggbert::CNA
                     if (blupi_.IsSuspended()) info.mode += " hanging";
                     if (blupi_.IsInverted()) info.mode += " inverted";
                     if (blupi_.IsDeathLocked()) info.mode += " dead";
-                    inputPad_.DrawDebug(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                    inputPad_.DrawDebug(device, device.Width(), device.Height(),
                                        GalaxyEggbert::Game::DebugOverlayLines(info), tickInput_.touchControlsEnabled);
                 }
             }
@@ -1227,17 +1207,17 @@ namespace GalaxyEggbert::CNA
             {
                 if (worldEditor_.IsBrowsing())
                 {
-                    worldEditor_.DrawBrowsing(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                    worldEditor_.DrawBrowsing(device, device.Width(), device.Height());
                 }
                 else
                 {
                     worldEditor_.Draw(device, camera_,
-                                      viewport.getWidthProperty(), viewport.getHeightProperty(),worldRuntime_.GetWorld());
+                                      device.Width(), device.Height(),worldRuntime_.GetWorld());
                 }
             }
 
             if (phase_ == GalaxyEggbert::Def::GamePhase::Editor || phase_ == GalaxyEggbert::Def::GamePhase::Init)
-                editorDevices_.Draw(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                editorDevices_.Draw(device, device.Width(), device.Height());
 
             // Hidden cheat menu overlay (2026-07-13, plan.md
             // CHEAT-001..009) -- real source renders it as a transparent
@@ -1247,20 +1227,20 @@ namespace GalaxyEggbert::CNA
             // shown during Play, see Update()'s own gating).
             if (cheatMenuShown_ && phase_ == GalaxyEggbert::Def::GamePhase::Play && !photo)
             {
-                inputPad_.DrawCheatMenu(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                inputPad_.DrawCheatMenu(device, device.Width(), device.Height());
             }
             if (phase_ == GalaxyEggbert::Def::GamePhase::Play && !controlsHelp_.shown && !cheatMenuShown_ &&
                 !warpPanel_.IsOpen())
-                inputPad_.DrawCheatKeyboard(device,viewport.getWidthProperty(),viewport.getHeightProperty());
+                inputPad_.DrawCheatKeyboard(device,device.Width(),device.Height());
             if (controlsHelp_.shown)
             {
-                inputPad_.DrawControlsHelp(device, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                inputPad_.DrawControlsHelp(device, device.Width(), device.Height(),
                                           controlsHelp_.cheats, controlsHelp_.page,
                                           tickInput_.touchControlsEnabled); // large text in more pages
             }
             else if (warpPanel_.IsOpen() && phase_ == GalaxyEggbert::Def::GamePhase::Play)
             {
-                DrawWarpPanel(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+                DrawWarpPanel(device, device.Width(), device.Height());
             }
         }
         // The "Save the recording" panel over whatever screen the recording ended on.
@@ -1268,13 +1248,12 @@ namespace GalaxyEggbert::CNA
         // A rewind about to replay (ArmRewind): this picture stays up while it runs, "Loading.." over it.
         if (rewindPending_)
         {
-            const auto& viewport = device.getViewportProperty();
-            inputPad_.DrawRewindLoading(device, viewport.getWidthProperty(), viewport.getHeightProperty());
+            inputPad_.DrawRewindLoading(device, device.Width(), device.Height());
             rewindLabelDrawn_ = true;
         }
     }
 
-    void GalaxyEggbertGame::DrawFrameCaptures(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    void GalaxyEggbertGame::DrawFrameCaptures(Render::Device& device)
     {
         // One-shot full-frame screenshot, taken here (2026-07-11) rather
         // than reusing the terrain-only screenshot.png above (captured
@@ -1295,18 +1274,11 @@ namespace GalaxyEggbert::CNA
         if (!hudScreenshotWritten && drawFrameIndex_ > terrainPixelPrintedFrame_)
         {
             hudScreenshotWritten = true;
-            int w = 0, h = 0;
-            GetBackBufferSize(device, w, h);
-            std::vector<Microsoft::Xna::Framework::Color> backBuffer(
-                static_cast<std::size_t>(w) * static_cast<std::size_t>(h),
-                Microsoft::Xna::Framework::Color(0, 0, 0, 0));
-            device.GetBackBufferData(backBuffer.data(), 0, static_cast<int>(backBuffer.size()));
-            Microsoft::Xna::Framework::Graphics::Texture2D hudScreenshot(device, w, h);
-            hudScreenshot.SetData(backBuffer.data(), static_cast<int>(backBuffer.size()));
+            const Render::Image hudScreenshot = device.ReadPicture();
             try // a development aid only, as screenshot.png above
             {
-                hudScreenshot.SaveAsPng("screenshot_hud.png");
-                std::cout << "GalaxyEggbertCNA: wrote screenshot_hud.png (" << w << "x" << h << ")."
+                Render::SavePng(hudScreenshot, "screenshot_hud.png");
+                std::cout << "GalaxyEggbertCNA: wrote screenshot_hud.png (" << hudScreenshot.width << "x" << hudScreenshot.height << ")."
                           << std::endl;
             }
             catch (const std::exception& failure)
@@ -1329,13 +1301,8 @@ namespace GalaxyEggbert::CNA
                 char timestamp[32];
                 std::strftime(timestamp,sizeof(timestamp),"%Y%m%d-%H%M%S",&local);
                 const auto path = SnapshotPath(folder,timestamp);
-                int w=0,h=0;
-                GetBackBufferSize(device,w,h);
-                std::vector<Microsoft::Xna::Framework::Color> pixels(static_cast<std::size_t>(w)*h);
-                device.GetBackBufferData(pixels.data(),0,static_cast<int>(pixels.size()));
-                Microsoft::Xna::Framework::Graphics::Texture2D shot(device,w,h);
-                shot.SetData(pixels.data(),static_cast<int>(pixels.size()));
-                shot.SaveAsPng(path.string());
+                const Render::Image shot = device.ReadPicture();
+                Render::SavePng(shot, path.string());
                 ShowDemoNotice("snap: " + path.filename().string());
                 std::cout << "GalaxyEggbertCNA: snap wrote " << path.string() << std::endl;
             }
@@ -1355,19 +1322,12 @@ namespace GalaxyEggbert::CNA
         if (autoplayShotPending_ && drawFrameIndex_ > terrainPixelPrintedFrame_)
         {
             autoplayShotPending_ = false;
-            int w = 0, h = 0;
-            GetBackBufferSize(device, w, h);
-            std::vector<Microsoft::Xna::Framework::Color> backBuffer(
-                static_cast<std::size_t>(w) * static_cast<std::size_t>(h),
-                Microsoft::Xna::Framework::Color(0, 0, 0, 0));
-            device.GetBackBufferData(backBuffer.data(), 0, static_cast<int>(backBuffer.size()));
-            Microsoft::Xna::Framework::Graphics::Texture2D shot(device, w, h);
-            shot.SetData(backBuffer.data(), static_cast<int>(backBuffer.size()));
+            const Render::Image shot = device.ReadPicture();
             std::error_code ignored; // `shots N` without AUTOPLAY_SHOTS: the directory may not exist yet
             std::filesystem::create_directories("autoplay_shots", ignored);
             char filename[64];
             std::snprintf(filename, sizeof(filename), "autoplay_shots/%07d.png", autoplayTick_);
-            shot.SaveAsPng(filename);
+            Render::SavePng(shot, filename);
         }
 
         // INFRA-001 (plan.md §7) -- see EnableGoldenCaptureMode()'s own
@@ -1381,19 +1341,12 @@ namespace GalaxyEggbert::CNA
             if (goldenCaptureAwaitingDraw_ &&
                 goldenCaptureNextIndex_ < kGoldenCaptureCount)
             {
-                int w = 0, h = 0;
-                GetBackBufferSize(device, w, h);
-                std::vector<Microsoft::Xna::Framework::Color> backBuffer(
-                    static_cast<std::size_t>(w) * static_cast<std::size_t>(h),
-                    Microsoft::Xna::Framework::Color(0, 0, 0, 0));
-                device.GetBackBufferData(backBuffer.data(), 0, static_cast<int>(backBuffer.size()));
-                Microsoft::Xna::Framework::Graphics::Texture2D goldenShot(device, w, h);
-                goldenShot.SetData(backBuffer.data(), static_cast<int>(backBuffer.size()));
+                const Render::Image goldenShot = device.ReadPicture();
                 char filename[64];
                 std::snprintf(filename, sizeof(filename), "golden_frame_%04d.png",
                               kGoldenCaptureTicks[goldenCaptureNextIndex_]);
-                goldenShot.SaveAsPng(filename);
-                std::cout << "GalaxyEggbertCNA: wrote " << filename << " (" << w << "x" << h << ")."
+                Render::SavePng(goldenShot, filename);
+                std::cout << "GalaxyEggbertCNA: wrote " << filename << " (" << goldenShot.width << "x" << goldenShot.height << ")."
                           << std::endl;
                 ++goldenCaptureNextIndex_;
                 goldenCaptureAwaitingDraw_ = false;
@@ -1405,7 +1358,7 @@ namespace GalaxyEggbert::CNA
             }
         }
     }
-    void GalaxyEggbertGame::DrawNicknameEditing(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void GalaxyEggbertGame::DrawNicknameEditing(Render::Device& device,
                                                 int viewportW, int viewportH)
     {
         // As the network game's lines typed: the keyboard above, the name and a hint under it.

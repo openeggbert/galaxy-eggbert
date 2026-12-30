@@ -13,7 +13,7 @@ namespace
     using GalaxyEggbert::Game::EffectParticles;
     using GalaxyEggbert::Game::ParticleKind;
     using GalaxyEggbert::Game::SceneSheet;
-    using Microsoft::Xna::Framework::Vector3;
+    using GalaxyEggbert::Math::Vec3;
 
     int failures = 0;
 
@@ -26,11 +26,11 @@ namespace
         }
     }
 
-    const CnaEngine::Graphics::UvRect kUv{0.1f, 0.2f, 0.3f, 0.4f};
+    const GalaxyEggbert::Render::UvRect kUv{0.1f, 0.2f, 0.3f, 0.4f};
 
     void Feed(EffectParticles& particles, int index, ParticleKind kind)
     {
-        particles.Feed(index, kind, SceneSheet::Explo, kUv, Vector3(1.0f, 2.0f, 3.0f));
+        particles.Feed(index, kind, SceneSheet::Explo, kUv, Vec3(1.0f, 2.0f, 3.0f));
     }
 
     bool Same(const EffectParticles& a, const EffectParticles& b)
@@ -43,8 +43,8 @@ namespace
         {
             const auto& p = a.Particles()[i];
             const auto& q = b.Particles()[i];
-            if (p.age != q.age || p.life != q.life || std::fabs(p.position.X - q.position.X) > 1e-5f ||
-                std::fabs(p.position.Y - q.position.Y) > 1e-5f || std::fabs(p.position.Z - q.position.Z) > 1e-5f ||
+            if (p.age != q.age || p.life != q.life || std::fabs(p.position.x - q.position.x) > 1e-5f ||
+                std::fabs(p.position.y - q.position.y) > 1e-5f || std::fabs(p.position.z - q.position.z) > 1e-5f ||
                 std::fabs(p.size - q.size) > 1e-5f)
             {
                 return false;
@@ -83,7 +83,7 @@ int main()
     bool unchanged = a.Count() == before.size();
     for (std::size_t i = 0; unchanged && i < before.size(); ++i)
     {
-        unchanged = a.Particles()[i].position.X == before[i].position.X && a.Particles()[i].age == before[i].age;
+        unchanged = a.Particles()[i].position.x == before[i].position.x && a.Particles()[i].age == before[i].age;
     }
     Check(unchanged, "a second frame in the same tick changes nothing");
 
@@ -133,13 +133,13 @@ int main()
     // ones count the multiples the stepped ticks crossed, whatever the frame rate.
     EffectParticles moments;
     moments.Advance(10);
-    moments.Burst(ParticleKind::Dust, 1, SceneSheet::Element, kUv, Vector3(0.0f, 0.0f, 0.0f), 10);
+    moments.Burst(ParticleKind::Dust, 1, SceneSheet::Element, kUv, Vec3(0.0f, 0.0f, 0.0f), 10);
     Check(moments.Count() == 0, "no burst in the frame that starts the clock");
     moments.Advance(11);
-    moments.Burst(ParticleKind::Dust, 1, SceneSheet::Element, kUv, Vector3(0.0f, 0.0f, 0.0f), 10);
+    moments.Burst(ParticleKind::Dust, 1, SceneSheet::Element, kUv, Vec3(0.0f, 0.0f, 0.0f), 10);
     Check(moments.Count() == 10, "a burst of ten after a tick");
     moments.Advance(11);
-    moments.Burst(ParticleKind::Dust, 1, SceneSheet::Element, kUv, Vector3(0.0f, 0.0f, 0.0f), 10);
+    moments.Burst(ParticleKind::Dust, 1, SceneSheet::Element, kUv, Vec3(0.0f, 0.0f, 0.0f), 10);
     Check(moments.Count() == 10, "no burst while the tick stands still");
     EffectParticles everyTick;
     EffectParticles everyFour;
@@ -165,11 +165,11 @@ int main()
         GalaxyEggbert::Game::EffectParticles lagged;
         lagged.Advance(1); // starts the clock
         lagged.Advance(2); // a tick on: bursts emit
-        lagged.Burst(ParticleKind::Fire, 3, SceneSheet::Explo, kUv, Vector3(0.0f, 0.0f, 0.0f), 4);
-        lagged.Burst(ParticleKind::Dust, 3, SceneSheet::Element, kUv, Vector3(0.0f, 0.0f, 0.0f), 2);
+        lagged.Burst(ParticleKind::Fire, 3, SceneSheet::Explo, kUv, Vec3(0.0f, 0.0f, 0.0f), 4);
+        lagged.Burst(ParticleKind::Dust, 3, SceneSheet::Element, kUv, Vec3(0.0f, 0.0f, 0.0f), 2);
         std::vector<GalaxyEggbert::Game::SceneBillboardBatch> now, half;
-        lagged.Append(now, Vector3(1, 0, 0), Vector3(0, 1, 0));
-        lagged.Append(half, Vector3(1, 0, 0), Vector3(0, 1, 0), 0.5f);
+        lagged.Append(now, Vec3(1, 0, 0), Vec3(0, 1, 0));
+        lagged.Append(half, Vec3(1, 0, 0), Vec3(0, 1, 0), 0.5f);
         const bool some = !lagged.Particles().empty() && !now.empty() && !now.front().quads.empty() && !half.empty() &&
                           !half.front().quads.empty();
         Check(some, "a burst of fire and dust to draw");
@@ -178,9 +178,9 @@ int main()
             const auto& p0 = lagged.Particles().front();
             const auto& q0 = now.front().quads.front();
             const auto& q1 = half.front().quads.front();
-            const Vector3 back = p0.position - p0.velocity * 0.5f;
-            Check(q0.center == p0.position && std::fabs(q1.center.X - back.X) < 1e-6f &&
-                      std::fabs(q1.center.Y - back.Y) < 1e-6f,
+            const Vec3 back = p0.position - p0.velocity * 0.5f;
+            Check(q0.center == p0.position && std::fabs(q1.center.x - back.x) < 1e-6f &&
+                      std::fabs(q1.center.y - back.y) < 1e-6f,
                   "half a tick behind: drawn back along its velocity by half of it");
         }
         bool glows = false, dull = false;
@@ -199,14 +199,14 @@ int main()
         frozen.Advance(1);
         Feed(frozen,7,ParticleKind::Fire);
         const auto before = frozen.Particles().front();
-        frozen.Burst(ParticleKind::Dust,1,SceneSheet::Element,kUv,Vector3(0,0,0),1);
+        frozen.Burst(ParticleKind::Dust,1,SceneSheet::Element,kUv,Vec3(0,0,0),1);
         frozen.Advance(2,true);
         Feed(frozen,7,ParticleKind::Fire);
         Check(frozen.Count() == 2 && frozen.Particles()[0].position == before.position &&
               frozen.Particles()[0].age == before.age && frozen.Particles()[1].age == 1,
               "freeze stops object effect motion/age/emission; Blupi's dust still moves");
         std::vector<GalaxyEggbert::Game::SceneBillboardBatch> quads;
-        frozen.Append(quads,Vector3(1,0,0),Vector3(0,1,0),0.5f);
+        frozen.Append(quads,Vec3(1,0,0),Vec3(0,1,0),0.5f);
         Check(quads.front().quads.front().center == before.position,
               "frozen object particles do not interpolate back along their velocity");
         for (int tick = 3; tick < 180; ++tick) { frozen.Advance(tick,true); Feed(frozen,7,ParticleKind::Fire); }

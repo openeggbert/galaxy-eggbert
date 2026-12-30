@@ -39,12 +39,12 @@ namespace GalaxyEggbert::Game
     template <typename Texture>
     [[nodiscard]] float LogicalWidth(const Texture& texture) noexcept
     {
-        return static_cast<float>(texture.getWidthProperty()) / static_cast<float>(TextureScaleOf(&texture));
+        return static_cast<float>(texture.Width()) / static_cast<float>(TextureScaleOf(&texture));
     }
     template <typename Texture>
     [[nodiscard]] float LogicalHeight(const Texture& texture) noexcept
     {
-        return static_cast<float>(texture.getHeightProperty()) / static_cast<float>(TextureScaleOf(&texture));
+        return static_cast<float>(texture.Height()) / static_cast<float>(TextureScaleOf(&texture));
     }
 
     // PNG size from its header (IHDR); false if the file is not a readable PNG.

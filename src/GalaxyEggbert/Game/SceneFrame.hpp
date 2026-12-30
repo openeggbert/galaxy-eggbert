@@ -14,34 +14,27 @@
 #include <GalaxyEggbert/Def/ObjectType.hpp>
 #include <GalaxyEggbert/Game/ProceduralMaterial.hpp>
 
-#include <CnaEngine/Graphics/MeshBuilder.hpp>
-#include <CnaEngine/Graphics/TextureAtlas.hpp>
+#include <GalaxyEggbert/Assets/SkinnedModel.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
-#include <Microsoft/Xna/Framework/Color.hpp>
-#include <Microsoft/Xna/Framework/Matrix.hpp>
-#include <Microsoft/Xna/Framework/Vector2.hpp>
-#include <Microsoft/Xna/Framework/Vector3.hpp>
 
 #include <array>
-#include <Microsoft/Xna/Framework/Vector4.hpp>
 #include <cstdint>
 #include <string>
 #include <vector>
-
-namespace Microsoft::Xna::Framework::Graphics
-{
-    class SkinnedModelEXT;
-    class Texture2D;
-}
 
 namespace GalaxyEggbert::Game
 {
     struct SceneCamera
     {
-        Microsoft::Xna::Framework::Matrix view;
-        Microsoft::Xna::Framework::Matrix projection;
-        Microsoft::Xna::Framework::Vector3 position;
-        Microsoft::Xna::Framework::Vector3 target; // the chase camera's look-at point
+        Math::Mat4 view;
+        Math::Mat4 projection;
+        Math::Vec3 position;
+        Math::Vec3 target; // the chase camera's look-at point
         float fieldOfView = 0.0f;                  // vertical, radians
         float aspectRatio = 1.0f;
     };
@@ -50,19 +43,19 @@ namespace GalaxyEggbert::Game
     // rectangle. `source` names the MoveObject it shows, if any (the effects layer's particles).
     struct SceneQuad
     {
-        Microsoft::Xna::Framework::Vector3 center;
-        Microsoft::Xna::Framework::Vector2 size;
-        Microsoft::Xna::Framework::Vector3 right;
-        Microsoft::Xna::Framework::Vector3 up;
-        CnaEngine::Graphics::UvRect uv;
+        Math::Vec3 center;
+        Math::Vec2 size;
+        Math::Vec3 right;
+        Math::Vec3 up;
+        Render::UvRect uv;
         int sourceObject = -1;                     // index in WorldRuntime::GetMobileObjects(), or -1
         int sourceIcon = -1;                       // its icon on its sheet
         float rotation = 0.0f;                     // radians in the view plane (particles)
-        Microsoft::Xna::Framework::Color color = Microsoft::Xna::Framework::Color::White; // particles: tint, alpha
+        Math::Color color = Math::Colors::White; // particles: tint, alpha
         float glow = 1.0f;                         // Ultra: how far above white it shines (a fire, a spark)
         // Ultra: the light from around at it (TerrainGi.hpp FaceIndirectLight looking up, an open sky's 1):
         // a sprite in a cave as dark as the cave's floor, not lit by the whole sky.
-        Microsoft::Xna::Framework::Vector3 gi = Microsoft::Xna::Framework::Vector3(1.0f, 1.0f, 1.0f);
+        Math::Vec3 gi = Math::Vec3(1.0f, 1.0f, 1.0f);
     };
 
     // The sheets a billboard batch is cut from: each its own texture and effect.
@@ -86,16 +79,16 @@ namespace GalaxyEggbert::Game
     // A cube of the cube-object pass (lifts, crates: SolidCube MoveObjects), in the world as it is.
     struct SceneCube
     {
-        Microsoft::Xna::Framework::Vector3 center;
-        Microsoft::Xna::Framework::Vector3 size;
-        CnaEngine::Graphics::BoxFaces faces;
+        Math::Vec3 center;
+        Math::Vec3 size;
+        Render::BoxFaces faces;
     };
 
     // A crate flying away (ByeByePiece): a unit cube in its own world transform.
     struct SceneCubePiece
     {
-        Microsoft::Xna::Framework::Matrix world;
-        CnaEngine::Graphics::UvRect uv;
+        Math::Mat4 world;
+        Render::UvRect uv;
     };
 
     enum class SceneCull : std::uint8_t
@@ -108,24 +101,24 @@ namespace GalaxyEggbert::Game
     // starts, every object, decor and terrain model.
     struct SceneModel
     {
-        const Microsoft::Xna::Framework::Graphics::SkinnedModelEXT* model = nullptr;
+        const Assets::SkinnedModel* model = nullptr;
         std::string clip;
         double seconds = 0.0;
         bool loop = true;
-        Microsoft::Xna::Framework::Matrix world;
+        Math::Mat4 world;
         SceneCull cull = SceneCull::CounterClockwise;
         float alpha = 1.0f;
         bool translucent = false;          // alpha blended over the scene, depth read but not written
         bool tinted = false;               // the charred or glued colour below, without sheen
-        Microsoft::Xna::Framework::Vector3 tint;
+        Math::Vec3 tint;
         // Each part's texture when not its own (a face, the enemy's or a start's recoloured copies):
         // empty, or one entry per part, nullptr keeping the part's own.
-        std::vector<Microsoft::Xna::Framework::Graphics::Texture2D*> partTextures;
+        std::vector<const Render::Texture*> partTextures;
         float sawSeconds = -1.0f;          // >= 0: the saw's parts shown at this pose time only
         bool boothFrontOnly = false;       // a teleporter's other sides: its plate and lights only
         bool editorSelected = false;       // the editor's red overlay over it
         float cullRadius = -1.0f;          // >= 0: skipped when this sphere round `cullCenter` is out of view
-        Microsoft::Xna::Framework::Vector3 cullCenter;
+        Math::Vec3 cullCenter;
         bool counted = false;              // counted in the perf statistics (object models)
         // Each part's Ray Dream material (ProceduralMaterial.hpp), for the effects' model shader: one
         // per part, or nullptr (none).
@@ -135,7 +128,7 @@ namespace GalaxyEggbert::Game
     // A textured quad set drawn with one texture (the signs' painted faces, the sparks).
     struct SceneDecal
     {
-        Microsoft::Xna::Framework::Graphics::Texture2D* texture = nullptr;
+        const Render::Texture* texture = nullptr;
         std::vector<SceneQuad> quads;
     };
 
@@ -143,14 +136,14 @@ namespace GalaxyEggbert::Game
     struct SceneGlueStrands
     {
         bool shown = false;
-        CnaEngine::Graphics::MeshData mesh;
+        Render::MeshData mesh;
     };
 
     // A soft round shadow on the ground under something (the effects layer's sun shadows): the
     // point on the ground it falls on, its radius in blocks and how dark it is (0..1).
     struct SceneShadow
     {
-        Microsoft::Xna::Framework::Vector3 center;
+        Math::Vec3 center;
         float radius = 0.5f;
         float strength = 0.5f;
         bool model = false;      // thrown by a 3D model: the shadow map draws its real shadow instead
@@ -159,8 +152,8 @@ namespace GalaxyEggbert::Game
     // A light something bright throws on what is near it (the effects' lava, explosions, lightning).
     struct ScenePointLight
     {
-        Microsoft::Xna::Framework::Vector3 position;
-        Microsoft::Xna::Framework::Vector3 color;  // its strength in it (1 = a full white light)
+        Math::Vec3 position;
+        Math::Vec3 color;  // its strength in it (1 = a full white light)
         float radius = 4.0f;                        // blocks: nothing beyond
     };
 
@@ -186,13 +179,13 @@ namespace GalaxyEggbert::Game
         // The `cascades` cheat (brief E): what the sun's shadow map shadows tinted by its cascade
         // (SceneShaders.cpp, CascadeTint()); nothing where there is no shadow map.
         bool cascades = false;
-        Microsoft::Xna::Framework::Vector3 fogColor;
+        Math::Vec3 fogColor;
         float fogStart = 0.0f;   // blocks from the camera where the fog begins
         float fogEnd = 1.0f;     // where it is whole
         float seconds = 0.0f;    // the effects' clock (the simulation's ticks / 60): water, lava, glow
         // The two waters' bodies (Water1, Water2; TerrainGi.hpp TileTint): linear colour, clearness (w 0:
         // their tiles as they are).
-        std::array<Microsoft::Xna::Framework::Vector4, 2> water{};
+        std::array<Math::Vec4, 2> water{};
         std::vector<SceneShadow> shadows;
         std::vector<ScenePointLight> lights;
         std::vector<SceneBillboardBatch> particles; // the explosions, splashes and sparks
@@ -200,22 +193,22 @@ namespace GalaxyEggbert::Game
 
     struct SceneAidLine
     {
-        Microsoft::Xna::Framework::Vector3 from, to;
-        Microsoft::Xna::Framework::Color color;
+        Math::Vec3 from, to;
+        Math::Color color;
     };
 
     struct SceneAidBox
     {
-        Microsoft::Xna::Framework::Vector3 center, size;
-        Microsoft::Xna::Framework::Color color;
+        Math::Vec3 center, size;
+        Math::Color color;
     };
 
     struct SceneXrayMarker
     {
-        Microsoft::Xna::Framework::Vector3 center;
-        Microsoft::Xna::Framework::Color color;
+        Math::Vec3 center;
+        Math::Color color;
         SceneSheet sheet = SceneSheet::Element;
-        CnaEngine::Graphics::UvRect uv;
+        Render::UvRect uv;
     };
 
     struct SceneFrame
@@ -225,7 +218,7 @@ namespace GalaxyEggbert::Game
         bool terrain = false;              // the terrain and everything drawn with it
 
         // The terrain's reliefs round the camera's target (TerrainRelief.hpp).
-        Microsoft::Xna::Framework::Vector3 reliefTarget;
+        Math::Vec3 reliefTarget;
         float reliefRadius = 0.0f;
         int reliefBudget = -1;             // chunks built this frame, -1 all (the first frame)
         bool reportReliefTiming = false;

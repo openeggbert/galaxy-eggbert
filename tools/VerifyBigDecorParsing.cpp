@@ -14,7 +14,7 @@
 
 // Scripted verification that GalaxyEggbert::Game::WorldRuntime's
 // LoadFromMobileEggbertFile() correctly parses BigDecor: sections into
-// GetBigDecor() (NEXT.md §8 task 3). Mirrors VerifyMoveObjectTypesCna.cpp's
+// GetBigDecor() (NEXT.md §8 task 3). Mirrors VerifyMoveObjectTypes.cpp's
 // pattern: each case is a real mobile-eggbert level file confirmed (by
 // inspecting ../mobile-eggbert/worlds/*.txt directly) to place a specific
 // non-air BigDecor icon at a specific row/col, so this is grounded in real

@@ -9,7 +9,7 @@
 // The APK carries assets.txt (android/app/build.gradle's GalaxyAssetManifest): a stamp line, then
 // every packaged file. The copy is kept until the stamp changes (a new build of the assets).
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     // Copies the assets when they are missing or stale and changes into internal storage. False
     // (logged) when the storage or the manifest cannot be read, or a file cannot be copied.

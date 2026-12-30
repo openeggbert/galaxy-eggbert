@@ -12,7 +12,9 @@
 #include <GalaxyEggbert/Game/ObjectDefinitionRegistry.hpp>
 #include <GalaxyEggbert/Game/UserFolder.hpp>
 
-#include <Microsoft/Xna/Framework/Input/Keys.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -25,10 +27,10 @@
 
 #include "GameHelpers.hpp"
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     using namespace GalaxyEggbert::Game;
-    using namespace GalaxyEggbert::CNA::detail;
+    using namespace GalaxyEggbert::App::detail;
 
     namespace
     {
@@ -89,7 +91,7 @@ namespace GalaxyEggbert::CNA
 
     void GalaxyEggbertGame::OpenMultiplayer()
     {
-        if (!net_) net_ = std::make_unique<NetGame>(*this);
+        if (!net_) net_ = std::make_unique<NetGame>();
         auto& n = *net_;
         n.screen = NetGame::Screen::Browser;
         n.selected = -1;
@@ -114,7 +116,7 @@ namespace GalaxyEggbert::CNA
         }
         n.clipNames.clear();
         if (blupiModel_)
-            for (const auto& [clip, ignored] : blupiModel_->Clips) n.clipNames.push_back(clip);
+            for (const auto& [clip, ignored] : blupiModel_->Clips()) n.clipNames.push_back(clip);
         std::sort(n.clipNames.begin(), n.clipNames.end());
         for (const auto& clip : n.clipNames) hash = Net::HashBytes(clip + "\n", hash);
         n.contentHash = hash;
@@ -306,7 +308,7 @@ namespace GalaxyEggbert::CNA
             // The chat line typed over the play (Enter sends, Escape gives it up).
             for (const auto& [key, shift] : n.typedKeys)
             {
-                if (key == Microsoft::Xna::Framework::Input::Keys::Escape)
+                if (key == Input::Key::Escape)
                 {
                     NetFinishTyping(false);
                     break;
@@ -790,7 +792,7 @@ namespace GalaxyEggbert::CNA
         n.session.Send(chat);
     }
 
-    void GalaxyEggbertGame::NetTypedKey(Microsoft::Xna::Framework::Input::Keys key, bool shift)
+    void GalaxyEggbertGame::NetTypedKey(Input::Key key, bool shift)
     {
         if (net_ && net_->typing && net_->typedKeys.size() < 64) net_->typedKeys.emplace_back(key, shift);
     }
@@ -826,7 +828,7 @@ namespace GalaxyEggbert::CNA
                                          : Net::KillNotice(who.name, whom.name));
     }
 
-    void GalaxyEggbertGame::UpdateNetScreen(const Microsoft::Xna::Framework::Input::MouseState& mouse, int w, int h,
+    void GalaxyEggbertGame::UpdateNetScreen(const Input::MouseState& mouse, int w, int h,
                                             bool escapePressed)
     {
         auto& n = *net_;
@@ -1114,7 +1116,7 @@ namespace GalaxyEggbert::CNA
         n.findSeconds = kFindEverySeconds;
     }
 
-    void GalaxyEggbertGame::DrawNetScreen(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h)
+    void GalaxyEggbertGame::DrawNetScreen(Render::Device& device, int w, int h)
     {
         const auto layout = BuildNetScreen(w, h);
         inputPad_.DrawPanel(device, w, h, layout.title, layout.buttons, layout.lines,
@@ -1429,8 +1431,8 @@ namespace GalaxyEggbert::CNA
         const bool glued = BlupiGlueModel() != nullptr;
         if (glued) charred = GalaxyEggbert::Game::CharredShape{true, 0.06f, 1.5f, false};
         const auto world = BlupiModelWorld(charred);
-        pose.world = {world.M11, world.M12, world.M13, world.M21, world.M22, world.M23,
-                      world.M31, world.M32, world.M33, world.M41, world.M42, world.M43};
+        pose.world = {world.m[0][0], world.m[0][1], world.m[0][2], world.m[1][0], world.m[1][1], world.m[1][2],
+                      world.m[2][0], world.m[2][1], world.m[2][2], world.m[3][0], world.m[3][1], world.m[3][2]};
         const auto clip = std::lower_bound(n.clipNames.begin(), n.clipNames.end(), blupiActiveClipName_);
         const bool known = clip != n.clipNames.end() && *clip == blupiActiveClipName_;
         pose.clip = known ? static_cast<std::uint16_t>(clip - n.clipNames.begin()) : 0;
@@ -1471,8 +1473,8 @@ namespace GalaxyEggbert::CNA
         if (blupi_.TriggerOneShotAnim(BlupiController::AnimState::Win, BlupiController::kWinDuration))
         {
             winCheerActive_ = true;
-            const float dx = camera_.Position().X - blupi_.GetX();
-            const float dz = camera_.Position().Z - blupi_.GetZ();
+            const float dx = camera_.Position().x - blupi_.GetX();
+            const float dz = camera_.Position().z - blupi_.GetZ();
             blupi_.SetYaw(std::atan2(dx, -dz));
         }
         else SetPhase(GalaxyEggbert::Def::GamePhase::Win);
@@ -1667,7 +1669,7 @@ namespace GalaxyEggbert::CNA
             const float t = NetPoseBlend(n, i);
             const auto lerp = [t](float a, float b) { return a + (b - a) * t; };
             NetAura aura;
-            aura.centre = Microsoft::Xna::Framework::Vector3(lerp(peer.previous.x, p.x),
+            aura.centre = Math::Vec3(lerp(peer.previous.x, p.x),
                                                              lerp(peer.previous.y, p.y) - 0.5f + 30.0f / 64.0f,
                                                              lerp(peer.previous.z, p.z));
             aura.power = power;
@@ -2018,7 +2020,7 @@ namespace GalaxyEggbert::CNA
         const auto& peer = n.peers[static_cast<std::size_t>(n.watched)];
         const float t = NetPoseBlend(n, static_cast<std::size_t>(n.watched));
         const auto lerp = [t](float a, float b) { return a + (b - a) * t; };
-        const Microsoft::Xna::Framework::Vector3 target(lerp(peer.previous.x, peer.pose.x), lerp(peer.previous.y, peer.pose.y) + 1.0f,
+        const Math::Vec3 target(lerp(peer.previous.x, peer.pose.x), lerp(peer.previous.y, peer.pose.y) + 1.0f,
                                                         lerp(peer.previous.z, peer.pose.z));
         // Behind him: his model faces its +Z (the matrix's third row), so behind is the opposite way.
         float bx = -peer.pose.world[6], bz = -peer.pose.world[8];
@@ -2034,9 +2036,9 @@ namespace GalaxyEggbert::CNA
             bz = 1.0f;
         }
         constexpr float kDistance = 4.0f, kElevation = 0.35f;
-        const Microsoft::Xna::Framework::Vector3 direction(bx * std::cos(kElevation), std::sin(kElevation), bz * std::cos(kElevation));
+        const Math::Vec3 direction(bx * std::cos(kElevation), std::sin(kElevation), bz * std::cos(kElevation));
         const float room = std::max(0.8f, RaymarchWallDistance(worldRuntime_.GetWorld(), target, direction, kDistance) - 0.2f);
-        const Microsoft::Xna::Framework::Vector3 eye = target + direction * std::min(kDistance, room);
+        const Math::Vec3 eye = target + direction * std::min(kDistance, room);
         if (!cameraSmoothedInitialized_)
         {
             cameraEyeSmoothed_ = eye;
@@ -2295,7 +2297,7 @@ namespace GalaxyEggbert::CNA
         n.keyboard.Begin(n.draft, true);
     }
 
-    void GalaxyEggbertGame::NetUpdateMatchKeyboard(const Microsoft::Xna::Framework::Input::MouseState& mouse, int, int)
+    void GalaxyEggbertGame::NetUpdateMatchKeyboard(const Input::MouseState& mouse, int, int)
     {
         auto& n = *net_;
         const auto input = inputPad_.UpdatePanel(mouse, {}, &n.keyboard);
@@ -2311,7 +2313,7 @@ namespace GalaxyEggbert::CNA
         }
     }
 
-    void GalaxyEggbertGame::DrawNetMatchKeyboard(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h)
+    void GalaxyEggbertGame::DrawNetMatchKeyboard(Render::Device& device, int w, int h)
     {
         // As the lobby's Send message: the line, the last chat lines, the screen's keyboard.
         const auto& n = *net_;

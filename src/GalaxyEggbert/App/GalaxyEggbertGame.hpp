@@ -43,19 +43,21 @@
 #include <GalaxyEggbert/Game/PostProcess.hpp>
 #include <GalaxyEggbert/Game/UltraFinish.hpp>
 #include <GalaxyEggbert/Game/WorldRenderer.hpp>
-#include <CnaEngine/Graphics/Camera.hpp>
-#include <Microsoft/Xna/Framework/Game.hpp>
-#include <Microsoft/Xna/Framework/GameTime.hpp>
-#include <Microsoft/Xna/Framework/Graphics/SkinnedEffect.hpp>
-#include <Microsoft/Xna/Framework/Graphics/SkinnedModelEXT.hpp>
-#include <Microsoft/Xna/Framework/GraphicsDeviceManager.hpp>
-#include <Microsoft/Xna/Framework/Input/KeyboardState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/Texture2D.hpp>
-#include <Microsoft/Devices/Sensors/Accelerometer.hpp>
-#include <Microsoft/Xna/Framework/Media/Song.hpp>
+#include <GalaxyEggbert/App/FrameClock.hpp>
+#include <GalaxyEggbert/Assets/SkinnedModel.hpp>
+#include <GalaxyEggbert/Audio/Audio.hpp>
+#include <GalaxyEggbert/Input/InputDevices.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Platform/Window.hpp>
+#include <GalaxyEggbert/Render/Camera.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <chrono>
-#include <CnaEngine/Graphics/DebugDraw.hpp>
 #include <cstdint>
 #include <deque>
 #include <optional>
@@ -69,32 +71,29 @@
 #include <unordered_set>
 #include <vector>
 
-namespace GalaxyEggbert::CNA
+union SDL_Event;
+
+namespace GalaxyEggbert::App
 {
-    // Direct CNA + cna-engine target: loads a hand-authored .vwr world, renders
-    // real textured/animated 3D terrain, and moves an invisible,
-    // collision-only Blupi placeholder through it (see NEXT.md for current
-    // status). Two camera modes exist (2026-07-09): third-person, the
-    // default since 2026-10-25 (user request), showing the real Blupi
-    // converted from the Ray Dream scenes (avatars3d/blupi/) through CNA's
-    // SkinnedModelEXT/SkinnedEffect APIs (see ../cna/docs/skinned-model-ext.md),
-    // and first-person, Blupi's animation state shown via a small 2D
-    // indicator in the screen's bottom-right corner. F3 toggles between
-    // them: it was "C" until 2026-10-25, but letters are typed cheats
-    // ("ghost", "quick").
     struct NetGame; // the network game's state (NetGame.hpp)
 
-    class GalaxyEggbertGame final : public Microsoft::Xna::Framework::Game
+    // The game: its window and devices, the main loop, and everything between the menus and a world.
+    // One class in several files by topic (GalaxyEggbertGame*.cpp; docs/handbook).
+    //
+    // The world is seen from behind Blupi or, F3 toggles, through his eyes, his animation then a small
+    // picture in the corner. (F3 and not a letter: letters are typed cheats.)
+    class GalaxyEggbertGame final
     {
     public:
+        // Opens the window. Throws std::runtime_error when it cannot.
         GalaxyEggbertGame();
-        ~GalaxyEggbertGame() override;
+        ~GalaxyEggbertGame();
+        GalaxyEggbertGame(const GalaxyEggbertGame&) = delete;
+        GalaxyEggbertGame& operator=(const GalaxyEggbertGame&) = delete;
 
-        void LoadContent() override;
-        void OnDeactivated(System::Object* sender, const System::EventArgs& args) override;
-        void OnExiting(System::Object* sender, const System::EventArgs& args) override;
-        void Update(Microsoft::Xna::Framework::GameTime& gameTime) override;
-        void Draw(const Microsoft::Xna::Framework::GameTime& gameTime) override;
+        // Loads the content and plays until the player leaves. In a browser it does not return: the
+        // browser calls the game, which must stay alive.
+        void Run();
 
         // INFRA-001 (plan.md §7, "Correctness Infrastructure" vision): a
         // permanent, committed deterministic golden-screenshot capture
@@ -106,8 +105,7 @@ namespace GalaxyEggbert::CNA
         // straight to Play (bypassing the menu), loads the fixed demo
         // world (`worlds3d/world999.vwr`, this engine's own established
         // "known working demo" — see NEXT.md §2), and lets the game's
-        // already-deterministic fixed timestep (CNA's default
-        // `IsFixedTimeStep=true`, 1/60s, confirmed in `Game::Game()`) run
+        // already-deterministic fixed timestep (1/60 s, FrameClock.hpp) run
         // for a fixed number of ticks. At each of a few fixed tick
         // indices (`kGoldenCaptureTicks` in the .cpp), captures a
         // screenshot to a well-known filename (`golden_frame_NNNN.png`),
@@ -174,9 +172,33 @@ namespace GalaxyEggbert::CNA
         // state with the recorded one and exits (code 0 when equal). tools/verify_demos.sh.
         void EnableDemoVerify(const std::string& path);
 
-        GetTypeNameHPP()
-
     private:
+        // The main loop (GalaxyEggbertGameLoop.cpp).
+        bool RunFrame(); // false: the game is over
+        void HandleEvent(const SDL_Event& event);
+        void HandleBackgroundEvent(const SDL_Event& event);
+        void SetActive(bool active);
+        // Ends the game after this step.
+        void Exit() noexcept { running_ = false; }
+        void OnDeactivated(); // the player went to another window, or put the phone away
+        void OnExiting();
+
+        void LoadContent();
+        void Update(double elapsedSeconds); // one step of the clock
+        void Draw();
+
+        // In this order: whatever lies on the graphics card or in the mixer goes before them.
+        Platform::Window window_;
+        Render::Device device_;
+        Input::InputDevices input_;
+        Audio::Mixer mixer_;
+
+        FrameClock clock_;
+        bool running_ = false;
+        bool active_ = false;    // the player is at this window
+        bool suspended_ = false; // the game is in a phone's background: nothing may be drawn
+        bool drawSuppressed_ = false; // this step's picture is not wanted
+
         // Camera mode (2026-07-09, NEXT.md §3) -- toggled by F3, edge-
         // detected the same way as the demo_avatar example's Space-toggle
         // (cameraModeKeyWasDown_ below) so a held key doesn't rapid-fire.
@@ -189,8 +211,8 @@ namespace GalaxyEggbert::CNA
         // always XNA's CreateLookAt of its position and cameraTarget_ (set
         // together through Camera::SetLookAt); it starts at (0, 2, 5) looking
         // at the origin (see the constructor).
-        CnaEngine::Graphics::Camera camera_;
-        Microsoft::Xna::Framework::Vector3 cameraTarget_{0.0f, 0.0f, 0.0f};
+        Render::Camera camera_;
+        Math::Vec3 cameraTarget_{0.0f, 0.0f, 0.0f};
 
         // Smoothed camera eye/target (2026-07-09) -- both camera modes below
         // compute a raw "desired" eye/target from Blupi's live
@@ -201,8 +223,8 @@ namespace GalaxyEggbert::CNA
         // .cpp). Initialized lazily on the first Update() so load-time
         // doesn't spend a visible lerp-in from the origin.
         bool cameraSmoothedInitialized_ = false;
-        Microsoft::Xna::Framework::Vector3 cameraEyeSmoothed_{0.0f, 0.0f, 0.0f};
-        Microsoft::Xna::Framework::Vector3 cameraTargetSmoothed_{0.0f, 0.0f, 0.0f};
+        Math::Vec3 cameraEyeSmoothed_{0.0f, 0.0f, 0.0f};
+        Math::Vec3 cameraTargetSmoothed_{0.0f, 0.0f, 0.0f};
         // Third-person orbit around Blupi (behind, lagging, side views; see
         // ChaseCameraYaw.hpp); reset behind him while in first person.
         GalaxyEggbert::Game::ChaseCameraYaw chaseCamera_;
@@ -241,15 +263,16 @@ namespace GalaxyEggbert::CNA
         // (e.g. one of the 4 ids no real level ever uses) or before
         // LoadContent() runs; Draw() falls back to the flat device.Clear()
         // color in that case.
-        Microsoft::Xna::Framework::Graphics::Texture2D backgroundTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> backgroundEffect_;
+        Render::Texture backgroundTexture_;
+        std::unique_ptr<Render::Material> backgroundEffect_;
         bool backgroundLoaded_ = false;
 
         // Maps block types to object-m.png UV rects (plan.md E3D-MIG-053).
         GalaxyEggbert::Game::TileAtlas tileAtlas_;
         // The terrain's own padded, mipmapped copy of object-m.png and its UVs (TileAtlas.hpp Layout::Padded).
         GalaxyEggbert::Game::TileAtlas terrainTileAtlas_{GalaxyEggbert::Game::TileAtlas::Layout::Padded};
-        Microsoft::Xna::Framework::Graphics::Texture2D terrainMipTexture_;
+        Render::Texture terrainMipTexture_;
+        std::vector<std::uint8_t> terrainSheetPadded_; // its texels (RGBA), for Ultra's maps
         // Per object-m.png icon: drawn opaque, cut out or blended (TileCoverage.hpp).
         std::vector<GalaxyEggbert::Game::TileCoverage> tileCoverage_;
 
@@ -266,12 +289,12 @@ namespace GalaxyEggbert::CNA
         bool terrainDrawSecret_ = false;   // whether terrainRenderer_ was built drawing it
         bool holdingCrate_ = false;        // crouching with a crate in front, to pull it (StopPop/Pop)
         bool winCheerActive_ = false;      // the Win cheer at the exit plays; then AdvanceAfterWin()
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> terrainEffect_;
+        std::unique_ptr<Render::Material> terrainEffect_;
 
         // object-m.png, loaded directly via CNA's own Texture2D (no
         // mobile-eggbert Pixmap reuse — that class is 2D SpriteBatch-coupled,
         // not usable for this 3D BasicEffect draw path; see easy3d.md §5.2).
-        Microsoft::Xna::Framework::Graphics::Texture2D terrainTexture_;
+        Render::Texture terrainTexture_;
 
         // Icon 107's grass-top overlay (NEXT.md §8 task 3) — a genuinely
         // separate, galaxy-eggbert-owned asset (textures3d/grass_top.png,
@@ -281,8 +304,8 @@ namespace GalaxyEggbert::CNA
         // BasicEffect since BasicEffect only binds one texture at a time;
         // drawn via TerrainRenderer::DrawGrass() right after the main
         // terrain Draw() call.
-        Microsoft::Xna::Framework::Graphics::Texture2D grassTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> grassEffect_;
+        Render::Texture grassTexture_;
+        std::unique_ptr<Render::Material> grassEffect_;
 
         // Invisible, collision-only movement placeholder (plan.md
         // E3D-MIG-060) — arrow keys + Space, first-person camera follows
@@ -350,10 +373,10 @@ namespace GalaxyEggbert::CNA
         // while hidden, a copy of his pose that fades from 30 % to nothing over 20 ticks.
         struct HideGhost
         {
-            Microsoft::Xna::Framework::Matrix world;
+            Math::Mat4 world;
             std::string clip;
             double clipSeconds = 0.0;
-            Microsoft::Xna::Framework::Graphics::Texture2D* face = nullptr;
+            const Render::Texture* face = nullptr;
             float ageTicks = 0.0f;
         };
         std::vector<HideGhost> hideGhosts_;
@@ -536,7 +559,7 @@ namespace GalaxyEggbert::CNA
         float chaseZoomLingerSeconds_ = 0.0f;
         // The Setup's accelerometer (OR-0010): started while the setting is on and the device has
         // one; its sideways tilt steers as the pad's horizontal axis (InputPad.cpp:1932-1969).
-        std::unique_ptr<Microsoft::Devices::Sensors::Accelerometer> accel_;
+        bool accelStarted_ = false;
         // Device support, probed once in the constructor; a failed Start also disables live reads.
         bool accelSupported_ = false;
         bool accelReported_ = false;
@@ -548,12 +571,12 @@ namespace GalaxyEggbert::CNA
         // The world's background music (OR-0014: World::musicTrack(), the original tracks as
         // Content/music/musicNNN.ogg): playing while in play (pause and setup included) and in
         // the editor, if sound is on; never in autoplay.
-        std::unique_ptr<Microsoft::Xna::Framework::Media::Song> music_;
+        std::unique_ptr<Audio::Music> music_;
         std::uint32_t musicPlaying_ = 0;
         // Web only: the tracks asked of the server so far (UpdateMusic; OR-0014).
         std::set<std::uint32_t> musicRequested_;
         void UpdateMusic();
-        // MediaPlayer's volume from the Setup's music slider (0.5 at 100, OR-0014's mix).
+        [[nodiscard]] float MusicVolume() const;
         void ApplyMusicVolume();
         void TickPendingSkate(float dt);
 
@@ -742,7 +765,7 @@ namespace GalaxyEggbert::CNA
         bool goldenTraceWritten_ = false;
         // `--autoplay` (EnableAutoplay()): the script, the keys it holds this tick, its trace file.
         std::unique_ptr<GalaxyEggbert::Game::Autoplay> autoplay_;
-        Microsoft::Xna::Framework::Input::KeyboardState autoplayKeys_;
+        Input::KeyboardState autoplayKeys_;
         GalaxyEggbert::Game::AutoplayKeys autoplayPointer_;
         std::FILE* autoplayTrace_ = nullptr;
         int autoplayTick_ = 0;
@@ -765,17 +788,17 @@ namespace GalaxyEggbert::CNA
         void ApplyLanguage();
         void ChooseLanguage(GalaxyEggbert::Game::Language language);
         void OpenLanguagePicker();
-        void UpdateLanguagePicker(const Microsoft::Xna::Framework::Input::MouseState& mouse, bool escapePressed);
+        void UpdateLanguagePicker(const Input::MouseState& mouse, bool escapePressed);
         bool languagePicking_ = false;
         bool frameRateInterpolating_ = false;
         bool frameRateApplied_ = false;
         double tickClock_ = 0.0;      // seconds since the last step
         float drawAlpha_ = 1.0f;      // how far between the last two steps the frame is drawn
-        Microsoft::Xna::Framework::Vector3 previousEye_, previousTarget_, previousBlupi_;
+        Math::Vec3 previousEye_, previousTarget_, previousBlupi_;
         // The steps taken while drawing between them; GALAXY_INTERP_TRACE=<file> writes each frame drawn
         // between two (the step, how far, the camera drawn with its shake, a moving object drawn part way).
         std::uint64_t interpolatedTicks_ = 0;
-        Microsoft::Xna::Framework::Vector3 blupiDrawOffset_; // the interpolated Blupi's offset, while drawing
+        Math::Vec3 blupiDrawOffset_; // the interpolated Blupi's offset, while drawing
         // Every moving object where the last step began (type, active, place), to draw it part way too.
         struct ObjectPlace
         {
@@ -796,8 +819,8 @@ namespace GalaxyEggbert::CNA
         float fpsShown_ = 0.0f;
         [[nodiscard]] std::vector<std::string> ActiveCheatNames() const;
         // The "position" cheat's axes: X, Y, Z as arrows turning with the camera, under the cheats' list.
-        CnaEngine::Graphics::DebugDraw positionAxes_;
-        void DrawPositionAxes(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH,
+        Render::Lines positionAxes_;
+        void DrawPositionAxes(Render::Device& device, int viewportW, int viewportH,
                               float left, float top);
         std::array<float, 3> debugVelocity_{};
         // The autoplay's `switches` / `saws` conditions: the switches pressed in this mission and the
@@ -815,24 +838,23 @@ namespace GalaxyEggbert::CNA
         {
             return goldenCaptureMode_ || goldenTraceMode_ || autoplay_ != nullptr;
         }
-        [[nodiscard]] Microsoft::Xna::Framework::Input::KeyboardState CurrentKeyboardState() const;
+        [[nodiscard]] Input::KeyboardState CurrentKeyboardState() const;
         void StepAutoplay();
         void UpdateTick();
         // UpdateTick's parts (GalaxyEggbertGameUpdate.cpp): every phase's screen input, then the world in
         // play. Each true when the tick ends there.
         bool UpdateTickScreens(float dt, GalaxyEggbert::Game::InputPad::PlayInput& padPlayInput, bool& inputPadClaimedMouse);
         bool UpdateTickWorld(float dt, float simDt, const GalaxyEggbert::Game::InputPad::PlayInput& padPlayInput, bool inputPadClaimedMouse);
-        bool UpdateTickCamera(float dt, float simDt, const Microsoft::Xna::Framework::Input::KeyboardState& keys,
+        bool UpdateTickCamera(float dt, float simDt, const Input::KeyboardState& keys,
                               bool inputPadClaimedMouse, bool crouchHeld, bool lookUpHeld, float moveInput, float turnInput);
         bool UpdateTickEvents(int gameOverCountBeforeUpdate, bool wasBallooned);
-        bool UpdateScreenPlay(Microsoft::Xna::Framework::Input::KeyboardState& phaseKeys,
-                              const Microsoft::Xna::Framework::Graphics::Viewport& viewport,
+        bool UpdateScreenPlay(Input::KeyboardState& phaseKeys,
                               GalaxyEggbert::Game::InputPad::PlayInput& padPlayInput, bool& inputPadClaimedMouse,
                               bool& mousePausePressed);
         bool UpdateTickActions(bool actionPressedEdge, bool& actionUsed, bool& jumpPressed, float stepStartFeetY,
                                bool tempPassable, bool wasNage, bool wasSurf);
         void CaptureInput();
-        [[nodiscard]] Microsoft::Xna::Framework::Matrix BlupiModelWorld(const GalaxyEggbert::Game::CharredShape& charred) const;
+        [[nodiscard]] Math::Mat4 BlupiModelWorld(const GalaxyEggbert::Game::CharredShape& charred) const;
         // The body's lean, render only (Decor::BlupiSearchIcon, m_blupiRealRotation; OR-0080): the
         // helicopter leans into its horizontal speed, a swimmer turns to his direction and bobs, a
         // surfer bobs. Called after each Step.
@@ -842,9 +864,9 @@ namespace GalaxyEggbert::CNA
         float bodyTiltTicks_ = 0.0f;        // the original's m_time, 20 a second
         float bodyLastX_ = 0.0f, bodyLastY_ = 0.0f, bodyLastZ_ = 0.0f;
         bool bodyHasLast_ = false;
-        Microsoft::Xna::Framework::Graphics::Texture2D* BlupiFaceTexture();
+        const Render::Texture* BlupiFaceTexture();
         void RecordHideGhost();
-        [[nodiscard]] Microsoft::Xna::Framework::Input::MouseState CurrentMouseState() const;
+        [[nodiscard]] Input::MouseState CurrentMouseState() const;
         void ResetMissionInput();
         void StartResumeLog();
         void ReadResumeLog();
@@ -907,7 +929,7 @@ namespace GalaxyEggbert::CNA
         bool loadKeepsProgress_ = false;
         void OpenWarpPanel();
         void WarpTo(int mission);
-        void DrawWarpPanel(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h);
+        void DrawWarpPanel(Render::Device& device, int w, int h);
         std::optional<std::pair<std::string, std::string>> warpSaveCheck_; // opt-in QA: file, memory
         void CheckWarpSave(const char* when);
         // ---- `perf` and `cascades` (brief E, the owner 2026-11-14): display only, nothing of the world ----
@@ -920,7 +942,7 @@ namespace GalaxyEggbert::CNA
         std::chrono::steady_clock::time_point perfFrameEnd_{}; // the last drawn frame's end; {}: none yet
         double perfUpdateMs_ = 0.0; // the Update() passes since it
         int perfTicks_ = 0;         // the steps they ran
-        void DrawPerf(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h);
+        void DrawPerf(Render::Device& device, int w, int h);
         // `cascades`: the shaders' tint of the shadow map's cascades (SceneEffects::cascades). Refused
         // ("cascades: shadows off") at an effects level without the shadow map (Off, Low, Medium), decided
         // by the level alone (a replayed setting) so that a replay of its letters decides as play did.
@@ -938,7 +960,6 @@ namespace GalaxyEggbert::CNA
         std::optional<GalaxyEggbert::Game::ResumeLog> pendingResume_;
         GalaxyEggbert::Game::ResumeInput tickInput_;
         std::deque<char> pendingCheatLetters_;
-        std::uint64_t keyInputToken_ = 0;
         GalaxyEggbert::Editor::EditorCommandKeys editorCommandKeys_;
         bool missionStartPending_ = false;
         bool recordingResume_ = false;
@@ -952,13 +973,13 @@ namespace GalaxyEggbert::CNA
         bool snapPending_ = false;
         bool cheatTrail_ = false, cheatIds_ = false, cheatSounds_ = false, cheatChunks_ = false;
         GalaxyEggbert::Game::PositionTrail positionTrail_;
-        void DrawDiagnostics(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h);
+        void DrawDiagnostics(Render::Device& device, int w, int h);
         std::optional<std::uint64_t> markedTick_;
         std::string rewindNotice_;
         bool cheatPhoto_ = false, cheatFreeze_ = false;
         bool cheatFreecam_ = false, cheatXray_ = false, cheatHitbox_ = false;
         float freecamYaw_ = 0.0f, freecamPitch_ = 0.0f;
-        Microsoft::Xna::Framework::Vector3 freecamReturnEye_, freecamReturnTarget_;
+        Math::Vec3 freecamReturnEye_, freecamReturnTarget_;
         void StopFreecam();
         std::map<std::string,std::string> freecamWorldCheck_; // opt-in QA only
         int freecamWorldPhase_ = 0;
@@ -1106,7 +1127,7 @@ namespace GalaxyEggbert::CNA
         void FinishRecordingSave(bool keep);
         // Writes the pending recording into My recordings under the draft (or the default); its path.
         std::string WritePendingRecording();
-        void DrawRecordingSave(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+        void DrawRecordingSave(Render::Device& device);
         void LoadDeferredMission();
         // Which file demo position @p slot plays: the player's recording if it is there.
         [[nodiscard]] std::string DemoSlotPath(int slot) const;
@@ -1119,7 +1140,7 @@ namespace GalaxyEggbert::CNA
         std::vector<GalaxyEggbert::Game::DemoCollectionEntry> demoCollection_;
         bool demoCollectionPlayback_ = false;
         int demoCollectionStartDelay_ = 0;
-        void UpdateRecordings(const Microsoft::Xna::Framework::Input::MouseState& mouse, int w, int h);
+        void UpdateRecordings(const Input::MouseState& mouse, int w, int h);
         void PlaySelectedRecording();
         [[nodiscard]] const GalaxyEggbert::Game::DemoCollectionEntry* SelectedRecording() const;
         [[nodiscard]] std::vector<GalaxyEggbert::Game::PanelButton> RecordingButtons(int w, int h) const;
@@ -1128,9 +1149,9 @@ namespace GalaxyEggbert::CNA
         int demoDeleteArmed_ = -1;   // the collection index awaiting a second Delete
         void ListDemoImports();
         // The demo positions' screen (over Pause, or from the menu's Demos button: no recording there).
-        void UpdateDemoSlotsScreen(const Microsoft::Xna::Framework::Input::MouseState& mouse, int viewportW,
+        void UpdateDemoSlotsScreen(const Input::MouseState& mouse, int viewportW,
                                    int viewportH);
-        void DrawDemoSlotsScreen(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+        void DrawDemoSlotsScreen(Render::Device& device, int viewportW,
                                  int viewportH);
         [[nodiscard]] int DemoImportPages() const noexcept;
         void HandleDemoSlotClick(int slot);
@@ -1169,9 +1190,9 @@ namespace GalaxyEggbert::CNA
         [[nodiscard]] NetScreenLayout BuildNetScreen(int viewportW, int viewportH) const;
         [[nodiscard]] std::vector<GalaxyEggbert::Game::QuadBatch::Rect> NetFocusTargets(int viewportW,
                                                                                       int viewportH) const;
-        void UpdateNetScreen(const Microsoft::Xna::Framework::Input::MouseState& mouse, int viewportW, int viewportH,
+        void UpdateNetScreen(const Input::MouseState& mouse, int viewportW, int viewportH,
                              bool escapePressed);
-        void DrawNetScreen(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH);
+        void DrawNetScreen(Render::Device& device, int viewportW, int viewportH);
         void NetStartTyping(int viewportW, int viewportH, bool address = false);
         // The host's address searched beyond the local network, kept in the user folder.
         void NetSetAddress(const std::string& address, bool save);
@@ -1180,8 +1201,8 @@ namespace GalaxyEggbert::CNA
         void NetSay(const std::string& text); // that line typed and sent (autoplay's `say`)
         // Pause's "Message" in a match (touch screens: no Enter): the line on the screen's keyboard.
         void NetStartPauseTyping(int viewportW, int viewportH);
-        void NetUpdateMatchKeyboard(const Microsoft::Xna::Framework::Input::MouseState& mouse, int viewportW, int viewportH);
-        void DrawNetMatchKeyboard(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH);
+        void NetUpdateMatchKeyboard(const Input::MouseState& mouse, int viewportW, int viewportH);
+        void DrawNetMatchKeyboard(Render::Device& device, int viewportW, int viewportH);
         // The spectator (Q-022): on the Lost screen, watching another player still in the match.
         [[nodiscard]] bool NetSpectating() const noexcept;
         void NetWatch(int step);        // start watching, or the next (+1) / previous (-1) player
@@ -1206,7 +1227,7 @@ namespace GalaxyEggbert::CNA
         bool netWatchLeftWas_ = false, netWatchRightWas_ = false, netWatchTouchWas_ = false;
         [[nodiscard]] bool NetTypingInMatch() const noexcept;
         void NetNoticeKill(std::uint8_t killer, int victimSlot);
-        void NetTypedKey(Microsoft::Xna::Framework::Input::Keys key, bool shift);
+        void NetTypedKey(Input::Key key, bool shift);
         void NetLeaveLobby();
         bool NetHostGame();
         bool NetJoinGame(int index);
@@ -1232,7 +1253,7 @@ namespace GalaxyEggbert::CNA
         // decblock.cpp:1696-1715): where his sprite's centre is and his rank (the cloud's sparks' offset).
         struct NetAura
         {
-            Microsoft::Xna::Framework::Vector3 centre;
+            Math::Vec3 centre;
             GalaxyEggbert::Def::SecretPower power = GalaxyEggbert::Def::SecretPower::None;
             int rank = 0;
         };
@@ -1242,7 +1263,7 @@ namespace GalaxyEggbert::CNA
         // His Blupi met by another's cloud (decblupi.cpp:3838-3893): electrocuted, the cloud gone.
         void NetCheckCloudTouch();
         // The other players' names over their heads (GalaxyEggbertGameDraw.cpp).
-        void DrawNetNames(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH);
+        void DrawNetNames(Render::Device& device, int viewportW, int viewportH);
         [[nodiscard]] int NetSlotOf(std::uint8_t gamerId) const noexcept; // a gamer's lobby place, -1
         // The match's results (Q-021): a death (and its killer's place), a player out; the lines
         // shown on the win and lost screens and in the lobby; back to the lobby after a match.
@@ -1257,10 +1278,9 @@ namespace GalaxyEggbert::CNA
                                    std::vector<GalaxyEggbert::Game::SceneModel>& translucent);
         // A copy of @p source in a team's colour (the editor's starts' RecolorPlayerStartPixel), cached;
         // team 0 (yellow) is the texture itself.
-        Microsoft::Xna::Framework::Graphics::Texture2D* TeamTexture(int team,
-                                                                    Microsoft::Xna::Framework::Graphics::Texture2D* source);
+        const Render::Texture* TeamTexture(int team, const Render::Texture* source);
         // The real model's face for a clip at a time (BlupiFaceTexture() for his own).
-        Microsoft::Xna::Framework::Graphics::Texture2D* BlupiFaceFor(const std::string& clip, double seconds);
+        const Render::Texture* BlupiFaceFor(const std::string& clip, double seconds);
         // Naming a recording (2026-11-10): Name (mode 4), then a recorded position; the keyboard on
         // the screen (or the real one) types it; OK, Enter or a click off the keyboard keeps it
         // (RenameDemo()), Cancel or Escape leaves it.
@@ -1275,9 +1295,9 @@ namespace GalaxyEggbert::CNA
         std::string nicknameDraft_;
         GalaxyEggbert::Game::ScreenKeyboard nicknameKeyboard_;
         void StartNicknameEditing(int viewportW, int viewportH);
-        void UpdateNicknameEditing(const Microsoft::Xna::Framework::Input::MouseState& mouse, bool escapePressed);
+        void UpdateNicknameEditing(const Input::MouseState& mouse, bool escapePressed);
         void FinishNicknameEditing(bool keep);
-        void DrawNicknameEditing(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+        void DrawNicknameEditing(Render::Device& device, int viewportW,
                                  int viewportH);
         void StartDemoNaming(int slot);
         void FinishDemoNaming(bool keep);
@@ -1299,7 +1319,7 @@ namespace GalaxyEggbert::CNA
         // its first click arms it ("Sure?"), the second puts the shipped world back and restarts.
         bool revertArmed_ = false;
         // Keys typed into the galaxy's name (the editor's galaxy screen), with Shift, as they came.
-        std::vector<std::pair<Microsoft::Xna::Framework::Input::Keys, bool>> browserTypedKeys_;
+        std::vector<std::pair<Input::Key, bool>> browserTypedKeys_;
         // A Shift press seen as an event: the next key typed is a capital (the frame's snapshot can
         // miss a Shift pressed and let go between two updates).
         bool typedShiftPending_ = false;
@@ -1469,10 +1489,7 @@ namespace GalaxyEggbert::CNA
         bool mouseLookActive_ = false;
 
         // F11 fullscreen toggle (2026-07-10, user request), edge-detected
-        // like the other key toggles. GraphicsDeviceManager is constructed
-        // in the game constructor (standard XNA pattern) purely for
-        // ToggleFullScreen() -- nothing else uses it yet.
-        std::unique_ptr<Microsoft::Xna::Framework::GraphicsDeviceManager> graphics_;
+        // like the other key toggles.
         bool fullscreenKeyWasDown_ = false;
 
         // Billboard rendering for worldRuntime_'s parsed MoveObjects
@@ -1481,8 +1498,8 @@ namespace GalaxyEggbert::CNA
         // positions depend on the camera (MeshBuilder::AddBillboard faces
         // the camera's right/up) — the WorldRenderer rebuilds its mesh every frame,
         // not lazily cached like terrainRenderer_.
-        Microsoft::Xna::Framework::Graphics::Texture2D objectTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> objectEffect_;
+        Render::Texture objectTexture_;
+        std::unique_ptr<Render::Material> objectEffect_;
 
         // Billboard rendering for the confirmed object-m.png-sourced
         // MoveObjects (ObjectDefinitionRegistry, NEXT.md §3,
@@ -1490,15 +1507,15 @@ namespace GalaxyEggbert::CNA
         // the element.png batch above, but reuses terrainTexture_
         // (object-m.png) via its own dedicated effect (BasicEffect only
         // binds one texture at a time), same reason as bigDecorEffect_.
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> objectMPngEffect_;
+        std::unique_ptr<Render::Material> objectMPngEffect_;
 
         // Billboard rendering for the confirmed explo.png-sourced
         // MoveObjects (ObjectDefinitionRegistry, NEXT.md §3,
         // 2026-07-09) -- explosions/visual effects, a genuinely new texture
         // (not previously loaded anywhere in GalaxyEggbertCNA), same
         // camera-facing billboard technique as the element.png batch above.
-        Microsoft::Xna::Framework::Graphics::Texture2D exploTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> exploEffect_;
+        Render::Texture exploTexture_;
+        std::unique_ptr<Render::Material> exploEffect_;
 
         // Billboard rendering for the confirmed Blupi-skin MoveObjects
         // (ObjectDefinitionRegistry, NEXT.md §3, 2026-07-09) --
@@ -1510,10 +1527,10 @@ namespace GalaxyEggbert::CNA
         // blupiIconBatch_ above (that pair is 2D SpriteBatch-coupled for
         // the HUD indicator, not reusable for this 3D BasicEffect path),
         // even though both load the same blupi.png file.
-        Microsoft::Xna::Framework::Graphics::Texture2D blupiObjectTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> blupiObjectEffect_;
-        Microsoft::Xna::Framework::Graphics::Texture2D blupi1ObjectTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> blupi1ObjectEffect_;
+        Render::Texture blupiObjectTexture_;
+        std::unique_ptr<Render::Material> blupiObjectEffect_;
+        Render::Texture blupi1ObjectTexture_;
+        std::unique_ptr<Render::Material> blupi1ObjectEffect_;
 
         // Billboard rendering for worldRuntime_'s parsed BigDecor: cells
         // (NEXT.md §8 task 3, mobile-eggbert-reference/
@@ -1541,7 +1558,7 @@ namespace GalaxyEggbert::CNA
         // Tells the terrain which cells are drawn as models (the fan, BlockModels.hpp).
         void ApplyBlockModels();
         [[nodiscard]] std::vector<std::uint16_t> StillModelIcons() const;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> bigDecorEffect_;
+        std::unique_ptr<Render::Material> bigDecorEffect_;
 
         // Platform-lift/crate UniformCube object path (NEXT.md §8 task 3,
         // mobile-eggbert-reference/15-3d-render-mapping-design.md §5's two
@@ -1557,7 +1574,7 @@ namespace GalaxyEggbert::CNA
         // mesh each frame is the only way for types 47/48's chenille icon
         // formulas to actually animate (cheap here, only a handful of cube
         // objects).
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> objectCubeEffect_;
+        std::unique_ptr<Render::Material> objectCubeEffect_;
 
         // Third-person-mode 3D model (2026-07-09, NEXT.md §3) -- CNA's
         // generic SkinnedModelEXT/SkinnedEffect path (../cna/docs/
@@ -1570,8 +1587,8 @@ namespace GalaxyEggbert::CNA
         // blupiModelLoaded_ guards against avatars3d/ being absent (e.g. a
         // build that never ran the CMake copy step) -- degrades to staying
         // in first-person mode rather than crashing.
-        std::shared_ptr<Microsoft::Xna::Framework::Graphics::SkinnedModelEXT> blupiModel_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::SkinnedEffect> blupiEffect_;
+        std::shared_ptr<Assets::SkinnedModel> blupiModel_;
+        std::unique_ptr<Render::Material> blupiEffect_;
         bool blupiModelLoaded_ = false;
         bool blupiModelIsReal_ = false;
 
@@ -1582,27 +1599,32 @@ namespace GalaxyEggbert::CNA
         // the clips that turn him toward or away from the sprites' viewer,
         // which put the third-person camera on his right (chaseCamera_);
         // and the vehicles (blupiVehicles_).
-        std::vector<Microsoft::Xna::Framework::Graphics::Texture2D> blupiFaces_;
+        std::vector<Render::Texture> blupiFaces_;
+        std::vector<std::string> blupiFaceFiles_; // the same order
         std::unordered_map<std::string, std::vector<int>> blupiClipFaces_;
         std::string blupiFacePart_;
         double blupiFaceRate_ = 8.0;
         std::unordered_set<std::string> blupiViewerClips_;
         // The vehicles he rides (clips.txt "vehicle" lines): separate models
         // with the vehicle clips' names, drawn with his transform and time.
-        std::vector<std::pair<std::string, std::shared_ptr<Microsoft::Xna::Framework::Graphics::SkinnedModelEXT>>>
+        std::vector<std::pair<std::string, std::shared_ptr<Assets::SkinnedModel>>>
             blupiVehicles_;
         // The enemy Blupis (EnemyBlupi.hpp, OR-0063): a copy of every texture of his model, his
         // faces, his helicopter and his tank, the hue turned as blupi1.png's, keyed by the
         // original; built with the real model (BuildEnemyBlupiTextures), empty without it, when
         // they stay blupi1.png billboards.
-        std::unordered_map<const Microsoft::Xna::Framework::Graphics::Texture2D*,
-                           std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D>>
+        std::unordered_map<const Render::Texture*,
+                           std::unique_ptr<Render::Texture>>
             enemyBlupiTextures_;
         // Editor-only variants of yellow body/face materials, keyed by the original texture.
-        std::array<std::unordered_map<const Microsoft::Xna::Framework::Graphics::Texture2D*,
-                                     std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D>>,3>
+        std::array<std::unordered_map<const Render::Texture*,
+                                     std::unique_ptr<Render::Texture>>,3>
             editorStartTextures_;
-        void BuildEnemyBlupiTextures(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+        void BuildEnemyBlupiTextures();
+        // The model in avatars3d/<name>/, ready to draw.
+        [[nodiscard]] static std::shared_ptr<Assets::SkinnedModel> LoadModel(const std::string& name);
+        // The PNG a model's or a face's texture was made from, to make a copy of it in other colours.
+        [[nodiscard]] std::string TextureFile(const Render::Texture* texture) const;
         [[nodiscard]] bool EnemyBlupiModelDrawn(const GalaxyEggbert::Game::MobileObjSpec& obj) const;
         // A cell's quarter turns from the editor (PlateRotationMetadata.hpp, OR-0071); world coordinates.
         [[nodiscard]] int CellQuarterTurns(float x, float y, float z) const;
@@ -1612,13 +1634,13 @@ namespace GalaxyEggbert::CNA
         void DrawFrame();
         // DrawFrame's parts (GalaxyEggbertGameDraw.cpp): the 3D world, then the HUD, menus and editor
         // over it, then the frame's captures (screenshots, golden frames, autoplay shots).
-        void DrawWorld(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawWorld(Render::Device& device,
                        const GalaxyEggbert::Game::WorldRenderAssets& assets);
         // The game's loaded content the world is drawn with, lent to the renderer.
         [[nodiscard]] GalaxyEggbert::Game::WorldRenderAssets SceneAssets();
-        void DrawOverlay(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, bool soulDrawnIn3D);
-        void DrawFrameCaptures(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
-        void CheckTerrainVisibility(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+        void DrawOverlay(Render::Device& device, bool soulDrawnIn3D);
+        void DrawFrameCaptures(Render::Device& device);
+        void CheckTerrainVisibility(Render::Device& device);
         // The SceneFrame (GalaxyEggbertGameScene.cpp): what the 3D world draws this frame, by part.
         void BuildSceneFrame(GalaxyEggbert::Game::SceneFrame& frame, bool& soulDrawnIn3D);
         [[nodiscard]] bool SceneEditorSelected(int kind, float rawX, float rawY, float rawZ) const;
@@ -1648,27 +1670,27 @@ namespace GalaxyEggbert::CNA
         // Ultra: the light from around at each billboard and particle (SceneQuad::gi), by cell, cached for
         // the terrain it was found in (ApplySpriteGi).
         void ApplySpriteGi(GalaxyEggbert::Game::SceneFrame& frame);
-        std::unordered_map<std::uint64_t, Microsoft::Xna::Framework::Vector3> spriteGiCache_;
+        std::unordered_map<std::uint64_t, Math::Vec3> spriteGiCache_;
         const void* spriteGiTerrain_ = nullptr;
         // The two waters' bodies for the effects' water shaders (SceneEffects::water), from the atlas.
-        std::array<Microsoft::Xna::Framework::Vector4, 2> waterBodies_{};
+        std::array<Math::Vec4, 2> waterBodies_{};
         const GalaxyEggbert::Game::TerrainGiSettings* TerrainGiWanted();
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D> ultraSky_;
-        void BuildUltraSky(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, const std::uint8_t* rgba, int width,
+        std::unique_ptr<Render::Texture> ultraSky_;
+        void BuildUltraSky(const std::uint8_t* rgba, int width,
                            int height);
-        void UploadUltraSky(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+        void UploadUltraSky();
         // Ultra's terrain atlas, finer, with its normals and surface (TerrainMaps.hpp): on its first frame.
-        void BuildUltraTerrainMaps(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+        void BuildUltraTerrainMaps();
         bool ultraTerrainMapsTried_ = false;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D> ultraTerrainAlbedo_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D> ultraTerrainNormals_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D> ultraTerrainSurface_;
+        std::unique_ptr<Render::Texture> ultraTerrainAlbedo_;
+        std::unique_ptr<Render::Texture> ultraTerrainNormals_;
+        std::unique_ptr<Render::Texture> ultraTerrainSurface_;
         // Ultra's lending for this frame (its textures made on its first frame); nullptr below Ultra.
         const GalaxyEggbert::Game::UltraSceneAssets* UltraSceneAssetsForFrame(
-            Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+            Render::Device& device);
         bool worldIntoTarget_ = false; // the world is being drawn into postProcess_'s target
         // The world's sky colour for the effects' distance haze: the middle of its background picture.
-        Microsoft::Xna::Framework::Vector3 backgroundHaze_{0.0f, 35.0f / 255.0f, 98.0f / 255.0f};
+        Math::Vec3 backgroundHaze_{0.0f, 35.0f / 255.0f, 98.0f / 255.0f};
         GalaxyEggbert::Game::SceneFrame sceneFrame_;
         GalaxyEggbert::Game::WorldRenderer worldRenderer_;
         // The editor's target, read once a frame for the scene's selection overlays.
@@ -1678,7 +1700,7 @@ namespace GalaxyEggbert::CNA
         // otherwise.
         struct ParkedVehicleDraw
         {
-            Microsoft::Xna::Framework::Graphics::SkinnedModelEXT* model = nullptr;
+            Assets::SkinnedModel* model = nullptr;
             const char* clip = nullptr;
         };
         [[nodiscard]] ParkedVehicleDraw ParkedVehicleModel(GalaxyEggbert::Def::ObjectType type) const;
@@ -1688,7 +1710,7 @@ namespace GalaxyEggbert::CNA
         // Phase 7B): the models in index.txt's order, and which of them draws
         // which sprite icon. An icon objectModelTable_ lists is drawn as its
         // model instead of its billboard; any other icon stays a billboard.
-        std::vector<std::shared_ptr<Microsoft::Xna::Framework::Graphics::SkinnedModelEXT>> objectModels_;
+        std::vector<std::shared_ptr<Assets::SkinnedModel>> objectModels_;
         // Each object model's reach: its vertices' farthest distance from its origin (blocks), for
         // the frustum test of the model pass (drawModel). Models out of view are not drawn: the
         // treasure chest is 68 068 triangles, a plant 182 496. GALAXY_MODEL_CULL=0 draws them all.
@@ -1712,7 +1734,7 @@ namespace GalaxyEggbert::CNA
         // avatars3d/objects/<sign>/decals.txt): the texture and its rectangle in model space.
         struct SignDecal
         {
-            std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D> texture;
+            std::unique_ptr<Render::Texture> texture;
             float left = 0, right = 0, top = 0, bottom = 0, depth = 0;
         };
         std::unordered_map<int, SignDecal> signDecals_;
@@ -1724,10 +1746,10 @@ namespace GalaxyEggbert::CNA
         std::vector<SignDecalCell> signDecalCells_; // this frame's signs with a decal
         // The electrode's sparks (Q-005): per icon 238-242 its painted sparks, drawn facing the camera
         // over its model (avatars3d/objects/electro238_electro/sparks/<icon>.png), and this frame's cells.
-        std::unordered_map<int, std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D>> electrodeSparks_;
+        std::unordered_map<int, std::unique_ptr<Render::Texture>> electrodeSparks_;
         std::vector<SignDecalCell> electrodeCells_;
         // Element 253-255: the lit fuse's painted star; 252 has no decal.
-        std::unordered_map<int, std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D>> dynamiteSparks_;
+        std::unordered_map<int, std::unique_ptr<Render::Texture>> dynamiteSparks_;
         std::vector<SignDecalCell> dynamiteSparkCells_;
         // The glue model was drawn this frame: its strands follow (Q-006).
         bool glueStrandsPending_ = false;

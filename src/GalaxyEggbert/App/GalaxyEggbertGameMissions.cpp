@@ -35,24 +35,12 @@
 #include <GalaxyEggbert/Game/ObjectVerticalPlacement.hpp>
 #include <GalaxyEggbert/Game/TerrainLighting.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
-#include <Microsoft/Xna/Framework/Graphics/RasterizerState.hpp>
-#include <Microsoft/Xna/Framework/Color.hpp>
-#include <Microsoft/Xna/Framework/Input/GamePad.hpp>
-#include <Microsoft/Xna/Framework/Input/Keyboard.hpp>
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
-#include <Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp>
-#include <Microsoft/Xna/Framework/Rectangle.hpp>
-#include <Microsoft/Xna/Framework/Graphics/ModelMeshPart.hpp>
-#include <Microsoft/Xna/Framework/Graphics/PrimitiveType.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/SamplerState.hpp>
 
 #include <algorithm>
-#include <Microsoft/Xna/Framework/BoundingFrustum.hpp>
-#include <Microsoft/Xna/Framework/BoundingSphere.hpp>
-#include <Microsoft/Xna/Framework/ContainmentType.hpp>
 #include <chrono>
-#include <unordered_set>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -75,14 +63,14 @@
 
 #include "GameHelpers.hpp"
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     using namespace GalaxyEggbert::Game;
-    using namespace GalaxyEggbert::CNA::detail;
+    using namespace GalaxyEggbert::App::detail;
 
     void GalaxyEggbertGame::StepAutoplay()
     {
-        using Microsoft::Xna::Framework::Input::Keys;
+        using Input::Key;
         constexpr float kDegreesPerRadian = 57.2957795f;
         GalaxyEggbert::Game::AutoplayState state;
         state.tick = autoplayTick_++;
@@ -160,24 +148,24 @@ namespace GalaxyEggbert::CNA
             NetStartMatchTyping();
             NetSay(said);
         }
-        std::unordered_set<Keys> down;
-        if (keys.up) down.insert(Keys::Up);
-        if (keys.down) down.insert(Keys::Down);
-        if (keys.left) down.insert(Keys::Left);
-        if (keys.right) down.insert(Keys::Right);
-        if (keys.jump) down.insert(Keys::LeftControl);
-        if (keys.action) down.insert(Keys::Space);
-        if (keys.crouch) down.insert(Keys::LeftShift);
-        if (keys.lookUp) down.insert(Keys::RightShift);
-        if (keys.fire) down.insert(Keys::F);
-        if (keys.pause) down.insert(Keys::Escape);
-        if (keys.cheatKeyboard) down.insert(GalaxyEggbert::Game::CheatKeyboard::kHoldKey);
-        if (keys.confirm) down.insert(Keys::Enter);
-        if (keys.step) down.insert(Keys::F2);
+        Input::KeyboardState down;
+        if (keys.up) down.Press(Key::Up);
+        if (keys.down) down.Press(Key::Down);
+        if (keys.left) down.Press(Key::Left);
+        if (keys.right) down.Press(Key::Right);
+        if (keys.jump) down.Press(Key::LeftControl);
+        if (keys.action) down.Press(Key::Space);
+        if (keys.crouch) down.Press(Key::LeftShift);
+        if (keys.lookUp) down.Press(Key::RightShift);
+        if (keys.fire) down.Press(Key::F);
+        if (keys.pause) down.Press(Key::Escape);
+        if (keys.cheatKeyboard) down.Press(GalaxyEggbert::Game::CheatKeyboard::kHoldKey);
+        if (keys.confirm) down.Press(Key::Enter);
+        if (keys.step) down.Press(Key::F2);
         autoplayPointer_ = keys;
         if (keys.letter >= 'a' && keys.letter <= 'z')
-            down.insert(static_cast<Keys>(static_cast<int>(Keys::A) + keys.letter - 'a'));
-        autoplayKeys_ = Microsoft::Xna::Framework::Input::KeyboardState(down);
+            down.Press(static_cast<Key>(static_cast<int>(Key::A) + keys.letter - 'a'));
+        autoplayKeys_ = down;
         const std::string lines = autoplay_->TakeLog();
         std::fputs(lines.c_str(), autoplayTrace_);
         std::fflush(autoplayTrace_);
@@ -608,7 +596,7 @@ namespace GalaxyEggbert::CNA
         if (terrainRenderer_)
         {
             if (!replayingResume_)
-                terrainRenderer_->Update(getGraphicsDeviceProperty(), worldRuntime_.GetAnimPhase(), BlupiFocusRaw());
+                terrainRenderer_->Update(worldRuntime_.GetAnimPhase(), BlupiFocusRaw());
         }
         // Blupi idles (Stop's real fidget cycle) where he stands.
         blupi_.Step(worldRuntime_.GetWorld(), 0.0f, 0.0f, false, false, false, dt);
@@ -616,7 +604,7 @@ namespace GalaxyEggbert::CNA
         {
             std::string clipName = blupiModelIsReal_ ? BlupiClipName(blupi_)
                                                      : BlupiAnimStateToPlaceholderClipName(blupi_.GetAnimState());
-            if (blupiModel_->Clips.find(clipName) == blupiModel_->Clips.end())
+            if (blupiModel_->Clips().find(clipName) == blupiModel_->Clips().end())
             {
                 clipName = MissingClipFallback(blupi_);
             }
@@ -638,9 +626,9 @@ namespace GalaxyEggbert::CNA
         constexpr float kHeight = 1.0f;
         constexpr float kLookUp = 0.061f; // tan(3.5 degrees)
         const float sway = kSwayRadians * std::sin(titleSceneTime_ * 6.2831853f / kSwayPeriodSeconds);
-        const Microsoft::Xna::Framework::Vector3 target(blupi_.GetX(), blupi_.GetY() + kHeight + 40.0f * kLookUp,
+        const Math::Vec3 target(blupi_.GetX(), blupi_.GetY() + kHeight + 40.0f * kLookUp,
                                                         blupi_.GetZ() + 40.0f - kDistance);
-        const Microsoft::Xna::Framework::Vector3 eye(blupi_.GetX() + kDistance * std::sin(sway), blupi_.GetY() + kHeight,
+        const Math::Vec3 eye(blupi_.GetX() + kDistance * std::sin(sway), blupi_.GetY() + kHeight,
                                                      blupi_.GetZ() - kDistance * std::cos(sway));
         camera_.SetLookAt(eye, target);
         cameraTarget_ = target;

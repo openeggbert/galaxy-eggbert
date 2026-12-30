@@ -1,6 +1,6 @@
 #pragma once
 
-#include <CnaEngine/Graphics/TextureAtlas.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 
 #include <cstdint>
 #include <vector>
@@ -67,7 +67,7 @@ namespace GalaxyEggbert::Game
 
         // UV rect for a block type. Returns an all-zero UvRect for Air (0),
         // negative values, or any type outside the sheet's grid.
-        [[nodiscard]] CnaEngine::Graphics::UvRect GetTileUv(int blockType) const;
+        [[nodiscard]] Render::UvRect GetTileUv(int blockType) const;
         [[nodiscard]] int Scale() const noexcept { return scale_; }
         [[nodiscard]] PaddedLayout Padded() const noexcept { return PaddedLayoutFor(scale_); }
 

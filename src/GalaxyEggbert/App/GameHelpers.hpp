@@ -6,6 +6,8 @@
 #include "GalaxyEggbertGame.hpp"
 #include "GameInternal.hpp"
 
+#include <GalaxyEggbert/Input/InputDevices.hpp>
+
 #include <GalaxyEggbert/Game/WaterSurface.hpp>
 #include <GalaxyEggbert/Game/CheatConfig.hpp>
 #include <GalaxyEggbert/Game/DebugOverlay.hpp>
@@ -39,22 +41,12 @@
 #include <GalaxyEggbert/Game/ObjectVerticalPlacement.hpp>
 #include <GalaxyEggbert/Game/TerrainLighting.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
-#include <Microsoft/Xna/Framework/Graphics/RasterizerState.hpp>
-#include <Microsoft/Xna/Framework/Color.hpp>
-#include <Microsoft/Xna/Framework/Input/GamePad.hpp>
-#include <Microsoft/Xna/Framework/Input/Keyboard.hpp>
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
-#include <Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp>
-#include <Microsoft/Xna/Framework/Rectangle.hpp>
-#include <Microsoft/Xna/Framework/Graphics/ModelMeshPart.hpp>
-#include <Microsoft/Xna/Framework/Graphics/PrimitiveType.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/SamplerState.hpp>
 
 #include <algorithm>
-#include <Microsoft/Xna/Framework/BoundingFrustum.hpp>
-#include <Microsoft/Xna/Framework/BoundingSphere.hpp>
-#include <Microsoft/Xna/Framework/ContainmentType.hpp>
 #include <chrono>
 #include <unordered_set>
 #include <cmath>
@@ -79,7 +71,9 @@
 
 #include "GameInternal.hpp"
 
-namespace GalaxyEggbert::CNA::detail
+#include <GalaxyEggbert/Input/InputDevices.hpp>
+
+namespace GalaxyEggbert::App::detail
 {
     using namespace GalaxyEggbert::Game;
 
@@ -128,87 +122,62 @@ namespace GalaxyEggbert::CNA::detail
         }
 
 
-        // The first connected gamepad as keys (including a pad assigned to another XNA slot).
-        // GamepadInput.hpp: the owner's request of 2026-11-02; Mobile Eggbert has no gamepad.
-        inline GalaxyEggbert::Game::GamepadFrame ReadGamepadFrameImpl()
+        // The picture and its smaller copies, each half the one before, down to one pixel: what a texture
+        // shows from farther away.
+        inline std::vector<Render::Image> ImageLevels(std::vector<std::uint8_t> rgba, int width, int height)
         {
-            using namespace Microsoft::Xna::Framework::Input;
-            GalaxyEggbert::Game::GamepadFrame f;
-            GamePadState pad;
-            using Microsoft::Xna::Framework::PlayerIndex;
-            for (const auto player : {PlayerIndex::One, PlayerIndex::Two, PlayerIndex::Three, PlayerIndex::Four})
+            std::vector<Render::Image> levels;
+            for (;;)
             {
-                pad = GamePad::GetState(player);
-                if (pad.getIsConnectedProperty()) break;
+                Render::Image& level = levels.emplace_back(width, height);
+                for (std::size_t i = 0; i < level.pixels.size(); ++i)
+                {
+                    level.pixels[i] = Math::Color(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2], rgba[i * 4 + 3]);
+                }
+                if (width == 1 && height == 1)
+                {
+                    return levels;
+                }
+                rgba = GalaxyEggbert::Game::DownsampleHalf(rgba, width, height);
+                width = std::max(1, width / 2);
+                height = std::max(1, height / 2);
             }
-            f.connected = pad.getIsConnectedProperty();
-            if (!f.connected)
-            {
-                return f;
-            }
-            const auto down = [](ButtonState s) { return s == ButtonState::Pressed; };
-            const auto& stick = pad.getThumbSticksProperty().getLeftProperty();
-            f.leftX = stick.X;
-            f.leftY = stick.Y;
-            const auto& rightStick = pad.getThumbSticksProperty().getRightProperty();
-            f.rightX = rightStick.X;
-            f.rightY = rightStick.Y;
-            f.leftTrigger = pad.getTriggersProperty().getLeftProperty();
-            f.rightTrigger = pad.getTriggersProperty().getRightProperty();
-            const auto& dpad = pad.getDPadProperty();
-            f.dpadUp = down(dpad.getUpProperty());
-            f.dpadDown = down(dpad.getDownProperty());
-            f.dpadLeft = down(dpad.getLeftProperty());
-            f.dpadRight = down(dpad.getRightProperty());
-            const auto& b = pad.getButtonsProperty();
-            f.a = down(b.getAProperty());
-            f.b = down(b.getBProperty());
-            f.x = down(b.getXProperty());
-            f.y = down(b.getYProperty());
-            f.leftShoulder = down(b.getLeftShoulderProperty());
-            f.rightShoulder = down(b.getRightShoulderProperty());
-            f.start = down(b.getStartProperty());
-            f.back = down(b.getBackProperty());
-            return f;
         }
 
-        inline Microsoft::Xna::Framework::Input::KeyboardState ReadKeyboardState(bool suppressLiveInput, bool mergeGamepad = true, bool ctrlFires = false)
+        inline Input::KeyboardState ReadKeyboardState(const Input::InputDevices& devices, bool suppressLiveInput,
+                                                      bool mergeGamepad = true, bool ctrlFires = false)
         {
-            using namespace Microsoft::Xna::Framework::Input;
+            using namespace Input;
             if (suppressLiveInput)
             {
                 return KeyboardState{};
             }
-            const KeyboardState keyboard = GalaxyEggbert::Game::VehicleFireKeyboard(Keyboard::GetState(),ctrlFires);
+            KeyboardState keyboard = GalaxyEggbert::Game::VehicleFireKeyboard(devices.Keyboard(), ctrlFires);
             if (!mergeGamepad) return keyboard;
-            const unsigned pad = GalaxyEggbert::Game::GamepadKeys(ReadGamepadFrame());
+            const unsigned pad = GalaxyEggbert::Game::GamepadKeys(devices.Gamepad());
             if (pad == 0u)
             {
                 return keyboard;
             }
-            const auto pressed = keyboard.GetPressedKeys();
-            std::unordered_set<Keys> keys(pressed.begin(), pressed.end());
             using namespace GalaxyEggbert::Game;
-            const std::pair<unsigned, Keys> map[] = {
-                {kPadUp, Keys::Up}, {kPadDown, Keys::Down}, {kPadLeft, Keys::Left}, {kPadRight, Keys::Right},
-                {kPadJump, Keys::LeftControl}, {kPadAction, Keys::Space}, {kPadBackUp, Keys::RightControl},
-                {kPadCrouch, Keys::LeftShift}, {kPadLookUp, Keys::RightShift}, {kPadPause, Keys::Escape},
-                {kPadConfirm, Keys::Enter}, {kPadFire, Keys::F}, {kPadCheatKeyboard, CheatKeyboard::kHoldKey}};
+            const std::pair<unsigned, Key> map[] = {
+                {kPadUp, Key::Up}, {kPadDown, Key::Down}, {kPadLeft, Key::Left}, {kPadRight, Key::Right},
+                {kPadJump, Key::LeftControl}, {kPadAction, Key::Space}, {kPadBackUp, Key::RightControl},
+                {kPadCrouch, Key::LeftShift}, {kPadLookUp, Key::RightShift}, {kPadPause, Key::Escape},
+                {kPadConfirm, Key::Enter}, {kPadFire, Key::F}, {kPadCheatKeyboard, CheatKeyboard::kHoldKey}};
             for (const auto& [bit, key] : map)
             {
                 if (pad & bit)
                 {
-                    keys.insert(key);
+                    keyboard.Press(key);
                 }
             }
-            return KeyboardState(keys);
+            return keyboard;
         }
 
-        inline Microsoft::Xna::Framework::Input::MouseState ReadMouseState(bool suppressLiveInput)
+        inline Input::MouseState ReadMouseState(Input::InputDevices& devices, bool suppressLiveInput)
         {
-            return suppressLiveInput
-                ? Microsoft::Xna::Framework::Input::MouseState{}
-                : Microsoft::Xna::Framework::Input::Mouse::GetState();
+            return suppressLiveInput ? Input::MouseState{} : devices.ReadMouse();
         }
 
         // Placeholder-model animation mapping (2026-07-09, NEXT.md §3) --
@@ -573,32 +542,32 @@ namespace GalaxyEggbert::CNA::detail
         // along `direction` (a unit vector), always `<= maxDistance`.
         // TerrainLighting.hpp's light on an effect that draws the terrain, its grass or the cube
         // objects in it (their meshes carry normals: MakeLitTexturedMeshBuilder()).
-        inline void ApplyTerrainLighting(Microsoft::Xna::Framework::Graphics::BasicEffect& effect)
+        inline void ApplyTerrainLighting(Render::Material& effect)
         {
-            using Microsoft::Xna::Framework::Vector3;
+            using Math::Vec3;
             const auto& light = GalaxyEggbert::Game::kTerrainLight;
-            effect.setLightingEnabledProperty(true);
-            effect.setAmbientLightColorProperty(Vector3(light.ambient, light.ambient, light.ambient));
-            effect.setSpecularColorProperty(Vector3::Zero);
-            auto& key = effect.getDirectionalLight0Property();
-            key.setEnabledProperty(true);
-            key.setDiffuseColorProperty(Vector3(light.diffuse, light.diffuse, light.diffuse));
-            key.setDirectionProperty(Vector3::Normalize(Vector3(light.directionX, light.directionY, light.directionZ)));
-            key.setSpecularColorProperty(Vector3::Zero);
-            effect.getDirectionalLight1Property().setEnabledProperty(false);
-            effect.getDirectionalLight2Property().setEnabledProperty(false);
+            effect.lit = true;
+            effect.ambient = Vec3(light.ambient, light.ambient, light.ambient);
+            effect.specular = Vec3();
+            auto& key = effect.lights[0];
+            key.on = true;
+            key.diffuse = Vec3(light.diffuse, light.diffuse, light.diffuse);
+            key.direction = Math::Normalize(Vec3(light.directionX, light.directionY, light.directionZ));
+            key.specular = Vec3();
+            effect.lights[1].on = false;
+            effect.lights[2].on = false;
         }
 
         // Whether a point (render space) is in a block that stops the camera. Water and blocks
         // nothing collides with (machine parts, signs) leave the view open: the camera follows
         // Blupi under water. (Treating water as a wall pulled the eye onto the look-at point and
         // Camera::LookAt threw, 2026-10-25.)
-        inline bool BlocksCamera(const GalaxyEggbert::Worlds::World& world, const Microsoft::Xna::Framework::Vector3& point)
+        inline bool BlocksCamera(const GalaxyEggbert::Worlds::World& world, const Math::Vec3& point)
         {
             const int blocksPerAxis = static_cast<int>(world.blocksPerAxis());
-            const int gx = static_cast<int>(std::lround(point.X)) + WorldRuntime::kWorldCenterX;
-            const int gy = static_cast<int>(std::lround(point.Y));
-            const int gz = static_cast<int>(std::lround(point.Z)) + WorldRuntime::kWorldCenterZ;
+            const int gx = static_cast<int>(std::lround(point.x)) + WorldRuntime::kWorldCenterX;
+            const int gy = static_cast<int>(std::lround(point.y));
+            const int gz = static_cast<int>(std::lround(point.z)) + WorldRuntime::kWorldCenterZ;
             if (gx < 0 || gz < 0 || gy < 0 || gx >= blocksPerAxis || gz >= blocksPerAxis || gy >= blocksPerAxis)
             {
                 return false; // out of bounds -- open air
@@ -611,8 +580,8 @@ namespace GalaxyEggbert::CNA::detail
         }
 
         inline float RaymarchWallDistance(const GalaxyEggbert::Worlds::World& world,
-                                   const Microsoft::Xna::Framework::Vector3& origin,
-                                   const Microsoft::Xna::Framework::Vector3& direction, float maxDistance)
+                                   const Math::Vec3& origin,
+                                   const Math::Vec3& direction, float maxDistance)
         {
             constexpr float kStep = 0.1f;
             // Kept this far before a hit: the near plane (0.1, its corners about 0.12 away) must

@@ -9,7 +9,7 @@ namespace GalaxyEggbert::Game
 {
     namespace
     {
-        using CnaEngine::Graphics::BoxFace;
+        using Render::BoxFace;
 
         // Every icon below answered "krychle, textura na (všech/4) bočních
         // stranách" -- all 4 side faces always show the tile's real texture;
@@ -296,8 +296,8 @@ namespace GalaxyEggbert::Game
 
     bool IsClosedDirectionalCube(int icon)
     {
-        CnaEngine::Graphics::BoxFaces faces;
-        ConfigureDirectionalCubeFaces(icon, CnaEngine::Graphics::UvRect{}, CnaEngine::Graphics::UvRect{}, faces);
+        Render::BoxFaces faces;
+        ConfigureDirectionalCubeFaces(icon, Render::UvRect{}, Render::UvRect{}, faces);
         for (const auto& face : faces)
         {
             if (!face.visible)
@@ -311,8 +311,8 @@ namespace GalaxyEggbert::Game
     bool DirectionalCubeFaceClosed(int icon, int face)
     {
         if (face < 0 || face >= 6) return false;
-        CnaEngine::Graphics::BoxFaces faces;
-        ConfigureDirectionalCubeFaces(icon, CnaEngine::Graphics::UvRect{}, CnaEngine::Graphics::UvRect{}, faces);
+        Render::BoxFaces faces;
+        ConfigureDirectionalCubeFaces(icon, Render::UvRect{}, Render::UvRect{}, faces);
         return faces[static_cast<std::size_t>(face)].visible;
     }
 
@@ -342,11 +342,11 @@ namespace GalaxyEggbert::Game
         return -1;
     }
 
-    void ConfigureDirectionalCubeFaces(int icon, const CnaEngine::Graphics::UvRect& tileUv,
-                                       const CnaEngine::Graphics::UvRect& icon107Uv,
-                                       CnaEngine::Graphics::BoxFaces& outFaces, int texturedSide)
+    void ConfigureDirectionalCubeFaces(int icon, const Render::UvRect& tileUv,
+                                       const Render::UvRect& icon107Uv,
+                                       Render::BoxFaces& outFaces, int texturedSide)
     {
-        using CnaEngine::Graphics::BoxFace;
+        using Render::BoxFace;
 
         if (icon == GalaxyEggbert::BlockTypes::Platform)
         {
@@ -415,12 +415,12 @@ namespace GalaxyEggbert::Game
             if (fan.RotateTop180)
             {
                 auto& top = outFaces[static_cast<int>(BoxFace::PositiveY)];
-                top.uv = CnaEngine::Graphics::UvRect{top.uv.u1, top.uv.v1, top.uv.u0, top.uv.v0};
+                top.uv = Render::UvRect{top.uv.u1, top.uv.v1, top.uv.u0, top.uv.v0};
             }
             if (fan.MirrorBackZ)
             {
                 auto& back = outFaces[static_cast<int>(BoxFace::NegativeZ)];
-                back.uv = CnaEngine::Graphics::UvRect{back.uv.u1, back.uv.v0, back.uv.u0, back.uv.v1};
+                back.uv = Render::UvRect{back.uv.u1, back.uv.v0, back.uv.u0, back.uv.v1};
             }
             return;
         }

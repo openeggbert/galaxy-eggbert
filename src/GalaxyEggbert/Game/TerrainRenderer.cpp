@@ -18,10 +18,13 @@
 
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/BasicEffect.hpp>
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/CompareFunction.hpp>
-#include <Microsoft/Xna/Framework/Graphics/DepthStencilState.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
+#include <GalaxyEggbert/Render/Paint.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -110,30 +113,30 @@ namespace GalaxyEggbert::Game
         // seamlessly. One texture region for all five faces: the square
         // takes all of it, each triangle its top edge and the middle of its
         // bottom edge.
-        void AddPyramidTip(CnaEngine::Graphics::MeshBuilder& mesh,
-                           const Microsoft::Xna::Framework::Vector3& topCenter,
-                           float baseSize, float height, const CnaEngine::Graphics::UvRect& uv)
+        void AddPyramidTip(Render::MeshBuilder& mesh,
+                           const Math::Vec3& topCenter,
+                           float baseSize, float height, const Render::UvRect& uv)
         {
-            using Microsoft::Xna::Framework::Vector2;
-            using Microsoft::Xna::Framework::Vector3;
+            using Math::Vec2;
+            using Math::Vec3;
             const float half = baseSize * 0.5f;
-            const Vector3 baseCorners[4] = {
-                Vector3(topCenter.X - half, topCenter.Y, topCenter.Z + half),
-                Vector3(topCenter.X + half, topCenter.Y, topCenter.Z + half),
-                Vector3(topCenter.X + half, topCenter.Y, topCenter.Z - half),
-                Vector3(topCenter.X - half, topCenter.Y, topCenter.Z - half),
+            const Vec3 baseCorners[4] = {
+                Vec3(topCenter.x - half, topCenter.y, topCenter.z + half),
+                Vec3(topCenter.x + half, topCenter.y, topCenter.z + half),
+                Vec3(topCenter.x + half, topCenter.y, topCenter.z - half),
+                Vec3(topCenter.x - half, topCenter.y, topCenter.z - half),
             };
-            const Vector3 apex(topCenter.X, topCenter.Y - height, topCenter.Z);
+            const Vec3 apex(topCenter.x, topCenter.y - height, topCenter.z);
 
-            const std::uint32_t top0 = mesh.AddVertex(TexturedVertex(baseCorners[0], Vector2(uv.u0, uv.v0)));
-            const std::uint32_t top1 = mesh.AddVertex(TexturedVertex(baseCorners[1], Vector2(uv.u1, uv.v0)));
-            const std::uint32_t top2 = mesh.AddVertex(TexturedVertex(baseCorners[2], Vector2(uv.u1, uv.v1)));
-            const std::uint32_t top3 = mesh.AddVertex(TexturedVertex(baseCorners[3], Vector2(uv.u0, uv.v1)));
+            const std::uint32_t top0 = mesh.AddVertex(TexturedVertex(baseCorners[0], Vec2(uv.u0, uv.v0)));
+            const std::uint32_t top1 = mesh.AddVertex(TexturedVertex(baseCorners[1], Vec2(uv.u1, uv.v0)));
+            const std::uint32_t top2 = mesh.AddVertex(TexturedVertex(baseCorners[2], Vec2(uv.u1, uv.v1)));
+            const std::uint32_t top3 = mesh.AddVertex(TexturedVertex(baseCorners[3], Vec2(uv.u0, uv.v1)));
             mesh.AddQuad(top0, top1, top2, top3);
 
-            const Vector2 uvA(uv.u0, uv.v0);
-            const Vector2 uvB(uv.u1, uv.v0);
-            const Vector2 uvApex((uv.u0 + uv.u1) * 0.5f, uv.v1);
+            const Vec2 uvA(uv.u0, uv.v0);
+            const Vec2 uvB(uv.u1, uv.v0);
+            const Vec2 uvApex((uv.u0 + uv.u1) * 0.5f, uv.v1);
             for (int i = 0; i < 4; ++i)
             {
                 const std::uint32_t a = mesh.AddVertex(TexturedVertex(baseCorners[i], uvA));
@@ -156,10 +159,10 @@ namespace GalaxyEggbert::Game
         // downward in this atlas (tileUV's vOff comes straight from the
         // row's top pixel), so "lower" means the higher-V end of the tile's
         // own rect.
-        CnaEngine::Graphics::UvRect TeleporterTipUv(const CnaEngine::Graphics::UvRect& tileUv)
+        Render::UvRect TeleporterTipUv(const Render::UvRect& tileUv)
         {
             const float v0 = tileUv.v0 + (tileUv.v1 - tileUv.v0) / 3.0f;
-            return CnaEngine::Graphics::UvRect{tileUv.u0, v0, tileUv.u1, tileUv.v1};
+            return Render::UvRect{tileUv.u0, v0, tileUv.u1, tileUv.v1};
         }
 
         // The cube's own 4 side faces used to reuse the WHOLE tile texture
@@ -177,10 +180,10 @@ namespace GalaxyEggbert::Game
         // panel graphic) removes the fake/duplicate one, leaving only the
         // real pyramid tip hanging below (already flush with the cube's
         // bottom face, no reposition needed).
-        CnaEngine::Graphics::UvRect TeleporterPanelUv(const CnaEngine::Graphics::UvRect& tileUv)
+        Render::UvRect TeleporterPanelUv(const Render::UvRect& tileUv)
         {
             const float v1 = tileUv.v0 + (tileUv.v1 - tileUv.v0) / 3.0f;
-            return CnaEngine::Graphics::UvRect{tileUv.u0, tileUv.v0, tileUv.u1, v1};
+            return Render::UvRect{tileUv.u0, tileUv.v0, tileUv.u1, v1};
         }
 
         // Appends whichever "new geometry" render mode (if any) @p lookupIcon
@@ -198,16 +201,16 @@ namespace GalaxyEggbert::Game
         // callers pass whether THIS block's own position has rotation
         // metadata set, false for anything not even a candidate.
         bool AppendSpecialGeometry(const GalaxyEggbert::BlockDefinition& definition,
-                                   const CnaEngine::Graphics::UvRect& tileUv,
-                                   const CnaEngine::Graphics::UvRect& icon107Uv,
-                                   const Microsoft::Xna::Framework::Vector3& center,
+                                   const Render::UvRect& tileUv,
+                                   const Render::UvRect& icon107Uv,
+                                   const Math::Vec3& center,
                                    bool plateRotated,
-                                   CnaEngine::Graphics::MeshBuilder& mesh,
+                                   Render::MeshBuilder& mesh,
                                    std::uint8_t hiddenFaces = 0, int texturedSide = -1)
         {
-            using CnaEngine::Graphics::BoxFace;
+            using Render::BoxFace;
             const int lookupIcon = static_cast<int>(definition.type);
-            CnaEngine::Graphics::BoxFaces directionalFaces;
+            Render::BoxFaces directionalFaces;
             if (definition.renderMode == GalaxyEggbert::BlockRenderMode::DirectionalCube)
             {
                 ConfigureDirectionalCubeFaces(
@@ -235,28 +238,28 @@ namespace GalaxyEggbert::Game
                 if (definition.doubleSidedCutout)
                     AddDoubleSidedCenteredBox(mesh,center,directionalFaces);
                 else
-                AddCenteredBox(mesh, center, Microsoft::Xna::Framework::Vector3(1.0f, 1.0f, 1.0f), directionalFaces);
+                AddCenteredBox(mesh, center, Math::Vec3(1.0f, 1.0f, 1.0f), directionalFaces);
 
                 if (IsTeleporterTipIcon(lookupIcon))
                 {
-                    AddPyramidTip(mesh, Microsoft::Xna::Framework::Vector3(center.X, center.Y - 0.5f, center.Z),
+                    AddPyramidTip(mesh, Math::Vec3(center.x, center.y - 0.5f, center.z),
                                   kTipBaseSize, kTipHeight, TeleporterTipUv(tileUv));
                 }
 
                 return true;
             }
 
-            CnaEngine::Graphics::BoxFaces pillarFaces;
+            Render::BoxFaces pillarFaces;
             if (definition.renderMode == GalaxyEggbert::BlockRenderMode::InnerPillarBox)
             {
                 ConfigureInnerPillarBoxFaces(lookupIcon, tileUv, pillarFaces);
                 AddCenteredBox(mesh, center,
-                               Microsoft::Xna::Framework::Vector3(kInnerPillarWidth, kInnerPillarHeight, kInnerPillarWidth),
+                               Math::Vec3(kInnerPillarWidth, kInnerPillarHeight, kInnerPillarWidth),
                                pillarFaces);
                 return true;
             }
 
-            CnaEngine::Graphics::BoxFaces thinBarFaces;
+            Render::BoxFaces thinBarFaces;
             if (definition.renderMode == GalaxyEggbert::BlockRenderMode::ThinBar)
             {
                 ConfigureThinBarFaces(lookupIcon, tileUv, thinBarFaces);
@@ -265,7 +268,7 @@ namespace GalaxyEggbert::Game
                 // see ThinBarTiles.hpp's own comment for the real
                 // orientation justification.
                 AddCenteredBox(mesh, center,
-                               Microsoft::Xna::Framework::Vector3(1.0f, kThinBarThickness, kThinBarThickness),
+                               Math::Vec3(1.0f, kThinBarThickness, kThinBarThickness),
                                thinBarFaces);
                 return true;
             }
@@ -356,7 +359,7 @@ namespace GalaxyEggbert::Game
         std::uint8_t HiddenFaceMask(const Worlds::World& world, int blocksPerAxis, int x, int y, int z,
                                     const std::vector<TileCoverage>& tileCoverage)
         {
-            using CnaEngine::Graphics::BoxFace;
+            using Render::BoxFace;
             struct Side { BoxFace face; int dx, dy, dz; };
             static constexpr Side kSides[] = {
                 {BoxFace::PositiveZ, 0, 0, 1}, {BoxFace::NegativeZ, 0, 0, -1}, {BoxFace::PositiveX, 1, 0, 0},
@@ -388,50 +391,50 @@ namespace GalaxyEggbert::Game
         // that can be seen. A face across a ragged end wears the edge piece @p side (its bricks end with
         // the course), every other side face and the parts drawn for a Whole neighbour (its face over a
         // ragged end, hidden by the cell) the whole brick @p whole; top and bottom @p top and @p bottom.
-        void AppendRaggedBrick(CnaEngine::Graphics::MeshBuilder& mesh, const Microsoft::Xna::Framework::Vector3& center,
-                               const BrickEdges::Shape& shape, const CnaEngine::Graphics::UvRect& side,
-                               const CnaEngine::Graphics::UvRect& whole, const CnaEngine::Graphics::UvRect& top,
-                               const CnaEngine::Graphics::UvRect& bottom, const std::array<BrickNeighbour, 6>& across,
+        void AppendRaggedBrick(Render::MeshBuilder& mesh, const Math::Vec3& center,
+                               const BrickEdges::Shape& shape, const Render::UvRect& side,
+                               const Render::UvRect& whole, const Render::UvRect& top,
+                               const Render::UvRect& bottom, const std::array<BrickNeighbour, 6>& across,
                                const BrickEdges::Shape& above, const BrickEdges::Shape& below)
         {
-            using CnaEngine::Graphics::BoxFace;
-            using Microsoft::Xna::Framework::Vector3;
-            const Vector3 origin = center - Vector3(0.5f, 0.5f, 0.5f);
+            using Render::BoxFace;
+            using Math::Vec3;
+            const Vec3 origin = center - Vec3(0.5f, 0.5f, 0.5f);
             const auto lerp = [](float a, float b, float t) { return a + (b - a) * t; };
             const bool raggedX = (shape.raggedSides & ((1u << BrickEdges::PositiveX) | (1u << BrickEdges::NegativeX))) != 0;
             const bool raggedZ = (shape.raggedSides & ((1u << BrickEdges::PositiveZ) | (1u << BrickEdges::NegativeZ))) != 0;
             // One face of the box [lo, hi] (cell units, a zero thickness for a lone quad); a cap is a
             // Whole neighbour's face.
-            const auto face = [&](BoxFace f, Vector3 lo, Vector3 hi, bool cap = false) {
+            const auto face = [&](BoxFace f, Vec3 lo, Vec3 hi, bool cap = false) {
                 const bool alongX = f == BoxFace::PositiveZ || f == BoxFace::NegativeZ;
                 const auto& rect = !cap && (alongX ? raggedX : raggedZ) ? side : whole;
                 const auto sideU = [&](float l) { return lerp(rect.u0, rect.u1, l); };
                 const auto sideV = [&](float ly) { return lerp(rect.v0, rect.v1, 1.0f - ly); };
-                CnaEngine::Graphics::BoxFaces faces;
+                Render::BoxFaces faces;
                 for (auto& style : faces) style.visible = false;
                 auto& style = faces[static_cast<int>(f)];
                 style.visible = true;
-                CnaEngine::Graphics::UvRect uv;
+                Render::UvRect uv;
                 switch (f)
                 {
-                case BoxFace::PositiveZ: uv = {sideU(lo.X), sideV(hi.Y), sideU(hi.X), sideV(lo.Y)}; break;
-                case BoxFace::NegativeZ: uv = {sideU(hi.X), sideV(hi.Y), sideU(lo.X), sideV(lo.Y)}; break;
-                case BoxFace::PositiveX: uv = {sideU(hi.Z), sideV(hi.Y), sideU(lo.Z), sideV(lo.Y)}; break;
-                case BoxFace::NegativeX: uv = {sideU(lo.Z), sideV(hi.Y), sideU(hi.Z), sideV(lo.Y)}; break;
+                case BoxFace::PositiveZ: uv = {sideU(lo.x), sideV(hi.y), sideU(hi.x), sideV(lo.y)}; break;
+                case BoxFace::NegativeZ: uv = {sideU(hi.x), sideV(hi.y), sideU(lo.x), sideV(lo.y)}; break;
+                case BoxFace::PositiveX: uv = {sideU(hi.z), sideV(hi.y), sideU(lo.z), sideV(lo.y)}; break;
+                case BoxFace::NegativeX: uv = {sideU(lo.z), sideV(hi.y), sideU(hi.z), sideV(lo.y)}; break;
                 case BoxFace::PositiveY:
-                    uv = {lerp(top.u0, top.u1, lo.X), lerp(top.v0, top.v1, lo.Z), lerp(top.u0, top.u1, hi.X),
-                          lerp(top.v0, top.v1, hi.Z)};
+                    uv = {lerp(top.u0, top.u1, lo.x), lerp(top.v0, top.v1, lo.z), lerp(top.u0, top.u1, hi.x),
+                          lerp(top.v0, top.v1, hi.z)};
                     break;
                 case BoxFace::NegativeY:
-                    uv = {lerp(bottom.u0, bottom.u1, lo.X), lerp(bottom.v0, bottom.v1, 1.0f - hi.Z),
-                          lerp(bottom.u0, bottom.u1, hi.X), lerp(bottom.v0, bottom.v1, 1.0f - lo.Z)};
+                    uv = {lerp(bottom.u0, bottom.u1, lo.x), lerp(bottom.v0, bottom.v1, 1.0f - hi.z),
+                          lerp(bottom.u0, bottom.u1, hi.x), lerp(bottom.v0, bottom.v1, 1.0f - lo.z)};
                     break;
                 }
                 style.uv = uv;
                 mesh.AddBox(origin + lo, origin + hi, faces);
             };
             const auto flat = [&](BoxFace f, const BrickEdges::Rect& r, float y) {
-                face(f, Vector3(r.x0, y, r.z0), Vector3(r.x1, y, r.z1));
+                face(f, Vec3(r.x0, y, r.z0), Vec3(r.x1, y, r.z1));
             };
             static constexpr BoxFace kSideFaces[4] = {BoxFace::PositiveZ, BoxFace::NegativeZ, BoxFace::PositiveX,
                                                       BoxFace::NegativeX};
@@ -451,7 +454,7 @@ namespace GalaxyEggbert::Game
                     const auto neighbour = across[static_cast<std::size_t>(s)];
                     if (!onBoundary || neighbour != BrickNeighbour::Whole)
                     {
-                        face(kSideFaces[s], Vector3(r.x0, yBottom, r.z0), Vector3(r.x1, yTop, r.z1));
+                        face(kSideFaces[s], Vec3(r.x0, yBottom, r.z0), Vec3(r.x1, yTop, r.z1));
                     }
                     if (!onBoundary || neighbour != BrickNeighbour::Whole) continue;
                     // The Whole neighbour's face over the ends beside this course (its own is hidden).
@@ -461,8 +464,8 @@ namespace GalaxyEggbert::Game
                     const BoxFace inward = kSideFaces[BrickEdges::Opposite(s)];
                     for (const auto& [a, b] : gaps)
                     {
-                        if (alongX) face(inward, Vector3(a, yBottom, plane), Vector3(b, yTop, plane), true);
-                        else face(inward, Vector3(plane, yBottom, a), Vector3(plane, yTop, b), true);
+                        if (alongX) face(inward, Vec3(a, yBottom, plane), Vec3(b, yTop, plane), true);
+                        else face(inward, Vec3(plane, yBottom, a), Vec3(plane, yTop, b), true);
                     }
                 }
                 // Top: the cell's top over its neighbour above, else the step to the course above.
@@ -519,7 +522,7 @@ namespace GalaxyEggbert::Game
             {
                 if (chunk.cubes)
                 {
-                    count += vertices ? chunk.cubes->VertexCount() : chunk.cubes->PrimitiveCount();
+                    count += vertices ? chunk.cubes->VertexCount() : chunk.cubes->TriangleCount();
                 }
             }
             return count;
@@ -560,8 +563,7 @@ namespace GalaxyEggbert::Game
         return true;
     }
 
-    TerrainRenderer::TerrainRenderer(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                         const Worlds::World& world,
+    TerrainRenderer::TerrainRenderer(const Worlds::World& world,
                                          const TileAtlas& tileAtlas,
                                          const std::vector<TileCoverage>& tileCoverage, bool drawSecret,
                                          std::vector<std::uint16_t> modelDrawnIcons,
@@ -591,12 +593,12 @@ namespace GalaxyEggbert::Game
             {
                 for (int cx = 0; cx < m_chunksPerAxis; ++cx)
                 {
-                    UploadChunk(device, world, tileCoverage, ChunkIndex(cx, cy, cz), BuildChunk(inputs, cx, cy, cz), false);
+                    UploadChunk(world, tileCoverage, ChunkIndex(cx, cy, cz), BuildChunk(inputs, cx, cy, cz), false);
                 }
             }
         }
-        FinishChunks(device);
-        Update(device, 0);
+        FinishChunks();
+        Update(0);
     }
 
     std::unordered_set<std::uint32_t> TerrainRenderer::RotatedPlates(const Worlds::World& world)
@@ -611,17 +613,17 @@ namespace GalaxyEggbert::Game
 
     std::vector<SceneAidBox> TerrainRenderer::DiagnosticChunks() const
     {
-        using Microsoft::Xna::Framework::Vector3;
-        using Microsoft::Xna::Framework::Color;
+        using Math::Vec3;
+        using Math::Color;
         const auto now = std::chrono::steady_clock::now();
         std::vector<SceneAidBox> boxes;
         for (int cy=0;cy<m_chunksPerAxis;++cy)
             for (int cz=0;cz<m_chunksPerAxis;++cz)
                 for (int cx=0;cx<m_chunksPerAxis;++cx)
                 {
-                    const Vector3 low(float(cx*kStaticChunkCells)-kWorldCenterX-.5f,
+                    const Vec3 low(float(cx*kStaticChunkCells)-kWorldCenterX-.5f,
                         float(cy*kStaticChunkCells)-.5f,float(cz*kStaticChunkCells)-kWorldCenterZ-.5f);
-                    const Vector3 size(float(std::min(kStaticChunkCells,m_blocksPerAxis-cx*kStaticChunkCells)),
+                    const Vec3 size(float(std::min(kStaticChunkCells,m_blocksPerAxis-cx*kStaticChunkCells)),
                         float(std::min(kStaticChunkCells,m_blocksPerAxis-cy*kStaticChunkCells)),
                         float(std::min(kStaticChunkCells,m_blocksPerAxis-cz*kStaticChunkCells)));
                     const auto& chunk = m_staticChunks[static_cast<std::size_t>(ChunkIndex(cx,cy,cz))];
@@ -667,11 +669,11 @@ namespace GalaxyEggbert::Game
                 found = reliefChunkOf.emplace(key, out.reliefs.size()).first;
                 ChunkBuild::Relief chunk;
                 chunk.key = key;
-                const Microsoft::Xna::Framework::Vector3 low(static_cast<float>((x / k) * k - kWorldCenterX) - 0.5f,
+                const Math::Vec3 low(static_cast<float>((x / k) * k - kWorldCenterX) - 0.5f,
                                                              static_cast<float>((y / k) * k) - 0.5f,
                                                              static_cast<float>((z / k) * k - kWorldCenterZ) - 0.5f);
                 chunk.boxMin = low;
-                chunk.boxMax = low + Microsoft::Xna::Framework::Vector3(static_cast<float>(k));
+                chunk.boxMax = low + Math::Vec3(static_cast<float>(k));
                 out.reliefs.push_back(std::move(chunk));
             }
             return found->second;
@@ -833,7 +835,7 @@ namespace GalaxyEggbert::Game
                         continue;
                     }
 
-                    const Microsoft::Xna::Framework::Vector3 center(worldX, worldY, worldZ);
+                    const Math::Vec3 center(worldX, worldY, worldZ);
                     const int icon = static_cast<int>(block.type());
                     const auto tileUv = tileAtlas.GetTileUv(icon);
                     const bool plateRotated = rotatedPlates.count(PackPlatePositionKey(x, y, z)) != 0;
@@ -858,9 +860,9 @@ namespace GalaxyEggbert::Game
                         // kGrassAirMask); far, its cube and top plate as below, kept in its chunk.
                         const std::size_t chunkIndex = reliefChunkFor(x, y, z);
                         out.reliefs[chunkIndex].grass.AddPlate(
-                            Microsoft::Xna::Framework::Vector3(worldX, worldY + 0.5f, worldZ), kGrassPlateWidth,
-                            kGrassPlateDepth, CnaEngine::Graphics::PlateAxis::Y,
-                            CnaEngine::Graphics::UvRect{0.0f, 0.0f, 1.0f, 1.0f});
+                            Math::Vec3(worldX, worldY + 0.5f, worldZ), kGrassPlateWidth,
+                            kGrassPlateDepth, Render::PlateAxis::Y,
+                            Render::UvRect{0.0f, 0.0f, 1.0f, 1.0f});
                         // Hidden by its neighbours as any cell (a relief cell does not show its faces to
                         // other relief cells: reliefNeighbourFaces is for the cells drawn otherwise).
                         const std::uint8_t hidden = HiddenFaceMask(world, blocksPerAxis, x, y, z, tileCoverage);
@@ -899,9 +901,9 @@ namespace GalaxyEggbert::Game
                         // see DirectionalCubeTiles.cpp) -- this only adds
                         // the separate grass-textured top plate, offset to
                         // sit exactly at the block's top face (Y + 0.5).
-                        grassMesh.AddPlate(Microsoft::Xna::Framework::Vector3(worldX, worldY + 0.5f, worldZ),
-                                           kGrassPlateWidth, kGrassPlateDepth, CnaEngine::Graphics::PlateAxis::Y,
-                                           CnaEngine::Graphics::UvRect{0.0f, 0.0f, 1.0f, 1.0f});
+                        grassMesh.AddPlate(Math::Vec3(worldX, worldY + 0.5f, worldZ),
+                                           kGrassPlateWidth, kGrassPlateDepth, Render::PlateAxis::Y,
+                                           Render::UvRect{0.0f, 0.0f, 1.0f, 1.0f});
                     }
 
                     // Face culling (NEXT.md §8): only emit a face when its
@@ -977,7 +979,7 @@ namespace GalaxyEggbert::Game
                     {
                         // A relief tile that is a DirectionalCube (the machine panel 10 and its kin): its
                         // faces that wear the tile become the relief near the focus, the others stay flat.
-                        CnaEngine::Graphics::BoxFaces cubeFaces;
+                        Render::BoxFaces cubeFaces;
                         ConfigureDirectionalCubeFaces(icon, tileUv, icon107Uv, cubeFaces, texturedSide);
                         const std::uint8_t ownHidden = occludedFaces;
                         const std::size_t chunkIndex = reliefChunkFor(x, y, z);
@@ -1012,7 +1014,7 @@ namespace GalaxyEggbert::Game
                         }
                         cell.cutout = mesh == &cutoutMesh;
                         AddCenteredBox(mesh == &cutoutMesh ? out.reliefs[chunkIndex].cutouts : out.reliefs[chunkIndex].cubes,
-                                       center, Microsoft::Xna::Framework::Vector3(1.0f, 1.0f, 1.0f), cubeFaces);
+                                       center, Math::Vec3(1.0f, 1.0f, 1.0f), cubeFaces);
                         if ((cell.faces | cell.flatFaces) != 0)
                         {
                             out.reliefs[chunkIndex].cells.push_back(cell);
@@ -1035,8 +1037,8 @@ namespace GalaxyEggbert::Game
                         cell.plate = true;
                         cell.cutout = mesh == &cutoutMesh;
                         const auto axis = GetInnerFlatPlateAxis(icon, plateRotated);
-                        cell.faces = axis == CnaEngine::Graphics::PlateAxis::X   ? std::uint8_t{4 | 8}
-                                     : axis == CnaEngine::Graphics::PlateAxis::Y ? std::uint8_t{16 | 32}
+                        cell.faces = axis == Render::PlateAxis::X   ? std::uint8_t{4 | 8}
+                                     : axis == Render::PlateAxis::Y ? std::uint8_t{16 | 32}
                                                                                  : std::uint8_t{1 | 2};
                         out.reliefs[chunkIndex].cells.push_back(cell);
                         continue;
@@ -1065,13 +1067,13 @@ namespace GalaxyEggbert::Game
                             // The whole brick for the faces that do not end with a course, and for the
                             // plain cube's top and bottom (283's are its flat colour, as its cube's).
                             const auto wholeUv = tileAtlas.GetTileUv(GalaxyEggbert::BlockTypes::BrickWall);
-                            CnaEngine::Graphics::BoxFaces cubeFaces;
+                            Render::BoxFaces cubeFaces;
                             for (auto& style : cubeFaces) style.uv = wholeUv;
                             if (definition.renderMode == GalaxyEggbert::BlockRenderMode::DirectionalCube)
                                 ConfigureDirectionalCubeFaces(icon, tileUv, icon107Uv, cubeFaces, -1);
                             AppendRaggedBrick(staticMesh, center, shape, tileUv, wholeUv,
-                                              cubeFaces[static_cast<int>(CnaEngine::Graphics::BoxFace::PositiveY)].uv,
-                                              cubeFaces[static_cast<int>(CnaEngine::Graphics::BoxFace::NegativeY)].uv,
+                                              cubeFaces[static_cast<int>(Render::BoxFace::PositiveY)].uv,
+                                              cubeFaces[static_cast<int>(Render::BoxFace::NegativeY)].uv,
                                               across, brickShapeAt(x, y + 1, z), brickShapeAt(x, y - 1, z));
                             ++out.ragged;
                             continue;
@@ -1083,11 +1085,11 @@ namespace GalaxyEggbert::Game
                         continue;
                     }
 
-                    using CnaEngine::Graphics::BoxFace;
+                    using Render::BoxFace;
                     const bool reliefTile = reliefs != nullptr && (mesh == &staticMesh || mesh == &cutoutMesh) &&
                                             reliefs->Find(block.type()) != nullptr;
                     const std::uint8_t besideRelief = reliefTile ? std::uint8_t{0} : reliefNeighbourFaces(x, y, z);
-                    CnaEngine::Graphics::BoxFaces faces;
+                    Render::BoxFaces faces;
                     faces[static_cast<int>(BoxFace::PositiveZ)] =
                         {!IsOccluderBlock(world, blocksPerAxis, x, y, z + 1, tileCoverage, 1), tileUv};
                     faces[static_cast<int>(BoxFace::NegativeZ)] =
@@ -1117,7 +1119,7 @@ namespace GalaxyEggbert::Game
                         // focus and as the cells' reliefs near it.
                         const std::size_t chunkIndex = reliefChunkFor(x, y, z);
                         AddCenteredBox(mesh == &cutoutMesh ? out.reliefs[chunkIndex].cutouts : out.reliefs[chunkIndex].cubes,
-                                       center, Microsoft::Xna::Framework::Vector3(1.0f, 1.0f, 1.0f), faces);
+                                       center, Math::Vec3(1.0f, 1.0f, 1.0f), faces);
                         ReliefCell cell;
                         cell.center = center;
                         cell.icon = block.type();
@@ -1146,19 +1148,18 @@ namespace GalaxyEggbert::Game
                         }
                         continue;
                     }
-                    AddCenteredBox(*mesh, center, Microsoft::Xna::Framework::Vector3(1.0f, 1.0f, 1.0f), faces);
+                    AddCenteredBox(*mesh, center, Math::Vec3(1.0f, 1.0f, 1.0f), faces);
                 }
             }
         }
         return out;
     }
 
-    void TerrainRenderer::UploadChunk(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                      const Worlds::World& world, const std::vector<TileCoverage>& tileCoverage,
+    void TerrainRenderer::UploadChunk(const Worlds::World& world, const std::vector<TileCoverage>& tileCoverage,
                                       int chunkIndex, ChunkBuild build, bool rebuilt)
     {
         // The occlusion alone, or (Ultra) the light from around with it.
-        const auto bake = [&](CnaEngine::Graphics::MeshData& mesh)
+        const auto bake = [&](Render::MeshData& mesh)
         {
             if (m_globalIllumination)
             {
@@ -1178,7 +1179,7 @@ namespace GalaxyEggbert::Game
         chunk.sumY = build.sumY;
         chunk.sumZ = build.sumZ;
         // Guarded (found 2026-07-18, plan.md EDITOR-107): an empty mesh is not uploaded (GpuMesh::Upload
-        // rejects it, and CNA a draw of primitiveCount 0): an all-air World (the editor's New World), and
+        // rejects it, and Render::Mesh no triangles): an all-air World (the editor's New World), and
         // now most chunks of a world too.
         if (!build.opaque.Mesh().Empty())
         {
@@ -1186,11 +1187,11 @@ namespace GalaxyEggbert::Game
             {
                 auto occluded = build.opaque.Take();
                 bake(occluded);
-                chunk.opaque = UploadLitColoredTexturedMeshParts(device, occluded);
+                chunk.opaque = UploadLitColoredTexturedMeshParts(occluded);
             }
             else
             {
-                chunk.opaque = UploadLitTexturedMeshParts(device, build.opaque.Mesh());
+                chunk.opaque = UploadLitTexturedMeshParts(build.opaque.Mesh());
             }
         }
         if (!build.cutout.Mesh().Empty())
@@ -1200,15 +1201,15 @@ namespace GalaxyEggbert::Game
             {
                 BakeAmbientOcclusion(cutouts, world, tileCoverage, kWorldCenterX, kWorldCenterZ);
             }
-            chunk.cutout = UploadBakedLitTexturedMeshParts(device, std::move(cutouts));
+            chunk.cutout = UploadBakedLitTexturedMeshParts(std::move(cutouts));
         }
         if (!build.transparent.Mesh().Empty())
         {
-            chunk.transparent = UploadLitTexturedMeshParts(device, build.transparent.Mesh());
+            chunk.transparent = UploadLitTexturedMeshParts(build.transparent.Mesh());
         }
         if (!build.grass.Mesh().Empty())
         {
-            chunk.grass = UploadLitTexturedMeshParts(device, build.grass.Mesh());
+            chunk.grass = UploadLitTexturedMeshParts(build.grass.Mesh());
         }
 
         // Its relief chunks. Rebuilt, the ones of this chunk are emptied first (a relief tile blown away
@@ -1268,20 +1269,19 @@ namespace GalaxyEggbert::Game
                     {
                         const auto table = ReliefChunkGi(occluded, target.boxMin, kReliefChunkCells);
                         constexpr int kr = kReliefChunkCells;
-                        target.gi = std::make_unique<Microsoft::Xna::Framework::Graphics::Texture2D>(
-                            device, kr * kr, kr * kReliefGiFaces);
-                        target.gi->SetData(table.data(), static_cast<int>(table.size()));
+                        target.gi =
+                            std::make_unique<Render::Texture>(Render::Image(kr * kr, kr * kReliefGiFaces, table));
                     }
-                    target.cubes = UploadLitColoredTexturedMeshParts(device, occluded);
+                    target.cubes = UploadLitColoredTexturedMeshParts(occluded);
                 }
                 else
                 {
-                    target.cubes = UploadLitTexturedMeshParts(device, relief.cubes.Mesh());
+                    target.cubes = UploadLitTexturedMeshParts(relief.cubes.Mesh());
                 }
             }
             if (!relief.grass.Mesh().Empty())
             {
-                target.grassTops = UploadLitTexturedMeshParts(device, relief.grass.Mesh());
+                target.grassTops = UploadLitTexturedMeshParts(relief.grass.Mesh());
             }
             if (!relief.cutouts.Mesh().Empty())
             {
@@ -1290,7 +1290,7 @@ namespace GalaxyEggbert::Game
                 {
                     BakeAmbientOcclusion(cutouts, world, tileCoverage, kWorldCenterX, kWorldCenterZ);
                 }
-                target.cutouts = UploadBakedLitTexturedMeshParts(device, std::move(cutouts));
+                target.cutouts = UploadBakedLitTexturedMeshParts(std::move(cutouts));
             }
         }
         for (const auto& [index, signature] : before)
@@ -1344,7 +1344,7 @@ namespace GalaxyEggbert::Game
         m_staticModelCells.insert(m_staticModelCells.end(), build.modelCells.begin(), build.modelCells.end());
     }
 
-    void TerrainRenderer::FinishChunks(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    void TerrainRenderer::FinishChunks()
     {
         // The lists in the grid's order (y, z, x), as one pass over the world made them: the water and
         // the other alpha-blended tiles are drawn in it, and PatchTerrainModelCells keeps its cells so.
@@ -1403,11 +1403,9 @@ namespace GalaxyEggbert::Game
                                          [](const ReliefChunk& chunk) { return chunk.cutouts != nullptr; });
         if (cutouts && !m_cutoutEffect)
         {
-            m_cutoutEffect = std::make_unique<Microsoft::Xna::Framework::Graphics::AlphaTestEffect>(device);
-            m_cutoutEffect->setVertexColorEnabledProperty(true);
-            m_cutoutEffect->setAlphaFunctionProperty(
-                Microsoft::Xna::Framework::Graphics::CompareFunction::GreaterEqual);
-            m_cutoutEffect->setReferenceAlphaProperty(kCutoutReferenceAlpha);
+            m_cutoutEffect = std::make_unique<Render::Material>();
+            m_cutoutEffect->vertexColors = true;
+            m_cutoutEffect->leastAlpha = kCutoutReferenceAlpha;
         }
     }
 
@@ -1479,8 +1477,7 @@ namespace GalaxyEggbert::Game
         return {reached.begin(), reached.end()};
     }
 
-    bool TerrainRenderer::RebuildChangedChunks(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                               const Worlds::World& world, const Worlds::World::BlockChanges& changes,
+    bool TerrainRenderer::RebuildChangedChunks(const Worlds::World& world, const Worlds::World::BlockChanges& changes,
                                                const std::vector<std::uint16_t>& icons, bool drawSecret,
                                                const std::vector<TileCoverage>& coverage)
     {
@@ -1495,16 +1492,16 @@ namespace GalaxyEggbert::Game
                                       &m_rotatedPlatePositions};
         for (const auto& [cx, cy, cz] : ChunksReachedBy(inputs, changes, m_globalIllumination))
         {
-            UploadChunk(device, world, coverage, ChunkIndex(cx, cy, cz), BuildChunk(inputs, cx, cy, cz), true);
+            UploadChunk(world, coverage, ChunkIndex(cx, cy, cz), BuildChunk(inputs, cx, cy, cz), true);
         }
         // The animated meshes (lava, lightning, wind, animated tiles, water) of the lists FinishChunks
         // renewed are made again now, at the step they showed: left to the next Update, the frame drawn
         // after a change in play (Update comes first in the tick) or the editor lost its lava for one frame.
         const int shownPhase = m_lastAnimPhase;
-        FinishChunks(device);
+        FinishChunks();
         if (shownPhase >= 0)
         {
-            Update(device, shownPhase, m_blupiFocused);
+            Update(shownPhase, m_blupiFocused);
         }
         return true;
     }
@@ -1531,7 +1528,7 @@ namespace GalaxyEggbert::Game
             }
         };
         const auto value = [&](const auto& v) { bytes(&v, sizeof(v)); };
-        const auto mesh = [&](CnaEngine::Graphics::MeshData data, bool baked)
+        const auto mesh = [&](Render::MeshData data, bool baked)
         {
             if (baked)
             {
@@ -1542,12 +1539,12 @@ namespace GalaxyEggbert::Game
                     BakeAmbientOcclusion(data, *inputs.world, *inputs.tileCoverage, kWorldCenterX, kWorldCenterZ);
             }
             value(data.positions.size());
-            for (const auto& v : data.positions) { value(v.X); value(v.Y); value(v.Z); }
-            for (const auto& v : data.normals) { value(v.X); value(v.Y); value(v.Z); }
-            for (const auto& v : data.texCoords0) { value(v.X); value(v.Y); }
+            for (const auto& v : data.positions) { value(v.x); value(v.y); value(v.z); }
+            for (const auto& v : data.normals) { value(v.x); value(v.y); value(v.z); }
+            for (const auto& v : data.texCoords) { value(v.x); value(v.y); }
             for (const auto& c : data.colors)
             {
-                value(c.getRProperty()); value(c.getGProperty()); value(c.getBProperty()); value(c.getAProperty());
+                value(c.r); value(c.g); value(c.b); value(c.a);
             }
             value(data.indices.size());
             for (const auto i : data.indices) value(i);
@@ -1586,8 +1583,7 @@ namespace GalaxyEggbert::Game
         return hash;
     }
 
-    std::unique_ptr<GpuMeshParts> TerrainRenderer::RebuildAnimatedRenderer(
-        Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    std::unique_ptr<MeshParts> TerrainRenderer::RebuildAnimatedRenderer(
         const std::vector<AnimBlock>& blocks, int animPhase) const
     {
         // Plates and special geometry go into `mesh` as the loop meets them;
@@ -1610,7 +1606,7 @@ namespace GalaxyEggbert::Game
                 // Temp tile's invisible frames — omit the cube entirely.
                 continue;
             }
-            const Microsoft::Xna::Framework::Vector3 center(block.x, block.y, block.z);
+            const Math::Vec3 center(block.x, block.y, block.z);
             const auto tileUv = m_tileAtlas->GetTileUv(icon);
             // Recover raw grid coordinates (block.x/y/z are already
             // world-space, offset by -kWorldCenterX/Z) for the rotation
@@ -1639,7 +1635,7 @@ namespace GalaxyEggbert::Game
                     upperUv.v1=(tileUv.v0+tileUv.v1)*.5f;
                     constexpr float height=.466f;
                     mesh.AddPlate({block.x,block.y-.5f+height*.5f,block.z},kInnerFlatPlateWidth,height,
-                        plateRotated ? CnaEngine::Graphics::PlateAxis::X : CnaEngine::Graphics::PlateAxis::Z,upperUv);
+                        plateRotated ? Render::PlateAxis::X : Render::PlateAxis::Z,upperUv);
                 }
                 continue;
             }
@@ -1673,14 +1669,14 @@ namespace GalaxyEggbert::Game
 
             if (definition.water)
             {
-                CnaEngine::Graphics::BoxFaces faces;
+                Render::BoxFaces faces;
                 for (std::size_t face = 0; face < faces.size(); ++face)
                     faces[face] = {(block.waterFaces & (1u << face)) != 0, tileUv};
-                AddCenteredBox(cubes, center, Microsoft::Xna::Framework::Vector3(1.0f, 1.0f, 1.0f), faces);
+                AddCenteredBox(cubes, center, Math::Vec3(1.0f, 1.0f, 1.0f), faces);
             }
             else
             {
-                AddCenteredBox(cubes, center, Microsoft::Xna::Framework::Vector3(1.0f, 1.0f, 1.0f), tileUv);
+                AddCenteredBox(cubes, center, Math::Vec3(1.0f, 1.0f, 1.0f), tileUv);
             }
         }
 
@@ -1693,12 +1689,12 @@ namespace GalaxyEggbert::Game
             return nullptr;
         }
 
-        CnaEngine::Graphics::MeshData combined = mesh.Take();
+        Render::MeshData combined = mesh.Take();
         combined.Append(cubes.Mesh());
-        return UploadLitTexturedMeshParts(device, combined);
+        return UploadLitTexturedMeshParts(combined);
     }
 
-    void TerrainRenderer::Update(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int animPhase,
+    void TerrainRenderer::Update(int animPhase,
                                  bool blupiFocused)
     {
         if (blupiFocused != m_blupiFocused)
@@ -1717,11 +1713,11 @@ namespace GalaxyEggbert::Game
 
         if (!m_animBlocks.empty() || m_animRenderer)
         {
-            m_animRenderer = RebuildAnimatedRenderer(device, m_animBlocks, animPhase);
+            m_animRenderer = RebuildAnimatedRenderer(m_animBlocks, animPhase);
         }
         if (!m_waterBlocks.empty() || m_waterRenderer)
         {
-            m_waterRenderer = RebuildAnimatedRenderer(device, m_waterBlocks, animPhase);
+            m_waterRenderer = RebuildAnimatedRenderer(m_waterBlocks, animPhase);
         }
         if (!m_lavaBlocks.empty())
         {
@@ -1731,7 +1727,7 @@ namespace GalaxyEggbert::Game
                          std::max(1, static_cast<int>(lavaAnimation.frameCount));
             if (m_lavaFrames.find(m_lavaIcon) == m_lavaFrames.end())
             {
-                m_lavaFrames[m_lavaIcon] = RebuildAnimatedRenderer(device, m_lavaBlocks, animPhase);
+                m_lavaFrames[m_lavaIcon] = RebuildAnimatedRenderer(m_lavaBlocks, animPhase);
             }
         }
         if (!m_blitzBlocks.empty())
@@ -1743,7 +1739,7 @@ namespace GalaxyEggbert::Game
                                 ? -1 : (std::max(0, animPhase) % animation.frameCount) / 2;
             if (m_blitzStrike >= 0 && m_blitzFrames.find(m_blitzStrike) == m_blitzFrames.end())
             {
-                m_blitzFrames[m_blitzStrike] = RebuildAnimatedRenderer(device, m_blitzBlocks, animPhase);
+                m_blitzFrames[m_blitzStrike] = RebuildAnimatedRenderer(m_blitzBlocks, animPhase);
             }
         }
         if (!m_windBlocks.empty())
@@ -1751,47 +1747,47 @@ namespace GalaxyEggbert::Game
             m_windFrame = std::max(0, animPhase) % 4;
             if (!m_windFrames[static_cast<std::size_t>(m_windFrame)])
             {
-                m_windFrames[static_cast<std::size_t>(m_windFrame)] = BuildWindFrame(device, m_windFrame);
+                m_windFrames[static_cast<std::size_t>(m_windFrame)] = BuildWindFrame(m_windFrame);
             }
         }
     }
 
-    std::unique_ptr<GpuMeshParts> TerrainRenderer::BuildWindFrame(
-        Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int frame) const
+    std::unique_ptr<MeshParts> TerrainRenderer::BuildWindFrame(
+        int frame) const
     {
         // Two crossed plates a cell across, both holding the way the wind blows, its streaks along
         // it: a side wind (110 -X, 114 +X; turned, M3D-0005, along Z) on an upright plate and a
         // level one, an updraught or downdraught (118, 122) on two upright plates.
-        using Microsoft::Xna::Framework::Vector2;
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Vec2;
+        using Math::Vec3;
         auto mesh = MakeLitTexturedMeshBuilder();
         constexpr float h = 0.5f;
         for (const auto& block : m_windBlocks)
         {
             const auto uv = m_tileAtlas->GetTileUv(block.base + frame);
-            const Vector3 c(block.x, block.y, block.z);
+            const Vec3 c(block.x, block.y, block.z);
             const bool side = block.base == 110 || block.base == 114;
             if (side && !block.rotated)
             {
-                mesh.AddPlate(c, 1.0f, 1.0f, CnaEngine::Graphics::PlateAxis::Z, uv);
-                mesh.AddPlate(c, 1.0f, 1.0f, CnaEngine::Graphics::PlateAxis::Y, uv);
+                mesh.AddPlate(c, 1.0f, 1.0f, Render::PlateAxis::Z, uv);
+                mesh.AddPlate(c, 1.0f, 1.0f, Render::PlateAxis::Y, uv);
             }
             else if (side)
             {
-                mesh.AddPlate(c, 1.0f, 1.0f, CnaEngine::Graphics::PlateAxis::X, uv);
+                mesh.AddPlate(c, 1.0f, 1.0f, Render::PlateAxis::X, uv);
                 // Level, its u along +Z (AddPlate's level plate runs u along X).
-                mesh.AddDoubleSidedQuad({Vector3(c.X - h, c.Y, c.Z - h), Vector3(c.X - h, c.Y, c.Z + h),
-                                         Vector3(c.X + h, c.Y, c.Z + h), Vector3(c.X + h, c.Y, c.Z - h)},
-                                        {Vector2(uv.u0, uv.v1), Vector2(uv.u1, uv.v1), Vector2(uv.u1, uv.v0),
-                                         Vector2(uv.u0, uv.v0)});
+                mesh.AddDoubleSidedQuad({Vec3(c.x - h, c.y, c.z - h), Vec3(c.x - h, c.y, c.z + h),
+                                         Vec3(c.x + h, c.y, c.z + h), Vec3(c.x + h, c.y, c.z - h)},
+                                        {Vec2(uv.u0, uv.v1), Vec2(uv.u1, uv.v1), Vec2(uv.u1, uv.v0),
+                                         Vec2(uv.u0, uv.v0)});
             }
             else
             {
-                mesh.AddPlate(c, 1.0f, 1.0f, CnaEngine::Graphics::PlateAxis::Z, uv);
-                mesh.AddPlate(c, 1.0f, 1.0f, CnaEngine::Graphics::PlateAxis::X, uv);
+                mesh.AddPlate(c, 1.0f, 1.0f, Render::PlateAxis::Z, uv);
+                mesh.AddPlate(c, 1.0f, 1.0f, Render::PlateAxis::X, uv);
             }
         }
-        return mesh.Mesh().Empty() ? nullptr : UploadLitTexturedMeshParts(device, mesh.Mesh());
+        return mesh.Mesh().Empty() ? nullptr : UploadLitTexturedMeshParts(mesh.Mesh());
     }
 
     TerrainRenderer::ReliefMeshData TerrainRenderer::BuildReliefMesh(const TerrainReliefTable& reliefs, const TileAtlas& atlas,
@@ -1810,13 +1806,13 @@ namespace GalaxyEggbert::Game
             const auto tile = atlas.GetTileUv(reliefs.TextureIcon(cell.icon));
             if (cell.flatFaces != 0)
             {
-                CnaEngine::Graphics::BoxFaces flat;
+                Render::BoxFaces flat;
                 for (int face = 0; face < 6; ++face)
                 {
                     flat[face].visible = (cell.flatFaces & (1u << face)) != 0;
                     flat[face].uv = cell.flatUv[static_cast<std::size_t>(face)];
                 }
-                AddCenteredBox(mesh, cell.center, Microsoft::Xna::Framework::Vector3(1.0f, 1.0f, 1.0f), flat);
+                AddCenteredBox(mesh, cell.center, Math::Vec3(1.0f, 1.0f, 1.0f), flat);
             }
             for (int face = 0; face < 6; ++face)
             {
@@ -1829,20 +1825,20 @@ namespace GalaxyEggbert::Game
                     // The grass's underside: its soil's colour (the sprite's bottom rows), flat.
                     const float u = tile.u0 + 0.5f * (tile.u1 - tile.u0);
                     const float v = tile.v0 + 0.92f * (tile.v1 - tile.v0);
-                    CnaEngine::Graphics::BoxFaces bottom;
+                    Render::BoxFaces bottom;
                     for (int k = 0; k < 6; ++k)
                     {
                         bottom[k].visible = k == 5;
-                        bottom[k].uv = CnaEngine::Graphics::UvRect{u, v, u, v};
+                        bottom[k].uv = Render::UvRect{u, v, u, v};
                     }
-                    AddCenteredBox(mesh, cell.center, Microsoft::Xna::Framework::Vector3(1.0f, 1.0f, 1.0f), bottom);
+                    AddCenteredBox(mesh, cell.center, Math::Vec3(1.0f, 1.0f, 1.0f), bottom);
                     continue;
                 }
                 if (cell.plate)
                 {
                     // From the cell's middle (AppendReliefFace lays a relief half a block out).
                     const auto& f = kReliefFaceFrames[static_cast<std::size_t>(face)];
-                    const Microsoft::Xna::Framework::Vector3 n(static_cast<float>(f.n[0]), static_cast<float>(f.n[1]),
+                    const Math::Vec3 n(static_cast<float>(f.n[0]), static_cast<float>(f.n[1]),
                                                                static_cast<float>(f.n[2]));
                     AppendReliefFace(mesh, *relief, cell.center - n * 0.5f, face, tile, 0, false);
                     continue;
@@ -1869,7 +1865,7 @@ namespace GalaxyEggbert::Game
         };
         for (const auto& cell : cells)
         {
-            const float centre[3] = {cell.center.X, cell.center.Y, cell.center.Z};
+            const float centre[3] = {cell.center.x, cell.center.y, cell.center.z};
             mix(centre, sizeof(centre));
             mix(&cell.icon, sizeof(cell.icon));
             mix(&cell.faces, sizeof(cell.faces));
@@ -1897,7 +1893,7 @@ namespace GalaxyEggbert::Game
         {
             for (auto& old : previous.m_reliefChunks)
             {
-                if (old.boxMin.X == chunk.boxMin.X && old.boxMin.Y == chunk.boxMin.Y && old.boxMin.Z == chunk.boxMin.Z)
+                if (old.boxMin.x == chunk.boxMin.x && old.boxMin.y == chunk.boxMin.y && old.boxMin.z == chunk.boxMin.z)
                 {
                     if (old.signature == chunk.signature)
                     {
@@ -1910,8 +1906,8 @@ namespace GalaxyEggbert::Game
         }
     }
 
-    void TerrainRenderer::UpdateRelief(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                       const Microsoft::Xna::Framework::Vector3& focus, float radius, int maxBuilds)
+    void TerrainRenderer::UpdateRelief(Render::Device& device,
+                                       const Math::Vec3& focus, float radius, int maxBuilds)
     {
         if (m_reliefs == nullptr)
         {
@@ -1922,11 +1918,11 @@ namespace GalaxyEggbert::Game
             auto meshes = std::make_unique<ReliefMeshes>();
             if (!data.lit.Empty())
             {
-                meshes->lit = UploadLitTexturedMeshParts(device, data.lit);
+                meshes->lit = UploadLitTexturedMeshParts(data.lit);
             }
             if (!data.cut.Empty())
             {
-                meshes->cut = UploadBakedLitTexturedMeshParts(device, std::move(data.cut));
+                meshes->cut = UploadBakedLitTexturedMeshParts(std::move(data.cut));
             }
             return meshes;
         };
@@ -1936,9 +1932,9 @@ namespace GalaxyEggbert::Game
         for (std::size_t i = 0; i < m_reliefChunks.size(); ++i)
         {
             auto& chunk = m_reliefChunks[i];
-            const float dx = std::max({chunk.boxMin.X - focus.X, 0.0f, focus.X - chunk.boxMax.X});
-            const float dy = std::max({chunk.boxMin.Y - focus.Y, 0.0f, focus.Y - chunk.boxMax.Y});
-            const float dz = std::max({chunk.boxMin.Z - focus.Z, 0.0f, focus.Z - chunk.boxMax.Z});
+            const float dx = std::max({chunk.boxMin.x - focus.x, 0.0f, focus.x - chunk.boxMax.x});
+            const float dy = std::max({chunk.boxMin.y - focus.y, 0.0f, focus.y - chunk.boxMax.y});
+            const float dz = std::max({chunk.boxMin.z - focus.z, 0.0f, focus.z - chunk.boxMax.z});
             const float distance = std::sqrt(dx * dx + dy * dy + dz * dz);
             chunk.near = distance <= radius;
             if (chunk.pending.valid())
@@ -2025,36 +2021,36 @@ namespace GalaxyEggbert::Game
         return shown;
     }
 
-    int TerrainRenderer::ReliefPrimitiveCount() const noexcept
+    int TerrainRenderer::ReliefTriangleCount() const noexcept
     {
         int count = 0;
         for (const auto& chunk : m_reliefChunks)
         {
-            count += chunk.near && chunk.relief ? chunk.relief->PrimitiveCount() : 0;
+            count += chunk.near && chunk.relief ? chunk.relief->TriangleCount() : 0;
         }
         return count;
     }
 
-    void TerrainRenderer::Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                 Microsoft::Xna::Framework::Graphics::BasicEffect& effect) const
+    void TerrainRenderer::Draw(Render::Device& device,
+                                 Render::Material& effect) const
     {
         DrawOpaque(device, effect);
         DrawTransparent(device, effect);
     }
 
-    void TerrainRenderer::DrawOpaque(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                       Microsoft::Xna::Framework::Graphics::BasicEffect& effect,
+    void TerrainRenderer::DrawOpaque(Render::Device& device,
+                                       Render::Material& effect,
                                        const TerrainShading* shading) const
     {
-        Microsoft::Xna::Framework::Graphics::Effect* lavaEffect = shading != nullptr ? shading->lava : nullptr;
+        Render::Paint* lavaEffect = shading != nullptr ? shading->lava : nullptr;
         // The static mesh and the far cubes: their occluded shader when the mesh carries the occlusion.
-        Microsoft::Xna::Framework::Graphics::Effect& cubesEffect =
+        Render::Paint& cubesEffect =
             shading != nullptr && shading->occluded != nullptr && m_ambientOcclusion
                 ? *shading->occluded
-                : static_cast<Microsoft::Xna::Framework::Graphics::Effect&>(effect);
-        Microsoft::Xna::Framework::Graphics::Effect& reliefEffect =
+                : static_cast<Render::Paint&>(effect);
+        Render::Paint& reliefEffect =
             shading != nullptr && shading->lit != nullptr ? *shading->lit
-                                                         : static_cast<Microsoft::Xna::Framework::Graphics::Effect&>(effect);
+                                                         : static_cast<Render::Paint&>(effect);
         // The recovered lava pool samples only the tile's solid body (AppendLavaCell).
         // Write its depth before models, including translucent ghost/Hide Blupi: drawing
         // lava in the final blended pass painted pools behind him over his silhouette.
@@ -2080,7 +2076,7 @@ namespace GalaxyEggbert::Game
                 chunk.cubes->Draw(device, cubesEffect);
             }
         }
-        if (reliefGi) shading->reliefGi(nullptr, Microsoft::Xna::Framework::Vector3());
+        if (reliefGi) shading->reliefGi(nullptr, Math::Vec3());
 
         if (m_cutoutEffect && shading != nullptr && shading->cutout != nullptr)
         {
@@ -2105,17 +2101,17 @@ namespace GalaxyEggbert::Game
         {
             // Opaque where drawn, so it writes depth like the static mesh;
             // the clear texels are discarded by the alpha test.
-            m_cutoutEffect->setWorldProperty(effect.getWorldProperty());
-            m_cutoutEffect->setViewProperty(effect.getViewProperty());
-            m_cutoutEffect->setProjectionProperty(effect.getProjectionProperty());
-            m_cutoutEffect->setTextureProperty(effect.getTextureProperty());
+            m_cutoutEffect->world = effect.world;
+            m_cutoutEffect->view = effect.view;
+            m_cutoutEffect->projection = effect.projection;
+            m_cutoutEffect->texture = effect.texture;
             // And its fog (the effects layer's; off otherwise).
-            m_cutoutEffect->setFogEnabledProperty(effect.getFogEnabledProperty());
-            if (effect.getFogEnabledProperty())
+            m_cutoutEffect->fog.on = effect.fog.on;
+            if (effect.fog.on)
             {
-                m_cutoutEffect->setFogColorProperty(effect.getFogColorProperty());
-                m_cutoutEffect->setFogStartProperty(effect.getFogStartProperty());
-                m_cutoutEffect->setFogEndProperty(effect.getFogEndProperty());
+                m_cutoutEffect->fog.color = effect.fog.color;
+                m_cutoutEffect->fog.start = effect.fog.start;
+                m_cutoutEffect->fog.end = effect.fog.end;
             }
             DrawChunks(device, &StaticChunk::cutout, *m_cutoutEffect);
             for (const auto& chunk : m_reliefChunks)
@@ -2135,14 +2131,14 @@ namespace GalaxyEggbert::Game
         }
     }
 
-    void TerrainRenderer::DrawTransparent(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                            Microsoft::Xna::Framework::Graphics::BasicEffect& effect,
+    void TerrainRenderer::DrawTransparent(Render::Device& device,
+                                            Render::Material& effect,
                                             const TerrainShading* shading) const
     {
-        Microsoft::Xna::Framework::Graphics::Effect* waterEffect = shading != nullptr ? shading->water : nullptr;
+        Render::Paint* waterEffect = shading != nullptr ? shading->water : nullptr;
         const auto blitz = m_blitzFrames.find(m_blitzStrike);
-        const GpuMeshParts* blitzRenderer = blitz != m_blitzFrames.end() ? blitz->second.get() : nullptr;
-        const GpuMeshParts* windRenderer =
+        const MeshParts* blitzRenderer = blitz != m_blitzFrames.end() ? blitz->second.get() : nullptr;
+        const MeshParts* windRenderer =
             m_windFrame >= 0 ? m_windFrames[static_cast<std::size_t>(m_windFrame)].get() : nullptr;
         if (m_animRenderer || m_waterRenderer || AnyChunk(&StaticChunk::transparent) || blitzRenderer ||
             windRenderer)
@@ -2170,10 +2166,10 @@ namespace GalaxyEggbert::Game
             // state for all three, so one state change covers all draws.
             // State is restored to Opaque/Default afterward so the caller's
             // own state isn't disturbed.
-            using Microsoft::Xna::Framework::Graphics::BlendState;
-            using Microsoft::Xna::Framework::Graphics::DepthStencilState;
-            device.setBlendStateProperty(BlendState::NonPremultiplied);
-            device.setDepthStencilStateProperty(DepthStencilState::DepthRead);
+            using Render::Blend;
+            using Render::Depth;
+            device.state.blend = Blend::Alpha;
+            device.state.depth = Depth::ReadOnly;
             DrawChunks(device, &StaticChunk::transparent, effect);
             if (m_animRenderer)
             {
@@ -2191,15 +2187,15 @@ namespace GalaxyEggbert::Game
             {
                 m_waterRenderer->Draw(device, waterEffect != nullptr ? *waterEffect : effect);
             }
-            device.setDepthStencilStateProperty(DepthStencilState::Default);
-            device.setBlendStateProperty(BlendState::Opaque);
+            device.state.depth = Depth::ReadWrite;
+            device.state.blend = Blend::Opaque;
         }
     }
 
-    void TerrainRenderer::DrawGeometryPass(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                           Microsoft::Xna::Framework::Graphics::Effect& colored,
-                                           Microsoft::Xna::Framework::Graphics::Effect& plain,
-                                           Microsoft::Xna::Framework::Graphics::Effect& cutout) const
+    void TerrainRenderer::DrawGeometryPass(Render::Device& device,
+                                           Render::Paint& colored,
+                                           Render::Paint& plain,
+                                           Render::Paint& cutout) const
     {
         // As DrawShadowCasters, each mesh with the program of its vertices: the baked-colour meshes
         // (with the occlusion) `colored`, the others `plain`.
@@ -2238,8 +2234,8 @@ namespace GalaxyEggbert::Game
         DrawChunks(device, &StaticChunk::cutout, cutout);
     }
 
-    void TerrainRenderer::DrawWater(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                    Microsoft::Xna::Framework::Graphics::Effect& effect) const
+    void TerrainRenderer::DrawWater(Render::Device& device,
+                                    Render::Paint& effect) const
     {
         if (m_waterRenderer)
         {
@@ -2247,9 +2243,9 @@ namespace GalaxyEggbert::Game
         }
     }
 
-    void TerrainRenderer::DrawShadowCasters(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                            Microsoft::Xna::Framework::Graphics::Effect& solid,
-                                            Microsoft::Xna::Framework::Graphics::Effect& cutout) const
+    void TerrainRenderer::DrawShadowCasters(Render::Device& device,
+                                            Render::Paint& solid,
+                                            Render::Paint& cutout) const
     {
         const auto lava = m_lavaFrames.find(m_lavaIcon);
         if (lava != m_lavaFrames.end() && lava->second)
@@ -2285,9 +2281,9 @@ namespace GalaxyEggbert::Game
         DrawChunks(device, &StaticChunk::cutout, cutout);
     }
 
-    std::vector<Microsoft::Xna::Framework::Vector3> TerrainRenderer::LavaCells() const
+    std::vector<Math::Vec3> TerrainRenderer::LavaCells() const
     {
-        std::vector<Microsoft::Xna::Framework::Vector3> cells;
+        std::vector<Math::Vec3> cells;
         cells.reserve(m_lavaBlocks.size());
         for (const auto& block : m_lavaBlocks)
         {
@@ -2296,9 +2292,9 @@ namespace GalaxyEggbert::Game
         return cells;
     }
 
-    std::vector<Microsoft::Xna::Framework::Vector3> TerrainRenderer::BlitzCells() const
+    std::vector<Math::Vec3> TerrainRenderer::BlitzCells() const
     {
-        std::vector<Microsoft::Xna::Framework::Vector3> cells;
+        std::vector<Math::Vec3> cells;
         cells.reserve(m_blitzBlocks.size());
         for (const auto& block : m_blitzBlocks)
         {
@@ -2307,8 +2303,8 @@ namespace GalaxyEggbert::Game
         return cells;
     }
 
-    void TerrainRenderer::DrawGrass(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                      Microsoft::Xna::Framework::Graphics::Effect& grassEffect) const
+    void TerrainRenderer::DrawGrass(Render::Device& device,
+                                      Render::Paint& grassEffect) const
     {
         DrawChunks(device, &StaticChunk::grass, grassEffect);
         for (const auto& chunk : m_reliefChunks)
@@ -2337,20 +2333,20 @@ namespace GalaxyEggbert::Game
                ReliefCubeCount(m_reliefChunks, true);
     }
 
-    int TerrainRenderer::PrimitiveCount() const noexcept
+    int TerrainRenderer::TriangleCount() const noexcept
     {
         int count = 0;
         for (const auto& chunk : m_staticChunks)
         {
             for (const auto* mesh : {chunk.opaque.get(), chunk.transparent.get(), chunk.cutout.get(), chunk.grass.get()})
             {
-                count += mesh != nullptr ? mesh->PrimitiveCount() : 0;
+                count += mesh != nullptr ? mesh->TriangleCount() : 0;
             }
         }
         return count +
-               (m_animRenderer ? m_animRenderer->PrimitiveCount() : 0) +
-               (m_lavaFrames.count(m_lavaIcon) != 0 && m_lavaFrames.at(m_lavaIcon) ? m_lavaFrames.at(m_lavaIcon)->PrimitiveCount() : 0) +
-               (m_waterRenderer ? m_waterRenderer->PrimitiveCount() : 0) +
+               (m_animRenderer ? m_animRenderer->TriangleCount() : 0) +
+               (m_lavaFrames.count(m_lavaIcon) != 0 && m_lavaFrames.at(m_lavaIcon) ? m_lavaFrames.at(m_lavaIcon)->TriangleCount() : 0) +
+               (m_waterRenderer ? m_waterRenderer->TriangleCount() : 0) +
                ReliefCubeCount(m_reliefChunks, false);
     }
 }

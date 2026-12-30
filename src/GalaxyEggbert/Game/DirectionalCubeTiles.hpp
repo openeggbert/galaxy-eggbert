@@ -1,6 +1,6 @@
 #pragma once
 
-#include <CnaEngine/Graphics/MeshBuilder.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 
 #include <cstdint>
 
@@ -58,9 +58,9 @@ namespace GalaxyEggbert::Game
     //
     // @p texturedSide turns a tile textured on one side only (SingleTexturedSide()) to that side
     // (a BoxFace index, 0-3); -1 keeps its default side.
-    void ConfigureDirectionalCubeFaces(int icon, const CnaEngine::Graphics::UvRect& tileUv,
-                                       const CnaEngine::Graphics::UvRect& icon107Uv,
-                                       CnaEngine::Graphics::BoxFaces& outFaces, int texturedSide = -1);
+    void ConfigureDirectionalCubeFaces(int icon, const Render::UvRect& tileUv,
+                                       const Render::UvRect& icon107Uv,
+                                       Render::BoxFaces& outFaces, int texturedSide = -1);
 
     // The side (a BoxFace index: 0 +Z, 1 -Z, 2 +X, 3 -X) a tile textured on one side only shows its
     // texture on, or -1 for any other tile. The owner's answer for these tiles (questionnaire round

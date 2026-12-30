@@ -3,8 +3,13 @@
 #include "GameInternal.hpp"
 
 #include <GalaxyEggbert/Game/TerrainMaps.hpp>
-#include <GalaxyEggbert/Game/TextureScale.hpp>
-#include <Microsoft/Xna/Framework/Graphics/GraphicsAdapter.hpp>
+#include <GalaxyEggbert/Game/ScaledTexture.hpp>
+#include <GalaxyEggbert/Assets/SkinnedModel.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 #include <GalaxyEggbert/Game/WaterSurface.hpp>
 #include <GalaxyEggbert/Game/CheatConfig.hpp>
 #include <GalaxyEggbert/Game/DebugOverlay.hpp>
@@ -38,22 +43,9 @@
 #include <GalaxyEggbert/Game/ObjectVerticalPlacement.hpp>
 #include <GalaxyEggbert/Game/TerrainLighting.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
-#include <Microsoft/Xna/Framework/Graphics/RasterizerState.hpp>
-#include <Microsoft/Xna/Framework/Color.hpp>
-#include <Microsoft/Xna/Framework/Input/GamePad.hpp>
-#include <Microsoft/Xna/Framework/Input/Keyboard.hpp>
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
-#include <Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp>
-#include <Microsoft/Xna/Framework/Rectangle.hpp>
-#include <Microsoft/Xna/Framework/Graphics/ModelMeshPart.hpp>
-#include <Microsoft/Xna/Framework/Graphics/PrimitiveType.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/SamplerState.hpp>
 
 #include <algorithm>
-#include <Microsoft/Xna/Framework/BoundingFrustum.hpp>
-#include <Microsoft/Xna/Framework/BoundingSphere.hpp>
-#include <Microsoft/Xna/Framework/ContainmentType.hpp>
 #include <chrono>
 #include <unordered_set>
 #include <cmath>
@@ -78,10 +70,10 @@
 
 #include "GameHelpers.hpp"
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     using namespace GalaxyEggbert::Game;
-    using namespace GalaxyEggbert::CNA::detail;
+    using namespace GalaxyEggbert::App::detail;
 
     void GalaxyEggbertGame::LoadContent()
     {
@@ -140,7 +132,7 @@ namespace GalaxyEggbert::CNA
 
         // Static terrain mesh for the loaded world (plan.md E3D-MIG-054) —
         // one box per non-air cell, textured via TileAtlas.
-        auto& device = getGraphicsDeviceProperty();
+        auto& device = device_;
 
         // The textures' size for this run (TextureScale.hpp: the Setup's "Textures", GALAXY_TEXTURES, or
         // auto: 2x with Ultra on a display at least 1000 pixels tall), decided once before any texture loads.
@@ -148,9 +140,7 @@ namespace GalaxyEggbert::CNA
         // effects-high's frame differ, 2026-11-10); GALAXY_TEXTURES still overrides.
         GalaxyEggbert::Game::SetTextureScaleSetting(goldenCaptureMode_ || goldenTraceMode_ ? 1
                                                                                           : saveData_.GetTextureScale());
-        const int displayHeight = Microsoft::Xna::Framework::Graphics::GraphicsAdapter::getDefaultAdapterProperty()
-                                      .getCurrentDisplayModeProperty()
-                                      .getHeightProperty();
+        const int displayHeight = Platform::DisplayHeight();
         const int wantedTextureScale = GalaxyEggbert::Game::ResolveTextureScale(
             displayHeight, EffectsLevel() >= GalaxyEggbert::Game::SaveData::kEffectsLevelUltra);
         std::cout << "GalaxyEggbertCNA: textures " << wantedTextureScale << "x (setting "
@@ -158,29 +148,25 @@ namespace GalaxyEggbert::CNA
                   << EffectsLevel() << ")." << std::endl;
 
         // object-m.png was already copied next to this binary at build time
-        // (plan.md E3D-MIG-030); loaded directly via CNA's own Texture2D —
-        // no mobile-eggbert Pixmap reuse (SpriteBatch-coupled, not usable for
-        // this 3D BasicEffect draw path). Content/icons2x/object-m.png when 2x is wanted: twice the size,
+        // (plan.md E3D-MIG-030). Content/icons2x/object-m.png when 2x is wanted: twice the size,
         // every tile and gap twice as large, so every texel step below takes the scale.
         int terrainScale = 1;
-        terrainTexture_ = Microsoft::Xna::Framework::Graphics::Texture2D(
-            GalaxyEggbert::Game::ScaledContentPath("Content/icons/object-m.png", &terrainScale), device);
+        Render::Image terrainSheet =
+            Render::LoadPng(GalaxyEggbert::Game::ScaledContentPath("Content/icons/object-m.png", &terrainScale));
         GalaxyEggbert::Game::SetTextureScale(&terrainTexture_, terrainScale);
         terrainTileAtlas_ = GalaxyEggbert::Game::TileAtlas(GalaxyEggbert::Game::TileAtlas::Layout::Padded, terrainScale);
         std::cout << "GalaxyEggbertCNA: terrain texture loaded — "
-                  << terrainTexture_.getWidthProperty() << "x"
-                  << terrainTexture_.getHeightProperty() << " px." << std::endl;
+                  << terrainSheet.width << "x"
+                  << terrainSheet.height << " px." << std::endl;
         {
             // Which tiles are sprites on clear texels, for the terrain's passes (TileCoverage.hpp).
-            const int width = terrainTexture_.getWidthProperty();
-            const int height = terrainTexture_.getHeightProperty();
-            std::vector<Microsoft::Xna::Framework::Color> texels(static_cast<std::size_t>(width) *
-                                                                 static_cast<std::size_t>(height));
-            terrainTexture_.GetData(texels.data(), static_cast<int>(texels.size()));
+            const int width = terrainSheet.width;
+            const int height = terrainSheet.height;
+            auto& texels = terrainSheet.pixels;
             std::vector<std::uint8_t> alpha(texels.size());
             for (std::size_t i = 0; i < texels.size(); ++i)
             {
-                alpha[i] = texels[i].getAProperty();
+                alpha[i] = texels[i].a;
             }
             tileCoverage_ = GalaxyEggbert::Game::ClassifyTileSheet(alpha.data(), width, height, terrainScale);
             GalaxyEggbert::Game::MarkSeeThroughTiles(tileCoverage_); // the cheese's holes (Q-010)
@@ -215,19 +201,19 @@ namespace GalaxyEggbert::CNA
             std::vector<std::uint8_t> rgba(texels.size() * 4);
             for (std::size_t i = 0; i < texels.size(); ++i)
             {
-                rgba[i * 4 + 0] = texels[i].getRProperty();
-                rgba[i * 4 + 1] = texels[i].getGProperty();
-                rgba[i * 4 + 2] = texels[i].getBProperty();
-                rgba[i * 4 + 3] = texels[i].getAProperty();
+                rgba[i * 4 + 0] = texels[i].r;
+                rgba[i * 4 + 1] = texels[i].g;
+                rgba[i * 4 + 2] = texels[i].b;
+                rgba[i * 4 + 3] = texels[i].a;
             }
             GalaxyEggbert::Game::FillBrickEdgesFromWholeBrick(rgba.data(), width, height, terrainScale); // Q-011
             GalaxyEggbert::Game::FillOpaqueTilesClearTexels(rgba.data(), width, height, tileCoverage_, terrainScale);
             for (std::size_t i = 0; i < texels.size(); ++i)
             {
-                texels[i] = Microsoft::Xna::Framework::Color(rgba[i * 4 + 0], rgba[i * 4 + 1], rgba[i * 4 + 2],
+                texels[i] = Math::Color(rgba[i * 4 + 0], rgba[i * 4 + 1], rgba[i * 4 + 2],
                                                              rgba[i * 4 + 3]);
             }
-            terrainTexture_.SetData(texels.data(), static_cast<int>(texels.size()));
+            terrainTexture_ = Render::Texture(terrainSheet);
             // The terrain's padded copy with its mip levels (TileAtlas.hpp Layout::Padded): distant
             // floors no longer shimmer into rings.
             const auto padded = terrainTileAtlas_.Padded();
@@ -236,7 +222,7 @@ namespace GalaxyEggbert::CNA
             auto level = GalaxyEggbert::Game::BuildPaddedSheet(rgba.data(), width, height, terrainScale);
             // Each block type's colour for Ultra's light from around (TerrainGi.hpp): its padded tile's
             // mean (the inner tile, its border being copies of its edge).
-            terrainGi_.albedo.assign(1024, Microsoft::Xna::Framework::Vector3(0.2f, 0.2f, 0.2f));
+            terrainGi_.albedo.assign(1024, Math::Vec3(0.2f, 0.2f, 0.2f));
             for (int type = 1; type < static_cast<int>(terrainGi_.albedo.size()); ++type)
             {
                 const auto uv = terrainTileAtlas_.GetTileUv(type);
@@ -254,7 +240,7 @@ namespace GalaxyEggbert::CNA
                 using GalaxyEggbert::Game::TileAtlas;
                 const auto tint = [&](std::initializer_list<int> icons)
                 {
-                    Microsoft::Xna::Framework::Vector4 sum(0.0f, 0.0f, 0.0f, 0.0f);
+                    Math::Vec4 sum(0.0f, 0.0f, 0.0f, 0.0f);
                     int frames = 0;
                     for (const int icon : icons)
                     {
@@ -262,7 +248,7 @@ namespace GalaxyEggbert::CNA
                         const int y0 = padded.border + (icon / TileAtlas::kPaddedColumns) * padded.pitch;
                         const auto t = GalaxyEggbert::Game::TileTint(level.data(), kPadW, x0, y0, x0 + padded.tile,
                                                                      y0 + padded.tile);
-                        if (t.W <= 0.0f) continue;
+                        if (t.w <= 0.0f) continue;
                         sum = sum + t;
                         ++frames;
                     }
@@ -270,134 +256,85 @@ namespace GalaxyEggbert::CNA
                 };
                 waterBodies_ = {tint({92, 93, 94, 95}), tint({91, 96, 97, 98})};
             }
-            terrainMipTexture_ = Microsoft::Xna::Framework::Graphics::Texture2D(
-                device, kPadW, kPadH, /*mipMap=*/true, Microsoft::Xna::Framework::Graphics::SurfaceFormat::Color);
-            int levelW = kPadW, levelH = kPadH;
-            const int levels = terrainMipTexture_.getLevelCountProperty();
-            for (int mip = 0; mip < levels; ++mip)
-            {
-                std::vector<Microsoft::Xna::Framework::Color> colors(static_cast<std::size_t>(levelW) * levelH);
-                for (std::size_t i = 0; i < colors.size(); ++i)
-                {
-                    colors[i] = Microsoft::Xna::Framework::Color(level[i * 4 + 0], level[i * 4 + 1], level[i * 4 + 2],
-                                                                 level[i * 4 + 3]);
-                }
-                terrainMipTexture_.SetData(mip, nullptr, colors.data(), 0, static_cast<int>(colors.size()));
-                if (mip + 1 < levels)
-                {
-                    level = GalaxyEggbert::Game::DownsampleHalf(level, levelW, levelH);
-                    levelW = std::max(1, levelW / 2);
-                    levelH = std::max(1, levelH / 2);
-                }
-            }
+            terrainMipTexture_ = Render::Texture(ImageLevels(level, kPadW, kPadH));
+            terrainSheetPadded_ = std::move(level);
         }
         RebuildWorldPresentation();
 
-        terrainEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-        terrainEffect_->VertexColorEnabled = false;
-        terrainEffect_->setTextureEnabledProperty(true);
+        terrainEffect_ = std::make_unique<Render::Material>();
+        terrainEffect_->vertexColors = false;
         ApplyTerrainLighting(*terrainEffect_);
-        terrainEffect_->setTextureProperty(&terrainMipTexture_);
+        terrainEffect_->texture = &terrainMipTexture_;
 
         // Icon 107's grass-top overlay (NEXT.md §8 task 3) — genuinely
         // separate from object-m.png, copied next to this binary from
         // textures3d/ (like worlds3d/, see CMakeLists.txt's POST_BUILD
         // step), not from mobile-eggbert's Content/.
-        grassTexture_ = Microsoft::Xna::Framework::Graphics::Texture2D("textures3d/grass_top.png", device);
+        grassTexture_ = Render::Texture(Render::LoadPng("textures3d/grass_top.png"));
         std::cout << "GalaxyEggbertCNA: grass texture loaded — "
-                  << grassTexture_.getWidthProperty() << "x"
-                  << grassTexture_.getHeightProperty() << " px." << std::endl;
-        grassEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-        grassEffect_->VertexColorEnabled = false;
-        grassEffect_->setTextureEnabledProperty(true);
+                  << grassTexture_.Width() << "x"
+                  << grassTexture_.Height() << " px." << std::endl;
+        grassEffect_ = std::make_unique<Render::Material>();
+        grassEffect_->vertexColors = false;
         ApplyTerrainLighting(*grassEffect_);
-        grassEffect_->setTextureProperty(&grassTexture_);
+        grassEffect_->texture = &grassTexture_;
 
         // Real mobile-eggbert bottom HUD + the interim animation-state
         // indicator (2026-07-10, see Hud.hpp -- loads its own texture
         // instances, including text.png/pad.png which nothing else loads).
-        hud_.LoadContent(device);
+        hud_.LoadContent();
 
         // Real mobile-eggbert on-screen touch controls (2026-07-13, see
         // InputPad.hpp -- loads its own pad.png instance plus
         // Content/backgrounds/pause.png and blupiyoupie.png, which
         // nothing else loads).
-        inputPad_.LoadContent(device);
+        inputPad_.LoadContent();
 
         // Billboard rendering for MoveObjects (15-3d-render-mapping-design.md
         // §5/§7) — element.png from the approved mobile-eggbert assets.
-        {
-            int scale = 1;
-            objectTexture_ = Microsoft::Xna::Framework::Graphics::Texture2D(
-                GalaxyEggbert::Game::ScaledContentPath("Content/icons/element.png", &scale), device);
-            GalaxyEggbert::Game::SetTextureScale(&objectTexture_, scale);
-        }
-        objectEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-        objectEffect_->VertexColorEnabled = false;
-        objectEffect_->setTextureEnabledProperty(true);
-        objectEffect_->setTextureProperty(&objectTexture_);
+        GalaxyEggbert::Game::LoadScaledTexture(objectTexture_, "Content/icons/element.png");
+        objectEffect_ = std::make_unique<Render::Material>();
+        objectEffect_->vertexColors = false;
+        objectEffect_->texture = &objectTexture_;
         std::cout << "GalaxyEggbertCNA: " << worldRuntime_.GetMobileObjects().size()
                   << " MoveObject(s) parsed for billboard rendering." << std::endl;
 
         // Billboard rendering for object-m.png-sourced MoveObjects
         // (ObjectDefinitionRegistry, NEXT.md §3) -- reuses
         // terrainTexture_ (object-m.png), same reasoning as bigDecorEffect_.
-        objectMPngEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-        objectMPngEffect_->VertexColorEnabled = false;
-        objectMPngEffect_->setTextureEnabledProperty(true);
-        objectMPngEffect_->setTextureProperty(&terrainTexture_);
+        objectMPngEffect_ = std::make_unique<Render::Material>();
+        objectMPngEffect_->vertexColors = false;
+        objectMPngEffect_->texture = &terrainTexture_;
 
         // Billboard rendering for explo.png-sourced MoveObjects
         // (ObjectDefinitionRegistry, NEXT.md §3) -- explo.png isn't
         // loaded anywhere else in GalaxyEggbertCNA, so this is a genuinely
         // new texture load (already copied next to this binary at build
         // time, same mechanism as element.png/object-m.png).
-        {
-            int scale = 1;
-            exploTexture_ = Microsoft::Xna::Framework::Graphics::Texture2D(
-                GalaxyEggbert::Game::ScaledContentPath("Content/icons/explo.png", &scale), device);
-            GalaxyEggbert::Game::SetTextureScale(&exploTexture_, scale);
-        }
-        exploEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-        exploEffect_->VertexColorEnabled = false;
-        exploEffect_->setTextureEnabledProperty(true);
-        exploEffect_->setTextureProperty(&exploTexture_);
+        GalaxyEggbert::Game::LoadScaledTexture(exploTexture_, "Content/icons/explo.png");
+        exploEffect_ = std::make_unique<Render::Material>();
+        exploEffect_->vertexColors = false;
+        exploEffect_->texture = &exploTexture_;
 
         // Billboard rendering for Blupi-skin MoveObjects
-        // (ObjectDefinitionRegistry, NEXT.md §3) -- separate
-        // Texture2D instances from blupiIconTexture_ above even though
-        // ObjectType200 loads the same blupi.png file, since that one is
-        // owned by the 2D SpriteBatch HUD path, not this 3D BasicEffect path.
-        {
-            int scale = 1;
-            blupiObjectTexture_ = Microsoft::Xna::Framework::Graphics::Texture2D(
-                GalaxyEggbert::Game::ScaledContentPath("Content/icons/blupi.png", &scale), device);
-            GalaxyEggbert::Game::SetTextureScale(&blupiObjectTexture_, scale);
-        }
-        blupiObjectEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-        blupiObjectEffect_->VertexColorEnabled = false;
-        blupiObjectEffect_->setTextureEnabledProperty(true);
-        blupiObjectEffect_->setTextureProperty(&blupiObjectTexture_);
+        // (ObjectDefinitionRegistry, NEXT.md §3). The HUD loads blupi.png too, for itself.
+        GalaxyEggbert::Game::LoadScaledTexture(blupiObjectTexture_, "Content/icons/blupi.png");
+        blupiObjectEffect_ = std::make_unique<Render::Material>();
+        blupiObjectEffect_->vertexColors = false;
+        blupiObjectEffect_->texture = &blupiObjectTexture_;
 
-        {
-            int scale = 1;
-            blupi1ObjectTexture_ = Microsoft::Xna::Framework::Graphics::Texture2D(
-                GalaxyEggbert::Game::ScaledContentPath("Content/icons/blupi1.png", &scale), device);
-            GalaxyEggbert::Game::SetTextureScale(&blupi1ObjectTexture_, scale);
-        }
-        blupi1ObjectEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-        blupi1ObjectEffect_->VertexColorEnabled = false;
-        blupi1ObjectEffect_->setTextureEnabledProperty(true);
-        blupi1ObjectEffect_->setTextureProperty(&blupi1ObjectTexture_);
+        GalaxyEggbert::Game::LoadScaledTexture(blupi1ObjectTexture_, "Content/icons/blupi1.png");
+        blupi1ObjectEffect_ = std::make_unique<Render::Material>();
+        blupi1ObjectEffect_->vertexColors = false;
+        blupi1ObjectEffect_->texture = &blupi1ObjectTexture_;
 
         // Billboard rendering for BigDecor: cells. Eggbert 2 renders this
         // layer through CHEXPLO (Decor.cpp's QuickIcon(channel=9,...)), so
         // ids such as Palmtree=16 must sample explo.png, not object-m.png
         // where icon 16 is an unrelated blue triangular mechanical tile.
-        bigDecorEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-        bigDecorEffect_->VertexColorEnabled = false;
-        bigDecorEffect_->setTextureEnabledProperty(true);
-        bigDecorEffect_->setTextureProperty(&exploTexture_);
+        bigDecorEffect_ = std::make_unique<Render::Material>();
+        bigDecorEffect_->vertexColors = false;
+        bigDecorEffect_->texture = &exploTexture_;
 
         std::cout << "GalaxyEggbertCNA: " << bigDecorCells_.size()
                   << " BigDecor cell(s) parsed for billboard rendering." << std::endl;
@@ -413,11 +350,10 @@ namespace GalaxyEggbert::CNA
         // formulas that need a fresh icon/UV lookup each frame to actually
         // animate, unlike a build-once-and-cache mesh.
         {
-            objectCubeEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-            objectCubeEffect_->VertexColorEnabled = false;
-            objectCubeEffect_->setTextureEnabledProperty(true);
+            objectCubeEffect_ = std::make_unique<Render::Material>();
+            objectCubeEffect_->vertexColors = false;
             ApplyTerrainLighting(*objectCubeEffect_);
-            objectCubeEffect_->setTextureProperty(&terrainTexture_);
+            objectCubeEffect_->texture = &terrainTexture_;
 
             int cubeObjectCount = 0;
             for (const auto& obj : worldRuntime_.GetMobileObjects())
@@ -429,46 +365,28 @@ namespace GalaxyEggbert::CNA
                       << " platform-lift/crate cube object(s) found." << std::endl;
         }
 
-        // Third-person-mode 3D model (2026-07-09, NEXT.md §3) -- CNA's
-        // generic SkinnedModelEXT/SkinnedEffect path, see this class's own
-        // header comment and ../cna/docs/skinned-model-ext.md.
-        // ContentManager's RootDirectory is pointed at avatars3d/ (not the
-        // default "Content", which is mobile-eggbert's own tree, fully
-        // re-copied fresh on every build -- see the textures3d/ comment
-        // above for the same reasoning) so Load<>'s asset name is relative
-        // to avatars3d/ itself. Currently unused elsewhere in this class,
-        // so repointing its RootDirectory here can't break anything else.
+        // The 3D models (Assets::SkinnedModel).
         {
             const std::string realModelManifest = "avatars3d/blupi/avatar.skinnedmodel.json";
             const std::string blupiModelManifest = "avatars3d/blupi_placeholder/avatar.skinnedmodel.json";
             blupiModelIsReal_ = std::filesystem::exists(realModelManifest);
             if (blupiModelIsReal_ || std::filesystem::exists(blupiModelManifest))
             {
-                auto& content = getContentProperty();
-                // Relative on every platform: on Android CNA reads the packaged assets, and since cna
-                // 0b8424e9b lists each APK directory once (UB-006; the absolute root into internal
-                // storage that worked round it is gone).
-                content.setRootDirectoryProperty("avatars3d");
-                blupiModel_ = content.Load<std::shared_ptr<Microsoft::Xna::Framework::Graphics::SkinnedModelEXT>>(
-                    blupiModelIsReal_ ? "blupi/avatar" : "blupi_placeholder/avatar");
+                blupiModel_ = LoadModel(blupiModelIsReal_ ? "blupi" : "blupi_placeholder");
 
-                blupiEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::SkinnedEffect>(device);
-                blupiEffect_->setAmbientLightColorProperty(
-                    Microsoft::Xna::Framework::Vector3(0.35f, 0.35f, 0.35f));
-                auto& keyLight = blupiEffect_->getDirectionalLight0Property();
-                keyLight.setEnabledProperty(true);
-                keyLight.setDiffuseColorProperty(
-                    Microsoft::Xna::Framework::Vector3(1.0f, 1.0f, 1.0f));
-                keyLight.setSpecularColorProperty(Microsoft::Xna::Framework::Vector3::Zero);
-                keyLight.setDirectionProperty(
-                    Microsoft::Xna::Framework::Vector3(-0.4f, -0.6f, -0.7f));
-                blupiEffect_->getDirectionalLight1Property().setEnabledProperty(false);
-                blupiEffect_->getDirectionalLight2Property().setEnabledProperty(false);
-                blupiEffect_->setSpecularColorProperty(Microsoft::Xna::Framework::Vector3::Zero);
-                blupiEffect_->setEmissiveColorProperty(Microsoft::Xna::Framework::Vector3::Zero);
+                blupiEffect_ = std::make_unique<Render::Material>();
+                blupiEffect_->lit = true;
+                blupiEffect_->ambient = Math::Vec3(0.35f, 0.35f, 0.35f);
+                auto& keyLight = blupiEffect_->lights[0];
+                keyLight.on = true;
+                keyLight.diffuse = Math::Vec3(1.0f, 1.0f, 1.0f);
+                keyLight.specular = Math::Vec3();
+                keyLight.direction = Math::Vec3(-0.4f, -0.6f, -0.7f);
+                blupiEffect_->lights[1].on = false;
+                blupiEffect_->specular = Math::Vec3();
+                blupiEffect_->emissive = Math::Vec3();
                 // Keep the placeholder's established warm fallback tint.
-                blupiEffect_->setDiffuseColorProperty(
-                    Microsoft::Xna::Framework::Color::NavajoWhite.ToVector3());
+                blupiEffect_->diffuse = Math::Colors::NavajoWhite.ToVec3();
                 if (blupiModelIsReal_)
                 {
                     // The real model's part textures carry its colours
@@ -478,18 +396,17 @@ namespace GalaxyEggbert::CNA
                     // camera mostly sees his back, which that key light
                     // leaves at ambient only, so a weaker opposite light fills
                     // it in.
-                    blupiEffect_->setDiffuseColorProperty(Microsoft::Xna::Framework::Vector3::One);
-                    blupiEffect_->setAmbientLightColorProperty(
-                        Microsoft::Xna::Framework::Vector3(0.45f, 0.45f, 0.45f));
-                    keyLight.setDiffuseColorProperty(Microsoft::Xna::Framework::Vector3(0.55f, 0.55f, 0.55f));
-                    keyLight.setSpecularColorProperty(Microsoft::Xna::Framework::Vector3(0.3f, 0.3f, 0.3f));
-                    auto& fillLight = blupiEffect_->getDirectionalLight1Property();
-                    fillLight.setEnabledProperty(true);
-                    fillLight.setDiffuseColorProperty(Microsoft::Xna::Framework::Vector3(0.35f, 0.35f, 0.35f));
-                    fillLight.setSpecularColorProperty(Microsoft::Xna::Framework::Vector3::Zero);
-                    fillLight.setDirectionProperty(Microsoft::Xna::Framework::Vector3(0.4f, -0.6f, 0.7f));
-                    blupiEffect_->setSpecularColorProperty(Microsoft::Xna::Framework::Vector3::One);
-                    blupiEffect_->setSpecularPowerProperty(24.0f);
+                    blupiEffect_->diffuse = Math::Vec3(1.0f);
+                    blupiEffect_->ambient = Math::Vec3(0.45f, 0.45f, 0.45f);
+                    keyLight.diffuse = Math::Vec3(0.55f, 0.55f, 0.55f);
+                    keyLight.specular = Math::Vec3(0.3f, 0.3f, 0.3f);
+                    auto& fillLight = blupiEffect_->lights[1];
+                    fillLight.on = true;
+                    fillLight.diffuse = Math::Vec3(0.35f, 0.35f, 0.35f);
+                    fillLight.specular = Math::Vec3();
+                    fillLight.direction = Math::Vec3(0.4f, -0.6f, 0.7f);
+                    blupiEffect_->specular = Math::Vec3(1.0f);
+                    blupiEffect_->specularPower = 24.0f;
                 }
                 if (blupiModelIsReal_)
                 {
@@ -514,7 +431,9 @@ namespace GalaxyEggbert::CNA
                         {
                             std::string file;
                             in >> file;
-                            blupiFaces_.emplace_back("avatars3d/blupi/" + file, device);
+                            const std::string path = "avatars3d/blupi/" + file;
+                            blupiFaces_.emplace_back(Render::LoadPng(path));
+                            blupiFaceFiles_.push_back(path);
                         }
                         else if (kind == "clip")
                         {
@@ -539,8 +458,7 @@ namespace GalaxyEggbert::CNA
                             in >> name;
                             blupiVehicles_.emplace_back(
                                 name,
-                                content.Load<std::shared_ptr<Microsoft::Xna::Framework::Graphics::SkinnedModelEXT>>(
-                                    "blupi/vehicles/" + name + "/avatar"));
+                                LoadModel("blupi/vehicles/" + name));
                         }
                     }
 
@@ -561,8 +479,7 @@ namespace GalaxyEggbert::CNA
                                       << "/icons.txt: bad line '" << error << "'" << std::endl;
                         }
                         objectModels_.push_back(
-                            content.Load<std::shared_ptr<Microsoft::Xna::Framework::Graphics::SkinnedModelEXT>>(
-                                "objects/" + name + "/avatar"));
+                            LoadModel("objects/" + name));
                         objectModelRadii_.push_back(ModelFileReach("avatars3d/objects/" + name));
                         // Its parts' Ray Dream materials (tools/rd4_to_gltf/procedural_materials.py), for the
                         // 3D effects: one per part, empty when it has none.
@@ -573,12 +490,12 @@ namespace GalaxyEggbert::CNA
                             {
                                 const auto materials = GalaxyEggbert::Game::ReadProceduralMaterials(file);
                                 const auto& model = *objectModels_.back();
-                                parts.resize(model.Parts.size());
+                                parts.resize(model.Parts().size());
                                 bool any = false;
-                                for (std::size_t i = 0; i < model.Parts.size(); ++i)
+                                for (std::size_t i = 0; i < model.Parts().size(); ++i)
                                 {
                                     if (const auto* material =
-                                            GalaxyEggbert::Game::FindPartMaterial(materials, model.Parts[i].Name))
+                                            GalaxyEggbert::Game::FindPartMaterial(materials, model.Parts()[i].name))
                                     {
                                         parts[i] = *material;
                                         any = true;
@@ -610,7 +527,7 @@ namespace GalaxyEggbert::CNA
                             if (std::filesystem::exists(spark))
                             {
                                 electrodeSparks_[icon] =
-                                    std::make_unique<Microsoft::Xna::Framework::Graphics::Texture2D>(spark, device);
+                                    std::make_unique<Render::Texture>(Render::LoadPng(spark));
                             }
                         }
                         if (name == "dynamite_dynamite")
@@ -622,7 +539,7 @@ namespace GalaxyEggbert::CNA
                                 if (std::filesystem::exists(spark))
                                 {
                                     dynamiteSparks_[icon] =
-                                        std::make_unique<Microsoft::Xna::Framework::Graphics::Texture2D>(spark, device);
+                                        std::make_unique<Render::Texture>(Render::LoadPng(spark));
                                 }
                             }
                         }
@@ -644,7 +561,7 @@ namespace GalaxyEggbert::CNA
                                 continue;
                             }
                             SignDecal decal;
-                            decal.texture = std::make_unique<Microsoft::Xna::Framework::Graphics::Texture2D>(path, device);
+                            decal.texture = std::make_unique<Render::Texture>(Render::LoadPng(path));
                             // Model space: 64 sprite pixels a block, the icon's centre the origin, +Y up.
                             decal.left = (x0 - 32.0f) / 64.0f;
                             decal.right = (x1 - 32.0f) / 64.0f;
@@ -660,7 +577,7 @@ namespace GalaxyEggbert::CNA
                     // A terrain built before the models came leaves the still model icons in its
                     // mesh: build it again (the next frame).
                     --terrainRevision_;
-                    BuildEnemyBlupiTextures(device);
+                    BuildEnemyBlupiTextures();
                 }
                 blupiModelLoaded_ = true;
                 std::cout << "GalaxyEggbertCNA: third-person model loaded — "
@@ -697,7 +614,7 @@ namespace GalaxyEggbert::CNA
         // actually exist (already copied next to the binary by the
         // mobile-eggbert Content/ POST_BUILD step, same as icons/
         // backgrounds).
-        sound_.LoadContent();
+        sound_.LoadContent(mixer_);
         std::cout << "GalaxyEggbertCNA: sound loaded — " << sound_.LoadedCount() << "/"
                   << Sound::kNumChannels << " channel(s)." << std::endl;
 
@@ -719,7 +636,7 @@ namespace GalaxyEggbert::CNA
                   << terrainRenderer_->AnimatedBlockCount() << " animated, "
                   << terrainRenderer_->WaterBlockCount() << " water/semi-transparent), "
                   << terrainRenderer_->VertexCount() << " vertices, "
-                  << terrainRenderer_->PrimitiveCount() << " triangles." << std::endl;
+                  << terrainRenderer_->TriangleCount() << " triangles." << std::endl;
     }
 
     void GalaxyEggbertGame::RebuildWorldPresentation(bool editorEdit)
@@ -745,7 +662,7 @@ namespace GalaxyEggbert::CNA
         worldRuntime_.SetBigDecorShapes(bigDecorShapes_);
         blupi_.SetSolidBoxes(worldRuntime_.SolidBigDecorBoxes());
 
-        auto& device = getGraphicsDeviceProperty();
+        auto& device = device_;
 
         // Real mobile-eggbert background image for this world's skyRegion
         // (NEXT.md §3, 2026-07-09) -- direct filename formula, same
@@ -769,39 +686,36 @@ namespace GalaxyEggbert::CNA
             if (std::filesystem::exists(backgroundPath))
             {
                 int backgroundScale = 1;
-                backgroundTexture_ = Microsoft::Xna::Framework::Graphics::Texture2D(
-                    GalaxyEggbert::Game::ScaledContentPath(backgroundPath, &backgroundScale), device);
+                const Render::Image picture =
+                    Render::LoadPng(GalaxyEggbert::Game::ScaledContentPath(backgroundPath, &backgroundScale));
+                backgroundTexture_ = Render::Texture(picture);
                 GalaxyEggbert::Game::SetTextureScale(&backgroundTexture_, backgroundScale);
-                backgroundEffect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-                backgroundEffect_->VertexColorEnabled = false;
-                backgroundEffect_->setTextureEnabledProperty(true);
-                backgroundEffect_->setTextureProperty(&backgroundTexture_);
+                backgroundEffect_ = std::make_unique<Render::Material>();
+                backgroundEffect_->vertexColors = false;
+                backgroundEffect_->texture = &backgroundTexture_;
                 backgroundLoaded_ = true;
                 {
                     // The 3D effects' distance haze takes the picture's own colour: the average of its
                     // middle rows, where its horizon is.
-                    const int width = backgroundTexture_.getWidthProperty();
-                    const int height = backgroundTexture_.getHeightProperty();
-                    std::vector<Microsoft::Xna::Framework::Color> texels(static_cast<std::size_t>(width) *
-                                                                         static_cast<std::size_t>(height));
-                    backgroundTexture_.GetData(texels.data(), static_cast<int>(texels.size()));
+                    const int width = picture.width;
+                    const int height = picture.height;
+                    const auto& texels = picture.pixels;
                     double r = 0.0, g = 0.0, b = 0.0;
                     long count = 0;
                     for (int y = height * 35 / 100; y < height * 75 / 100; ++y)
                     {
                         for (int x = 0; x < width; ++x)
                         {
-                            const auto& c = texels[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) +
-                                                   static_cast<std::size_t>(x)];
-                            r += c.getRProperty();
-                            g += c.getGProperty();
-                            b += c.getBProperty();
+                            const auto& c = picture.At(x, y);
+                            r += c.r;
+                            g += c.g;
+                            b += c.b;
                             ++count;
                         }
                     }
                     if (count > 0)
                     {
-                        backgroundHaze_ = Microsoft::Xna::Framework::Vector3(
+                        backgroundHaze_ = Math::Vec3(
                             static_cast<float>(r / count / 255.0), static_cast<float>(g / count / 255.0),
                             static_cast<float>(b / count / 255.0));
                     }
@@ -809,22 +723,22 @@ namespace GalaxyEggbert::CNA
                     std::vector<std::uint8_t> rgba(texels.size() * 4);
                     for (std::size_t i = 0; i < texels.size(); ++i)
                     {
-                        rgba[i * 4] = texels[i].getRProperty();
-                        rgba[i * 4 + 1] = texels[i].getGProperty();
-                        rgba[i * 4 + 2] = texels[i].getBProperty();
+                        rgba[i * 4] = texels[i].r;
+                        rgba[i * 4 + 1] = texels[i].g;
+                        rgba[i * 4 + 2] = texels[i].b;
                         rgba[i * 4 + 3] = 255;
                     }
-                    BuildUltraSky(device, rgba.data(), width, height);
+                    BuildUltraSky(rgba.data(), width, height);
                 }
                 std::cout << "GalaxyEggbertCNA: background loaded — " << backgroundPath << " ("
-                          << backgroundTexture_.getWidthProperty() << "x"
-                          << backgroundTexture_.getHeightProperty() << " px, region "
+                          << backgroundTexture_.Width() << "x"
+                          << backgroundTexture_.Height() << " px, region "
                           << worldRuntime_.GetSkyRegion() << ")." << std::endl;
             }
             else
             {
                 backgroundLoaded_ = false;
-                BuildUltraSky(device, nullptr, 0, 0);
+                BuildUltraSky(nullptr, 0, 0);
                 std::cout << "GalaxyEggbertCNA: no background image for region "
                           << worldRuntime_.GetSkyRegion() << " (" << backgroundPath
                           << " not found) — falling back to flat clear color." << std::endl;
@@ -845,7 +759,7 @@ namespace GalaxyEggbert::CNA
             return;
         }
         terrainDrawSecret_ = TerrainDrawSecret();
-        terrainRenderer_ = std::make_unique<TerrainRenderer>(device, worldRuntime_.GetWorld(), terrainTileAtlas_, tileCoverage_,
+        terrainRenderer_ = std::make_unique<TerrainRenderer>(worldRuntime_.GetWorld(), terrainTileAtlas_, tileCoverage_,
                                                              terrainDrawSecret_, StillModelIcons(), TerrainReliefs(),
                                                              TerrainOcclusionWanted(), TerrainGiWanted());
         terrainWorld_ = &worldRuntime_.GetWorld();
@@ -891,7 +805,7 @@ namespace GalaxyEggbert::CNA
                 return;
             }
             // Else the chunks the changes reach (a wall blown away, a saw cut): a few of the world's.
-            if (terrainRenderer_->RebuildChangedChunks(getGraphicsDeviceProperty(), world, changes, StillModelIcons(),
+            if (terrainRenderer_->RebuildChangedChunks(world, changes, StillModelIcons(),
                                                        TerrainDrawSecret(), tileCoverage_))
             {
                 terrainRevision_ = world.blockRevision();
@@ -915,7 +829,7 @@ namespace GalaxyEggbert::CNA
             }
             terrainDrawSecret_ = TerrainDrawSecret();
             auto rebuilt =
-                std::make_unique<TerrainRenderer>(getGraphicsDeviceProperty(), worldRuntime_.GetWorld(), terrainTileAtlas_,
+                std::make_unique<TerrainRenderer>(worldRuntime_.GetWorld(), terrainTileAtlas_,
                                                   tileCoverage_, terrainDrawSecret_, StillModelIcons(), TerrainReliefs(),
                                                              TerrainOcclusionWanted(), TerrainGiWanted());
             rebuilt->SetReliefOverhangs(terrainReliefOverhangs_);
@@ -955,15 +869,13 @@ namespace GalaxyEggbert::CNA
         return terrainReliefs_.Empty() ? nullptr : &terrainReliefs_;
     }
 
-    void GalaxyEggbertGame::BuildUltraSky(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                          const std::uint8_t* rgba, int width, int height)
+    void GalaxyEggbertGame::BuildUltraSky(const std::uint8_t* rgba, int width, int height)
     {
         // The 3D effects' Ultra level lights the world with its background picture (UltraLogic.hpp): its
         // levels for the reflections, its irradiance for the light from around. Computed with every world
         // (small: 128 x 96 and its levels), so that the Setup can turn Ultra on at once; its texture made on
         // Ultra's first frame (UltraSceneAssetsForFrame), so that the other levels allocate nothing more --
         // a texture made here moved a High golden frame by 45 pixels.
-        (void) device;
         ultraSkyData_ = GalaxyEggbert::Game::BuildSkyEnvironment(rgba, width, height, 4.0f, backgroundHaze_);
         ultraSky_.reset();
         ultraAssets_.environment = nullptr;
@@ -971,7 +883,7 @@ namespace GalaxyEggbert::CNA
     }
 
     const GalaxyEggbert::Game::UltraSceneAssets* GalaxyEggbertGame::UltraSceneAssetsForFrame(
-        Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+        Render::Device& device)
     {
         if (!sceneFrame_.effects.ultra || ultraSkyData_.levels.empty())
         {
@@ -979,61 +891,31 @@ namespace GalaxyEggbert::CNA
         }
         if (!ultraSky_)
         {
-            UploadUltraSky(device);
+            UploadUltraSky();
         }
         if (!ultraTerrainMapsTried_)
         {
             ultraTerrainMapsTried_ = true;
-            BuildUltraTerrainMaps(device);
+            BuildUltraTerrainMaps();
         }
         return &ultraAssets_;
     }
 
-    void GalaxyEggbertGame::BuildUltraTerrainMaps(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    void GalaxyEggbertGame::BuildUltraTerrainMaps()
     {
         // Ultra's terrain atlas (TerrainMaps.hpp): finer (twice, as near as HiDef's 4096 allows), its normals
         // and its surface, from the
         // padded atlas's own texels, each with its levels. Once, on Ultra's first frame (a second or so).
         const auto started = std::chrono::steady_clock::now();
-        const int width = terrainMipTexture_.getWidthProperty();
-        const int height = terrainMipTexture_.getHeightProperty();
+        const int width = terrainMipTexture_.Width();
+        const int height = terrainMipTexture_.Height();
         if (width <= 0 || height <= 0)
         {
             return;
         }
-        std::vector<Microsoft::Xna::Framework::Color> texels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
-        terrainMipTexture_.GetData(0, nullptr, texels.data(), 0, static_cast<int>(texels.size()));
-        std::vector<std::uint8_t> rgba(texels.size() * 4);
-        for (std::size_t i = 0; i < texels.size(); ++i)
-        {
-            rgba[i * 4] = texels[i].getRProperty();
-            rgba[i * 4 + 1] = texels[i].getGProperty();
-            rgba[i * 4 + 2] = texels[i].getBProperty();
-            rgba[i * 4 + 3] = texels[i].getAProperty();
-        }
-        const auto upload = [&](std::vector<std::uint8_t> level, int w, int h)
-        {
-            auto texture = std::make_unique<Microsoft::Xna::Framework::Graphics::Texture2D>(
-                device, w, h, /*mipMap=*/true, Microsoft::Xna::Framework::Graphics::SurfaceFormat::Color);
-            const int levels = texture->getLevelCountProperty();
-            for (int mip = 0; mip < levels; ++mip)
-            {
-                std::vector<Microsoft::Xna::Framework::Color> colors(static_cast<std::size_t>(w) * static_cast<std::size_t>(h));
-                for (std::size_t i = 0; i < colors.size(); ++i)
-                {
-                    colors[i] = Microsoft::Xna::Framework::Color(static_cast<int>(level[i * 4]), static_cast<int>(level[i * 4 + 1]),
-                                                                 static_cast<int>(level[i * 4 + 2]), static_cast<int>(level[i * 4 + 3]));
-                }
-                texture->SetData(mip, nullptr, colors.data(), 0, static_cast<int>(colors.size()));
-                if (mip + 1 < levels)
-                {
-                    level = GalaxyEggbert::Game::DownsampleHalf(level, w, h);
-                    w = std::max(1, w / 2);
-                    h = std::max(1, h / 2);
-                }
-            }
-            return texture;
-        };
+        const auto& rgba = terrainSheetPadded_;
+        const auto upload = [](std::vector<std::uint8_t> picture, int w, int h)
+        { return std::make_unique<Render::Texture>(ImageLevels(std::move(picture), w, h)); };
         // A 2x atlas (TextureScale.hpp): its slopes per texel are half as steep, so the relief's strength
         // doubles to stay the same per tile; and it is already finer, so it is not upscaled again.
         const int atlasScale = terrainTileAtlas_.Scale();
@@ -1056,25 +938,30 @@ namespace GalaxyEggbert::CNA
                   << width << "x" << height << " normals and surface) in " << ms << " ms." << std::endl;
     }
 
-    void GalaxyEggbertGame::UploadUltraSky(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    void GalaxyEggbertGame::UploadUltraSky()
     {
         const auto& sky = ultraSkyData_;
-        ultraSky_ = std::make_unique<Microsoft::Xna::Framework::Graphics::Texture2D>(
-            device, sky.width, sky.height, /*mipMap=*/true, Microsoft::Xna::Framework::Graphics::SurfaceFormat::Color);
-        const int levels = std::min(ultraSky_->getLevelCountProperty(), static_cast<int>(sky.levels.size()));
-        for (int level = 0; level < levels; ++level)
+        std::vector<Render::Image> levels;
+        int width = sky.width;
+        int height = sky.height;
+        for (const auto& data : sky.levels)
         {
-            const auto& data = sky.levels[static_cast<std::size_t>(level)];
-            std::vector<Microsoft::Xna::Framework::Color> colors(data.size() / 4);
-            for (std::size_t i = 0; i < colors.size(); ++i)
+            Render::Image& level = levels.emplace_back(width, height);
+            for (std::size_t i = 0; i < level.pixels.size(); ++i)
             {
-                colors[i] = Microsoft::Xna::Framework::Color(static_cast<int>(data[i * 4]), static_cast<int>(data[i * 4 + 1]),
-                                                             static_cast<int>(data[i * 4 + 2]), 255);
+                level.pixels[i] = Math::Color(static_cast<int>(data[i * 4]), static_cast<int>(data[i * 4 + 1]),
+                                              static_cast<int>(data[i * 4 + 2]), 255);
             }
-            ultraSky_->SetData(level, nullptr, colors.data(), 0, static_cast<int>(colors.size()));
+            if (width == 1 && height == 1)
+            {
+                break;
+            }
+            width = std::max(1, width / 2);
+            height = std::max(1, height / 2);
         }
+        ultraSky_ = std::make_unique<Render::Texture>(levels);
         ultraAssets_.environment = ultraSky_.get();
-        ultraAssets_.environmentLevels = levels;
+        ultraAssets_.environmentLevels = static_cast<int>(levels.size());
     }
 
     bool GalaxyEggbertGame::Effects3DWanted() const
@@ -1116,7 +1003,7 @@ namespace GalaxyEggbert::CNA
     {
         // The 3D effects' ambient occlusion is baked into the terrain only where their terrain shader
         // draws it (the stock effect cannot).
-        return EffectsLevel() >= 2 && worldRenderer_.TerrainShadersReady(getGraphicsDeviceProperty());
+        return EffectsLevel() >= 2 && worldRenderer_.TerrainShadersReady();
     }
 
     bool GalaxyEggbertGame::TerrainReliefWanted() const
@@ -1140,7 +1027,7 @@ namespace GalaxyEggbert::CNA
         terrainReliefsLoaded_ = false;
         if (hadRenderer)
         {
-            terrainRenderer_ = std::make_unique<TerrainRenderer>(getGraphicsDeviceProperty(), worldRuntime_.GetWorld(),
+            terrainRenderer_ = std::make_unique<TerrainRenderer>(worldRuntime_.GetWorld(),
                                                                  terrainTileAtlas_, tileCoverage_, terrainDrawSecret_,
                                                                  StillModelIcons(), TerrainReliefs(),
                                                              TerrainOcclusionWanted(), TerrainGiWanted());
@@ -1207,45 +1094,72 @@ namespace GalaxyEggbert::CNA
         return cheatShowSecret_ || phase_ == GalaxyEggbert::Def::GamePhase::Editor;
     }
 
-    void GalaxyEggbertGame::BuildEnemyBlupiTextures(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    std::shared_ptr<Assets::SkinnedModel> GalaxyEggbertGame::LoadModel(const std::string& name)
     {
-        using Microsoft::Xna::Framework::Color;
-        using Microsoft::Xna::Framework::Graphics::Texture2D;
+        auto model = std::make_shared<Assets::SkinnedModel>("avatars3d/" + name + "/avatar.skinnedmodel.json");
+        model->Upload();
+        return model;
+    }
+
+    std::string GalaxyEggbertGame::TextureFile(const Render::Texture* texture) const
+    {
+        for (std::size_t i = 0; i < blupiFaces_.size(); ++i)
+        {
+            if (&blupiFaces_[i] == texture) return blupiFaceFiles_[i];
+        }
+        const auto partFile = [texture](const Assets::SkinnedModel& model) -> std::string
+        {
+            for (const auto& part : model.Parts())
+            {
+                if (part.texture.get() == texture) return part.textureFile;
+            }
+            return {};
+        };
+        if (blupiModel_)
+        {
+            if (auto file = partFile(*blupiModel_); !file.empty()) return file;
+        }
+        for (const auto& [name, vehicle] : blupiVehicles_)
+        {
+            if (auto file = partFile(*vehicle); !file.empty()) return file;
+        }
+        for (const auto& model : objectModels_)
+        {
+            if (auto file = partFile(*model); !file.empty()) return file;
+        }
+        throw std::logic_error("no file is known for this texture");
+    }
+
+    void GalaxyEggbertGame::BuildEnemyBlupiTextures()
+    {
+        using Math::Color;
+        using Render::Texture;
         enemyBlupiTextures_.clear();
         for (auto& textures : editorStartTextures_) textures.clear();
         if (!blupiModelIsReal_ || !blupiModel_)
         {
             return;
         }
-        const auto add = [&](const Texture2D* source)
+        const auto add = [&](const Texture* source)
         {
             if (source == nullptr || enemyBlupiTextures_.count(source) != 0)
             {
                 return;
             }
-            const int width = source->getWidthProperty();
-            const int height = source->getHeightProperty();
-            if (width <= 0 || height <= 0)
+            Render::Image picture = Render::LoadPng(TextureFile(source));
+            for (auto& texel : picture.pixels)
             {
-                return;
-            }
-            std::vector<Color> texels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
-            source->GetData(texels.data(), static_cast<int>(texels.size()));
-            for (auto& texel : texels)
-            {
-                std::uint8_t r = texel.getRProperty();
-                std::uint8_t g = texel.getGProperty();
-                std::uint8_t b = texel.getBProperty();
+                std::uint8_t r = texel.r;
+                std::uint8_t g = texel.g;
+                std::uint8_t b = texel.b;
                 GalaxyEggbert::Game::RecolorEnemyBlupi(r, g, b);
-                texel = Color(r, g, b, texel.getAProperty());
+                texel = Color(r, g, b, texel.a);
             }
-            auto copy = std::make_unique<Texture2D>(device, width, height);
-            copy->SetData(texels.data(), static_cast<int>(texels.size()));
-            enemyBlupiTextures_.emplace(source, std::move(copy));
+            enemyBlupiTextures_.emplace(source, std::make_unique<Texture>(picture));
         };
-        for (const auto& part : blupiModel_->Parts)
+        for (const auto& part : blupiModel_->Parts())
         {
-            add(part.Texture);
+            add(part.texture.get());
         }
         for (const auto& face : blupiFaces_)
         {
@@ -1255,9 +1169,9 @@ namespace GalaxyEggbert::CNA
         {
             if (name == "helico" || name == "tank")
             {
-                for (const auto& part : vehicle->Parts)
+                for (const auto& part : vehicle->Parts())
                 {
-                    add(part.Texture);
+                    add(part.texture.get());
                 }
             }
         }

@@ -39,24 +39,13 @@
 #include <GalaxyEggbert/Game/ObjectVerticalPlacement.hpp>
 #include <GalaxyEggbert/Game/TerrainLighting.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
-#include <Microsoft/Xna/Framework/Graphics/RasterizerState.hpp>
-#include <Microsoft/Xna/Framework/Color.hpp>
-#include <Microsoft/Xna/Framework/Input/GamePad.hpp>
-#include <Microsoft/Xna/Framework/Input/Keyboard.hpp>
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
-#include <Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp>
-#include <Microsoft/Xna/Framework/Rectangle.hpp>
-#include <Microsoft/Xna/Framework/Graphics/ModelMeshPart.hpp>
-#include <Microsoft/Xna/Framework/Graphics/PrimitiveType.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/SamplerState.hpp>
 
 #include <algorithm>
-#include <Microsoft/Xna/Framework/BoundingFrustum.hpp>
-#include <Microsoft/Xna/Framework/BoundingSphere.hpp>
-#include <Microsoft/Xna/Framework/ContainmentType.hpp>
 #include <chrono>
-#include <unordered_set>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -79,10 +68,10 @@
 
 #include "GameHelpers.hpp"
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     using namespace GalaxyEggbert::Game;
-    using namespace GalaxyEggbert::CNA::detail;
+    using namespace GalaxyEggbert::App::detail;
 
     void GalaxyEggbertGame::ReadResumeLog()
     {
@@ -151,8 +140,8 @@ namespace GalaxyEggbert::CNA
         phaseTimeSeconds_ = 0.0f;
         chaseCamera_.Reset(blupi_.GetYaw());
         cameraSmoothedInitialized_ = false;
-        cameraTarget_ = Microsoft::Xna::Framework::Vector3(blupi_.GetX(), blupi_.GetY() + 1.0f, blupi_.GetZ());
-        camera_.SetLookAt(cameraTarget_ + Microsoft::Xna::Framework::Vector3(0.0f, 1.0f, -5.0f), cameraTarget_);
+        cameraTarget_ = Math::Vec3(blupi_.GetX(), blupi_.GetY() + 1.0f, blupi_.GetZ());
+        camera_.SetLookAt(cameraTarget_ + Math::Vec3(0.0f, 1.0f, -5.0f), cameraTarget_);
         sound_.StopAll();
     }
 
@@ -348,7 +337,7 @@ namespace GalaxyEggbert::CNA
         resumeTicks_ = 0;
         // This frame's Draw() draws nothing (the world is mid-replay): keep it from being presented,
         // as Update() does for the replay's first 0.25 s.
-        SuppressDraw();
+        drawSuppressed_ = true;
         return true;
     }
 
@@ -384,7 +373,7 @@ namespace GalaxyEggbert::CNA
         drawAlpha_ = 1.0f;
         previousEye_ = camera_.Position();
         previousTarget_ = cameraTarget_;
-        previousBlupi_ = Microsoft::Xna::Framework::Vector3(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ());
+        previousBlupi_ = Math::Vec3(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ());
         previousObjects_.clear();
         RefreshTerrainMeshIfChanged();
         if (instantReplay_.Active() && resumeTicks_ < instantReplay_.End())
@@ -495,8 +484,8 @@ namespace GalaxyEggbert::CNA
             << ' ' << worldRuntime_.GetAnimPhase() << ' ' << static_cast<int>(gameSpeed_);
         result["clocks"] = out.str(); out.str("");
         const auto eye = camera_.Position();
-        out << eye.X << ' ' << eye.Y << ' ' << eye.Z << ' ' << cameraTarget_.X << ' ' << cameraTarget_.Y
-            << ' ' << cameraTarget_.Z << ' ' << lookYawOffset_ << ' ' << lookPitchOffset_ << ' ' << chaseZoom_;
+        out << eye.x << ' ' << eye.y << ' ' << eye.z << ' ' << cameraTarget_.x << ' ' << cameraTarget_.y
+            << ' ' << cameraTarget_.z << ' ' << lookYawOffset_ << ' ' << lookPitchOffset_ << ' ' << chaseZoom_;
         result["camera"] = out.str(); out.str("");
         for (const auto& ghost : hideGhosts_)
             out << ghost.clip << ' ' << ghost.clipSeconds << ' ' << ghost.ageTicks << '\n';
@@ -552,8 +541,8 @@ namespace GalaxyEggbert::CNA
         out.str("");
         out << std::setprecision(std::numeric_limits<float>::max_digits10)
             << freecamYaw_ << ' ' << freecamPitch_ << ' '
-            << freecamReturnEye_.X << ' ' << freecamReturnEye_.Y << ' ' << freecamReturnEye_.Z << ' '
-            << freecamReturnTarget_.X << ' ' << freecamReturnTarget_.Y << ' ' << freecamReturnTarget_.Z;
+            << freecamReturnEye_.x << ' ' << freecamReturnEye_.y << ' ' << freecamReturnEye_.z << ' '
+            << freecamReturnTarget_.x << ' ' << freecamReturnTarget_.y << ' ' << freecamReturnTarget_.z;
         result["free camera"] = out.str();
         out.str("");
         for (const auto& p : positionTrail_.Points()) out << p[0] << ' ' << p[1] << ' ' << p[2] << '\n';
@@ -632,21 +621,19 @@ namespace GalaxyEggbert::CNA
     {
         // The device's live input, never recorded: Escape, Enter (a gamepad's A, Start), Space (B, X),
         // the mouse's left button, a finger; the autoplay's keys and pointer instead of the device's.
-        using namespace Microsoft::Xna::Framework::Input;
+        using namespace Input;
         bool down = false;
         if (autoplay_)
         {
-            down = autoplayKeys_.IsKeyDown(Keys::Escape) || autoplayKeys_.IsKeyDown(Keys::Enter) ||
-                   autoplayKeys_.IsKeyDown(Keys::Space) || (autoplayPointer_.pointer && autoplayPointer_.pointerDown);
+            down = autoplayKeys_.IsDown(Key::Escape) || autoplayKeys_.IsDown(Key::Enter) ||
+                   autoplayKeys_.IsDown(Key::Space) || (autoplayPointer_.pointer && autoplayPointer_.pointerDown);
         }
         else if (!SuppressLiveInput())
         {
-            const auto keys = ReadKeyboardState(false);
-            down = keys.IsKeyDown(Keys::Escape) || keys.IsKeyDown(Keys::Enter) || keys.IsKeyDown(Keys::Space) ||
-                   ReadMouseState(false).getLeftButtonProperty() == ButtonState::Pressed;
-            for (const auto& touch : Touch::TouchPanel::GetState())
-                down = down || touch.getStateProperty() == Touch::TouchLocationState::Pressed ||
-                       touch.getStateProperty() == Touch::TouchLocationState::Moved;
+            const auto keys = ReadKeyboardState(input_, false);
+            down = keys.IsDown(Key::Escape) || keys.IsDown(Key::Enter) || keys.IsDown(Key::Space) ||
+                   ReadMouseState(input_, false).left;
+            down = down || !input_.Touches().empty();
         }
         return replaySkip_.Update(down);
     }
@@ -685,7 +672,7 @@ namespace GalaxyEggbert::CNA
         resumeReplayBegan_ = std::chrono::steady_clock::now();
         resumeReplayTotal_ = instantReplay_.End();
         sound_.SetReplayMuted(true);
-        SuppressDraw();
+        drawSuppressed_ = true;
         std::cout << "GalaxyEggbertCNA: replay skipped at tick " << resumeTicks_ << "." << std::endl;
     }
 
@@ -790,7 +777,7 @@ namespace GalaxyEggbert::CNA
         demoVerifyPath_ = path;
         demoVerifyPending_ = demoVerifying_ = true;
         // One fixed step per tick as fast as the machine goes, undrawn (UpdateDemo()).
-        setIsFixedTimeStepProperty(false);
+        clock_.SetPaced(false);
     }
 
     void GalaxyEggbertGame::SavePlayerData()
@@ -816,17 +803,16 @@ namespace GalaxyEggbert::CNA
 
     GalaxyEggbert::Game::DemoLiveInput GalaxyEggbertGame::ReadDemoLiveInput(bool fromTickInput)
     {
-        using namespace Microsoft::Xna::Framework::Input;
-        using Touch::TouchLocationState;
+        using namespace Input;
         GalaxyEggbert::Game::DemoLiveInput live;
         live.keyEvents.swap(demoKeyEvents_);
         const auto addTouch = [&live](int state) {
-            if (state == static_cast<int>(TouchLocationState::Pressed))
+            if (state == static_cast<int>(TouchState::Pressed))
             {
                 ++live.touches;
                 ++live.touchPresses;
             }
-            else if (state == static_cast<int>(TouchLocationState::Moved))
+            else if (state == static_cast<int>(TouchState::Moved))
             {
                 ++live.touches;
             }
@@ -844,19 +830,19 @@ namespace GalaxyEggbert::CNA
         else
         {
             // During a demo the game reads the recording; the player is read here only.
-            for (const auto key : Keyboard::GetState().GetPressedKeys()) live.keys.push_back(static_cast<int>(key));
+            for (const auto key : input_.Keyboard().PressedKeys()) live.keys.push_back(static_cast<int>(key));
             std::sort(live.keys.begin(), live.keys.end());
-            const auto mouse = Mouse::GetState();
-            live.mouseX = mouse.getXProperty();
-            live.mouseY = mouse.getYProperty();
-            live.wheel = mouse.getScrollWheelValueProperty();
-            const ButtonState buttons[] = {mouse.getLeftButtonProperty(), mouse.getMiddleButtonProperty(),
-                mouse.getRightButtonProperty(), mouse.getXButton1Property(), mouse.getXButton2Property()};
+            const auto mouse = input_.ReadMouse();
+            live.mouseX = mouse.x;
+            live.mouseY = mouse.y;
+            live.wheel = mouse.wheel;
+            const bool buttons[] = {mouse.left, mouse.middle,
+                mouse.right, mouse.side1, mouse.side2};
             for (unsigned i = 0; i < 5; ++i)
-                if (buttons[i] == ButtonState::Pressed) live.mouseButtons |= 1u << i;
-            for (const auto& touch : Touch::TouchPanel::GetState()) addTouch(static_cast<int>(touch.getStateProperty()));
+                if (buttons[i]) live.mouseButtons |= 1u << i;
+            for (std::size_t i = 0; i < input_.Touches().size(); ++i) addTouch(static_cast<int>(TouchState::Moved));
         }
-        live.padButtons = GalaxyEggbert::Game::GamepadKeys(ReadGamepadFrame());
+        live.padButtons = GalaxyEggbert::Game::GamepadKeys(input_.Gamepad());
         return live;
     }
 
@@ -1126,14 +1112,14 @@ namespace GalaxyEggbert::CNA
         if (demoVerifying_)
         {
             for (int i = 0; i < 600 && DemoTick(); ++i) {}
-            SuppressDraw();
+            drawSuppressed_ = true;
             return;
         }
         // TreatEvent(): a new key or button stops the demo, a mouse movement does not.
         const auto live = ReadDemoLiveInput(false);
         const bool pressed = GalaxyEggbert::Game::DemoNewPress(demoLastLive_, live);
         demoLastLive_ = live;
-        if (pressed || demoStopRequested_ || !getIsActiveProperty())
+        if (pressed || demoStopRequested_ || !active_)
         {
             StopDemo();
             return;
@@ -1260,7 +1246,7 @@ namespace GalaxyEggbert::CNA
         }
         // Only the settled main menu of the active window counts: not Play, Pause, Setup, the
         // editor, the help or a menu transition.
-        const bool eligible = fadeOutPhase_ == GamePhase::None && getIsActiveProperty() && !controlsHelp_.shown &&
+        const bool eligible = fadeOutPhase_ == GamePhase::None && active_ && !controlsHelp_.shown &&
                               !menuInputLatched_ && !demoSlotsShown_ && !goodbyeShown_ && !NetScreenShown();
         if (!demoIdleTimer_.Update(demoClockSeconds_, eligible, activity)) return false;
         std::cout << "GalaxyEggbertCNA: " << GalaxyEggbert::Game::kDemoIdleSeconds
@@ -1384,7 +1370,7 @@ namespace GalaxyEggbert::CNA
         demoNoticeSeconds_ = 4.0f;
     }
 
-    void GalaxyEggbertGame::UpdateDemoSlotsScreen(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    void GalaxyEggbertGame::UpdateDemoSlotsScreen(const Input::MouseState& mouse,
                                                   int viewportW, int viewportH)
     {
         if (demoNaming_)
@@ -1638,7 +1624,7 @@ namespace GalaxyEggbert::CNA
         return targets;
     }
 
-    void GalaxyEggbertGame::DrawDemoSlotsScreen(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void GalaxyEggbertGame::DrawDemoSlotsScreen(Render::Device& device,
                                                 int viewportW, int viewportH)
     {
         using namespace GalaxyEggbert::Game;
@@ -1753,7 +1739,7 @@ namespace GalaxyEggbert::CNA
             ShowDemoNotice(std::string(Tr("Recorded with an older version: it may play differently.")));
     }
 
-    void GalaxyEggbertGame::UpdateRecordings(const Microsoft::Xna::Framework::Input::MouseState& mouse, int w, int h)
+    void GalaxyEggbertGame::UpdateRecordings(const Input::MouseState& mouse, int w, int h)
     {
         using namespace GalaxyEggbert::Game;
         if (GalaxyEggbert::Editor::ConsumeUploadDone())
@@ -2016,13 +2002,13 @@ namespace GalaxyEggbert::CNA
     void GalaxyEggbertGame::UpdateRecordingSave()
     {
         using namespace GalaxyEggbert::Game;
-        using Microsoft::Xna::Framework::Input::Keys;
+        using Input::Key;
         const int w = tickInput_.viewportWidth, h = tickInput_.viewportHeight;
         demoKeyboard_.Layout(InputPad::DemoKeyboardRect(w, h)); // the window may have changed
         const auto keys = CurrentKeyboardState();
-        const GamepadFrame pad = ReadGamepadFrame();
+        const GamepadFrame pad = input_.Gamepad();
         // Escape and the gamepad's B discard (twice); Enter (the typed keys) or A on a key press it.
-        const bool escape = keys.IsKeyDown(Keys::Escape) || pad.b;
+        const bool escape = keys.IsDown(Key::Escape) || pad.b;
         const bool escapePressed = escape && !recordingSaveKeysWas_;
         const auto discard = [this]() {
             if (recordingDiscardArmed_)
@@ -2037,7 +2023,7 @@ namespace GalaxyEggbert::CNA
         for (const auto& [typed, shift] : browserTypedKeys_)
         {
             if (!recordingSaveOpen_) break;
-            if (recordingSaveKeysWas_ && typed == Keys::Enter) continue; // the Enter that was held
+            if (recordingSaveKeysWas_ && typed == Key::Enter) continue; // the Enter that was held
             const auto result = ScreenKeyboard::TypeKey(typed, shift, demoNameDraft_, kDemoNameMax);
             if (result == ScreenKeyboard::Result::Done) FinishRecordingSave(true);
             else if (result == ScreenKeyboard::Result::Edited) recordingDiscardArmed_ = false;
@@ -2047,16 +2033,16 @@ namespace GalaxyEggbert::CNA
         if (escapePressed)
         {
             discard();
-            recordingSaveKeysWas_ = escape || keys.IsKeyDown(Keys::Enter) || pad.a;
+            recordingSaveKeysWas_ = escape || keys.IsDown(Key::Enter) || pad.a;
             return;
         }
-        recordingSaveKeysWas_ = escape || keys.IsKeyDown(Keys::Enter) || pad.a;
+        recordingSaveKeysWas_ = escape || keys.IsDown(Key::Enter) || pad.a;
         // The arrows (and the d-pad) choose a key, A presses it (FocusNavigator, as the naming panel).
         FocusNavigator::Input in;
-        in.up = keys.IsKeyDown(Keys::Up) || pad.dpadUp;
-        in.down = keys.IsKeyDown(Keys::Down) || pad.dpadDown;
-        in.left = keys.IsKeyDown(Keys::Left) || pad.dpadLeft;
-        in.right = keys.IsKeyDown(Keys::Right) || pad.dpadRight;
+        in.up = keys.IsDown(Key::Up) || pad.dpadUp;
+        in.down = keys.IsDown(Key::Down) || pad.dpadDown;
+        in.left = keys.IsDown(Key::Left) || pad.dpadLeft;
+        in.right = keys.IsDown(Key::Right) || pad.dpadRight;
         in.confirm = pad.a;
         unsigned now = (in.up ? 1u : 0u) | (in.down ? 2u : 0u) | (in.left ? 4u : 0u) | (in.right ? 8u : 0u) |
                        (in.confirm ? 16u : 0u);
@@ -2078,13 +2064,11 @@ namespace GalaxyEggbert::CNA
         auto mouse = CurrentMouseState();
         for (const auto& touch : tickInput_.touches)
         {
-            using Microsoft::Xna::Framework::Input::Touch::TouchLocationState;
-            using Microsoft::Xna::Framework::Input::ButtonState;
-            if (touch.state == int(TouchLocationState::Pressed) || touch.state == int(TouchLocationState::Moved))
+            if (touch.state == int(TouchState::Pressed) || touch.state == int(TouchState::Moved))
             {
-                mouse = Microsoft::Xna::Framework::Input::MouseState(int(touch.x), int(touch.y), 0, ButtonState::Pressed,
-                                                                     ButtonState::Released, ButtonState::Released,
-                                                                     ButtonState::Released, ButtonState::Released);
+                mouse = Input::MouseState(int(touch.x), int(touch.y), 0, true,
+                                                                     false, false,
+                                                                     false, false);
                 break;
             }
         }
@@ -2098,11 +2082,10 @@ namespace GalaxyEggbert::CNA
         }
         if (focus.active)
         {
-            using Microsoft::Xna::Framework::Input::ButtonState;
-            mouse = Microsoft::Xna::Framework::Input::MouseState(
+            mouse = Input::MouseState(
                 static_cast<int>(focus.x), static_cast<int>(focus.y), 0,
-                focus.pressed ? ButtonState::Pressed : ButtonState::Released, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                focus.pressed, false,
+                false, false, false);
         }
         const auto input = inputPad_.UpdateDemoSlots(mouse, w, h, {}, -1, false, &demoKeyboard_);
         if (input.keyboardKey < 0) return;
@@ -2112,24 +2095,23 @@ namespace GalaxyEggbert::CNA
         else if (result == ScreenKeyboard::Result::Edited) recordingDiscardArmed_ = false;
     }
 
-    void GalaxyEggbertGame::DrawRecordingSave(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    void GalaxyEggbertGame::DrawRecordingSave(Render::Device& device)
     {
         GalaxyEggbert::Game::DemoSlotsExtras extras;
         extras.keyboard = &demoKeyboard_;
         extras.draft = demoNameDraft_;
         extras.focus = focusHighlight_;
-        const auto& viewport = device.getViewportProperty();
-        inputPad_.DrawDemoSlots(device, viewport.getWidthProperty(), viewport.getHeightProperty(), {},
+        inputPad_.DrawDemoSlots(device, device.Width(), device.Height(), {},
                                 recordingSaveMessage_, std::string(Tr("Save the recording")), 0, nullptr, -1, {},
                                 extras);
     }
 
-    Microsoft::Xna::Framework::Input::KeyboardState GalaxyEggbertGame::CurrentKeyboardState() const
+    Input::KeyboardState GalaxyEggbertGame::CurrentKeyboardState() const
     {
-        using namespace Microsoft::Xna::Framework::Input;
-        std::unordered_set<Keys> keys;
-        for (int key : tickInput_.keys) keys.insert(static_cast<Keys>(key));
-        return KeyboardState(keys);
+        using namespace Input;
+        KeyboardState keys;
+        for (int key : tickInput_.keys) keys.Press(static_cast<Key>(key));
+        return keys;
     }
 
 }

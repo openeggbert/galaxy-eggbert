@@ -109,17 +109,17 @@ namespace GalaxyEggbert::Game
         return found == m_textures.end() ? icon : found->second;
     }
 
-    void AppendReliefFace(CnaEngine::Graphics::MeshBuilder& mesh, const TerrainRelief& relief,
-                          const Microsoft::Xna::Framework::Vector3& center, int face,
-                          const CnaEngine::Graphics::UvRect& tile, std::uint8_t airSides, bool backing)
+    void AppendReliefFace(Render::MeshBuilder& mesh, const TerrainRelief& relief,
+                          const Math::Vec3& center, int face,
+                          const Render::UvRect& tile, std::uint8_t airSides, bool backing)
     {
-        using Microsoft::Xna::Framework::Vector2;
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Vec2;
+        using Math::Vec3;
         const auto& f = kReliefFaceFrames[static_cast<std::size_t>(face)];
-        const Vector3 n(static_cast<float>(f.n[0]), static_cast<float>(f.n[1]), static_cast<float>(f.n[2]));
-        const Vector3 r(static_cast<float>(f.r[0]), static_cast<float>(f.r[1]), static_cast<float>(f.r[2]));
-        const Vector3 u(static_cast<float>(f.u[0]), static_cast<float>(f.u[1]), static_cast<float>(f.u[2]));
-        const Vector3 origin = center + n * 0.5f;
+        const Vec3 n(static_cast<float>(f.n[0]), static_cast<float>(f.n[1]), static_cast<float>(f.n[2]));
+        const Vec3 r(static_cast<float>(f.r[0]), static_cast<float>(f.r[1]), static_cast<float>(f.r[2]));
+        const Vec3 u(static_cast<float>(f.u[0]), static_cast<float>(f.u[1]), static_cast<float>(f.u[2]));
+        const Vec3 origin = center + n * 0.5f;
         const float du = tile.u1 - tile.u0;
         const float dv = tile.v1 - tile.v0;
         constexpr std::uint32_t kUnset = std::numeric_limits<std::uint32_t>::max();
@@ -129,10 +129,10 @@ namespace GalaxyEggbert::Game
             if (remap[i] == kUnset)
             {
                 const auto& v = relief.vertices[i];
-                CnaEngine::Graphics::BuilderVertex out;
+                Render::Vertex out;
                 out.position = origin + r * v.x + u * v.y + n * v.z;
                 out.normal = r * v.nx + u * v.ny + n * v.nz;
-                out.texCoord0 = Vector2(tile.u0 + v.u * du, tile.v0 + v.v * dv);
+                out.texCoord = Vec2(tile.u0 + v.u * du, tile.v0 + v.v * dv);
                 remap[i] = mesh.AddVertex(out);
             }
             return remap[i];
@@ -165,7 +165,7 @@ namespace GalaxyEggbert::Game
             // relief hangs into (half a block): in an inner corner the two walls' lumps overhang into
             // the same solid cells, and their backings must meet there or the gap shows the sky.
             // Each of the up to nine squares wears its part of the tile (the reliefs' own wrap).
-            const Vector3 base = origin - n * (relief.depth * 0.9f);
+            const Vec3 base = origin - n * (relief.depth * 0.9f);
             const float reach[4] = {(airSides & 1) != 0 ? 0.0f : kBackingReach, (airSides & 2) != 0 ? 0.0f : kBackingReach,
                                     (airSides & 4) != 0 ? 0.0f : kBackingReach, (airSides & 8) != 0 ? 0.0f : kBackingReach};
             for (int ry = -1; ry <= 1; ++ry)
@@ -192,10 +192,10 @@ namespace GalaxyEggbert::Game
                     // Texture coordinates as the relief's: u = x + 0.5 - rx, v = 0.5 - y + ry.
                     const auto corner = [&](float x, float y)
                     {
-                        CnaEngine::Graphics::BuilderVertex out;
+                        Render::Vertex out;
                         out.position = base + r * x + u * y;
                         out.normal = n;
-                        out.texCoord0 = Vector2(tile.u0 + (x + 0.5f - static_cast<float>(rx)) * du,
+                        out.texCoord = Vec2(tile.u0 + (x + 0.5f - static_cast<float>(rx)) * du,
                                                 tile.v0 + (0.5f - y + static_cast<float>(ry)) * dv);
                         return mesh.AddVertex(out);
                     };

@@ -11,7 +11,9 @@
 #include <GalaxyEggbert/Game/TileCoverage.hpp>
 #include <GalaxyEggbert/Worlds/World.hpp>
 
-#include <CnaEngine/Graphics/MeshData.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -71,7 +73,7 @@ namespace GalaxyEggbert::Game
         const float ground = GroundBelow(world, sx, feetY, sz, centerX, centerZ).value_or(*under);
         const float fade = 1.0f - height / kReach;
         SceneShadow shadow;
-        shadow.center = Microsoft::Xna::Framework::Vector3(sx, ground, sz);
+        shadow.center = Math::Vec3(sx, ground, sz);
         shadow.radius = radius * (1.0f + height * 0.08f);
         shadow.strength = darkness * fade * std::sqrt(fade);
         shadow.model = model;
@@ -80,26 +82,26 @@ namespace GalaxyEggbert::Game
 
     // Whether `p` lies within `within` blocks of one of `lights`.
     [[nodiscard]] inline bool NearAnyLight(const std::vector<ScenePointLight>& lights,
-                                           const Microsoft::Xna::Framework::Vector3& p, float within)
+                                           const Math::Vec3& p, float within)
     {
         return std::any_of(lights.begin(), lights.end(), [&](const ScenePointLight& light) {
-            const float dx = light.position.X - p.X, dy = light.position.Y - p.Y, dz = light.position.Z - p.Z;
+            const float dx = light.position.x - p.x, dy = light.position.y - p.y, dz = light.position.z - p.z;
             return dx * dx + dy * dy + dz * dz < within * within;
         });
     }
 
     // The lava cells that light the frame: the nearest to `target` within `reach`, none closer than
     // `spacing` (across X and Z) to one already taken, at most `count`.
-    [[nodiscard]] inline std::vector<Microsoft::Xna::Framework::Vector3> PickLavaLightCells(
-        std::vector<Microsoft::Xna::Framework::Vector3> cells, const Microsoft::Xna::Framework::Vector3& target,
+    [[nodiscard]] inline std::vector<Math::Vec3> PickLavaLightCells(
+        std::vector<Math::Vec3> cells, const Math::Vec3& target,
         std::size_t count = 4, float spacing = 3.0f, float reach = 18.0f)
     {
-        const auto far = [&](const Microsoft::Xna::Framework::Vector3& p) {
-            const float dx = p.X - target.X, dy = p.Y - target.Y, dz = p.Z - target.Z;
+        const auto far = [&](const Math::Vec3& p) {
+            const float dx = p.x - target.x, dy = p.y - target.y, dz = p.z - target.z;
             return std::sqrt(dx * dx + dy * dy + dz * dz);
         };
         std::stable_sort(cells.begin(), cells.end(), [&](const auto& a, const auto& b) { return far(a) < far(b); });
-        std::vector<Microsoft::Xna::Framework::Vector3> chosen;
+        std::vector<Math::Vec3> chosen;
         for (const auto& cell : cells)
         {
             if (chosen.size() >= count || far(cell) > reach)
@@ -107,7 +109,7 @@ namespace GalaxyEggbert::Game
                 break;
             }
             if (std::none_of(chosen.begin(), chosen.end(), [&](const auto& c) {
-                    const float dx = c.X - cell.X, dz = c.Z - cell.Z;
+                    const float dx = c.x - cell.x, dz = c.z - cell.z;
                     return dx * dx + dz * dz < spacing * spacing;
                 }))
             {
@@ -119,14 +121,14 @@ namespace GalaxyEggbert::Game
 
     // The frame's lights: the strong ones (explosions, the lightning) first, then the weak (lava,
     // electrodes), each list nearest to `target` first, none farther than `reach`, at most `count`.
-    [[nodiscard]] inline std::vector<ScenePointLight> SelectSceneLights(const Microsoft::Xna::Framework::Vector3& target,
+    [[nodiscard]] inline std::vector<ScenePointLight> SelectSceneLights(const Math::Vec3& target,
                                                                         std::vector<ScenePointLight> strong,
                                                                         std::vector<ScenePointLight> weak,
                                                                         std::size_t count, float reach = 30.0f)
     {
         const auto far = [&](const ScenePointLight& light) {
-            const float dx = light.position.X - target.X, dy = light.position.Y - target.Y,
-                        dz = light.position.Z - target.Z;
+            const float dx = light.position.x - target.x, dy = light.position.y - target.y,
+                        dz = light.position.z - target.z;
             return std::sqrt(dx * dx + dy * dy + dz * dz);
         };
         const auto nearer = [&](const ScenePointLight& a, const ScenePointLight& b) { return far(a) < far(b); };
@@ -150,12 +152,12 @@ namespace GalaxyEggbert::Game
     // darker the more of the four cells round it, in the layer in front of the face, shut the light
     // out (IsTerrainOccluder). Only the axis-aligned faces of whole cells take it (corners on the grid);
     // every other vertex stays white. Positions in render space (the grid's minus centerX / centerZ).
-    inline void BakeAmbientOcclusion(CnaEngine::Graphics::MeshData& mesh, const Worlds::World& world,
+    inline void BakeAmbientOcclusion(Render::MeshData& mesh, const Worlds::World& world,
                                      const std::vector<TileCoverage>& tileCoverage, int centerX, int centerZ)
     {
         constexpr float kLevels[5] = {1.0f, 0.8f, 0.66f, 0.56f, 0.5f};
         const int n = static_cast<int>(world.blocksPerAxis());
-        mesh.colors.assign(mesh.positions.size(), Microsoft::Xna::Framework::Color::White);
+        mesh.colors.assign(mesh.positions.size(), Math::Colors::White);
         const auto onHalf = [](float value) {
             const float f = value - std::floor(value);
             return std::fabs(f - 0.5f) < 0.02f;
@@ -164,8 +166,8 @@ namespace GalaxyEggbert::Game
         {
             const auto& p = mesh.positions[i];
             const auto& normal = mesh.normals[i];
-            const float c[3] = {p.X, p.Y, p.Z};
-            const float d[3] = {normal.X, normal.Y, normal.Z};
+            const float c[3] = {p.x, p.y, p.z};
+            const float d[3] = {normal.x, normal.y, normal.z};
             int axis = -1;
             for (int a = 0; a < 3; ++a)
             {
@@ -203,7 +205,7 @@ namespace GalaxyEggbert::Game
                 }
             }
             const float level = kLevels[solid];
-            mesh.colors[i] = Microsoft::Xna::Framework::Color(level, level, level, 1.0f);
+            mesh.colors[i] = Math::Color::FromUnit(level, level, level, 1.0f);
         }
     }
 }

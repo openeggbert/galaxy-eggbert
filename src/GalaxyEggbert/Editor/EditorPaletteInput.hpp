@@ -2,7 +2,7 @@
 
 #include "EditorPaletteLayout.hpp"
 
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
 
 namespace GalaxyEggbert::Editor
 {
@@ -35,13 +35,13 @@ namespace GalaxyEggbert::Editor
         };
 
         [[nodiscard]] Result Update(
-            const Microsoft::Xna::Framework::Input::MouseState& mouse,
+            const Input::MouseState& mouse,
             const EditorPaletteLayout& layout, const State& state,
             int viewportWidth, int viewportHeight);
 
         // True when the pointer rests on any control (the placement aim then keeps its last cell).
         [[nodiscard]] bool IsOverControl(
-            const Microsoft::Xna::Framework::Input::MouseState& mouse,
+            const Input::MouseState& mouse,
             const EditorPaletteLayout& layout, const State& state,
             int viewportWidth, int viewportHeight) const noexcept;
 

@@ -17,15 +17,13 @@
 #include <string>
 #include <vector>
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     // The network game's state (plans/plan_gemultiplayer.md; Speedy Blupi 2's, as ../blupi_recon
     // reconstructs it): its screens (the games on the network, the lobby), and a match being
     // played. Created when the player opens Multiplayer; the game alone never has one.
     struct NetGame
     {
-        explicit NetGame(Microsoft::Xna::Framework::Game& game) : session(game) {}
-
         NetSession session;
         std::string name;              // who we are on the network ("Player A", GALAXY_NET_NAME)
         bool signedIn = false;
@@ -51,7 +49,7 @@ namespace GalaxyEggbert::CNA
         bool typing = false;
         std::string draft;
         Game::ScreenKeyboard keyboard;
-        std::vector<std::pair<Microsoft::Xna::Framework::Input::Keys, bool>> typedKeys;
+        std::vector<std::pair<Input::Key, bool>> typedKeys;
         bool testReadyAsked = false; // GALAXY_NET_TEST: Ready sent
 
         // A match.

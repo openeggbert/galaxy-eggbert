@@ -1,21 +1,20 @@
 #pragma once
 
 // Helpers GalaxyEggbertGame's translation units share (GalaxyEggbertGame.cpp, GalaxyEggbertGameDraw.cpp,
-// GalaxyEggbertGameScene.cpp). Not a public interface: only the CNA host includes it.
+// GalaxyEggbertGameScene.cpp). Not a public interface: only the application includes it.
 
 #include <GalaxyEggbert/Def/GameSpeed.hpp>
 #include <GalaxyEggbert/Def/ObjectType.hpp>
-#include <GalaxyEggbert/Game/GamepadInput.hpp>
 #include <GalaxyEggbert/Game/Localization.hpp>
 
 #include <filesystem>
 
-namespace Microsoft::Xna::Framework::Graphics
+namespace GalaxyEggbert::Render
 {
-    class GraphicsDevice;
+    class Device;
 }
 
-namespace GalaxyEggbert::CNA::detail
+namespace GalaxyEggbert::App::detail
 {
     // The real model (avatars3d/blupi/, its vehicles too) is in metres
     // at 0.05 m per Ray Dream unit. The original game camera draws
@@ -34,15 +33,8 @@ namespace GalaxyEggbert::CNA::detail
     bool TryGetPatrolIcon(GalaxyEggbert::Def::ObjectType type, bool patrolGoesLeftFromStart, int patrolStep,
                           int patrolTimeTicks, int& outIcon);
 
-    // The first connected gamepad as keys (including a pad assigned to another XNA slot).
-    GalaxyEggbert::Game::GamepadFrame ReadGamepadFrame();
-
     float GameSpeedFactor(GalaxyEggbert::Def::GameSpeed speed) noexcept;
 
-    // The backbuffer's own size, which GetBackBufferData() reads (see its definition).
-    void GetBackBufferSize(const Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int& w, int& h);
-
     // A saved world's thumbnail (ED-0013) from the frame just drawn.
-    void SaveEditorThumbnail(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                             const std::filesystem::path& path);
+    void SaveEditorThumbnail(const Render::Device& device, const std::filesystem::path& path);
 }

@@ -2,10 +2,11 @@
 
 #include <GalaxyEggbert/Game/QuadBatch.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/BasicEffect.hpp>
-#include <Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp>
-#include <Microsoft/Xna/Framework/Graphics/Texture2D.hpp>
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <filesystem>
 #include <memory>
@@ -60,11 +61,11 @@ namespace GalaxyEggbert::Editor
         // trash button arms it (drawn as a tick, the caption asks "Delete?");
         // a second click on the SAME button actually deletes and
         // re-Refresh()es; clicking anything else cancels the armed state.
-        UpdateResult Update(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        UpdateResult Update(const Input::MouseState& mouse,
                            int viewportWidth, int viewportHeight,
                            bool backPressed = false);
 
-        void Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void Draw(Render::Device& device,
                  int viewportWidth, int viewportHeight);
 
         // Screen rects, public for the tests (raw 800x480 pixels like the rest of
@@ -101,10 +102,10 @@ namespace GalaxyEggbert::Editor
         void SetMessage(std::string message) noexcept { message_ = std::move(message); }
 
     private:
-        void EnsureLoaded(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+        void EnsureLoaded();
         void Restore(int slotIndex);
         void Export(int slotIndex);
-        void LoadThumbnails(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+        void LoadThumbnails();
 
         int gamerSlot_ = 0;
         std::vector<bool> slotUsed_;                 // per slot 1-10 (index 0-9)
@@ -124,15 +125,15 @@ namespace GalaxyEggbert::Editor
         std::optional<GalaxyEggbert::Game::QuadBatch::Rect> focus_;
 
         bool loaded_ = false;
-        Microsoft::Xna::Framework::Graphics::Texture2D textTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> textEffect_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> textRenderer_;
-        Microsoft::Xna::Framework::Graphics::Texture2D padTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> padEffect_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> padRenderer_;
-        std::vector<std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D>> thumbnails_; // per slot
+        Render::Texture textTexture_;
+        Render::Material textMaterial_;
+        std::unique_ptr<Render::Mesh> textRenderer_;
+        Render::Texture padTexture_;
+        Render::Material padMaterial_;
+        std::unique_ptr<Render::Mesh> padRenderer_;
+        std::vector<std::unique_ptr<Render::Texture>> thumbnails_; // per slot
         bool thumbnailsStale_ = true; // Refresh(): read them again at the next Draw()
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> thumbnailEffect_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> thumbnailRenderer_;
+        Render::Material thumbnailMaterial_;
+        std::unique_ptr<Render::Mesh> thumbnailRenderer_;
     };
 }

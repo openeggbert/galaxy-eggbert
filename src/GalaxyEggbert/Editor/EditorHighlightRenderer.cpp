@@ -1,11 +1,13 @@
 #include "EditorHighlightRenderer.hpp"
 
-#include <CNA/GraphicsCapability.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Camera.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/DepthStencilState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/FillMode.hpp>
-#include <Microsoft/Xna/Framework/Graphics/RasterizerState.hpp>
 
 namespace GalaxyEggbert::Editor
 {
@@ -17,44 +19,40 @@ namespace GalaxyEggbert::Editor
         constexpr float kCellHighlightPadding = 0.10f;
     }
 
-    void EditorHighlightRenderer::ShowCell(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                             float centerX, float centerY, float centerZ)
+    void EditorHighlightRenderer::ShowCell(float centerX, float centerY, float centerZ)
     {
         const float half = 0.5f + kCellHighlightPadding * 0.5f;
         // Cyan marks the cell Place writes to; red belongs to the edit selection.
-        Rebuild(device, centerX - half, centerY - half, centerZ - half,
+        Rebuild(centerX - half, centerY - half, centerZ - half,
                 centerX + half, centerY + half, centerZ + half,
                 0.05f, 0.85f, 1.0f);
-        hasWireframeEdges_ = true;
+        hasEdges_ = true;
     }
 
-    void EditorHighlightRenderer::ShowBox(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                            float minCenterX, float minCenterY, float minCenterZ,
+    void EditorHighlightRenderer::ShowBox(float minCenterX, float minCenterY, float minCenterZ,
                                             float maxCenterX, float maxCenterY, float maxCenterZ)
     {
         const float half = 0.5f + kCellHighlightPadding * 0.5f;
         // Translucent yellow -- visually distinct from the single-cell
         // cyan crosshair, so a box-fill selection reads as clearly
         // different from ordinary block picking.
-        Rebuild(device, minCenterX - half, minCenterY - half, minCenterZ - half,
+        Rebuild(minCenterX - half, minCenterY - half, minCenterZ - half,
                 maxCenterX + half, maxCenterY + half, maxCenterZ + half,
                 1.0f, 0.9f, 0.2f);
-        hasWireframeEdges_ = false;
+        hasEdges_ = false;
     }
 
-    void EditorHighlightRenderer::ShowSelectedObject(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                                       float centerX, float centerY, float centerZ)
+    void EditorHighlightRenderer::ShowSelectedObject(float centerX, float centerY, float centerZ)
     {
         const float half = 0.5f + kCellHighlightPadding * 0.5f;
         // Red selection, matching the tint on the actual selected model.
-        Rebuild(device, centerX - half, centerY - half, centerZ - half,
+        Rebuild(centerX - half, centerY - half, centerZ - half,
                 centerX + half, centerY + half, centerZ + half,
                 1.0f, 0.05f, 0.05f);
-        hasWireframeEdges_ = true;
+        hasEdges_ = true;
     }
 
-    void EditorHighlightRenderer::Rebuild(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                            float minX, float minY, float minZ,
+    void EditorHighlightRenderer::Rebuild(float minX, float minY, float minZ,
                                             float maxX, float maxY, float maxZ,
                                             float r, float g, float b)
     {
@@ -65,25 +63,18 @@ namespace GalaxyEggbert::Editor
             return; // same bounds already shown -- no rebuild needed
         }
 
-        if (!effect_)
-        {
-            effect_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BasicEffect>(device);
-            effect_->setTextureEnabledProperty(false);
-            effect_->VertexColorEnabled = false;
-            effect_->setAlphaProperty(0.35f);
-        }
-        effect_->setDiffuseColorProperty(Microsoft::Xna::Framework::Vector3(r, g, b));
+        material_.diffuse = Math::Vec3(r, g, b);
 
-        const Microsoft::Xna::Framework::Vector3 center(
+        const Math::Vec3 center(
             (minX + maxX) * 0.5f, (minY + maxY) * 0.5f, (minZ + maxZ) * 0.5f);
-        const Microsoft::Xna::Framework::Vector3 size(maxX - minX, maxY - minY, maxZ - minZ);
+        const Math::Vec3 size(maxX - minX, maxY - minY, maxZ - minZ);
 
         auto mesh = Game::MakeTexturedMeshBuilder();
-        Game::AddCenteredBox(mesh, center, size, CnaEngine::Graphics::UvRect::Full());
-        mesh_ = Game::UploadTexturedMesh(device, mesh.Mesh());
+        Game::AddCenteredBox(mesh, center, size, Render::UvRect::Full());
+        mesh_ = Game::UploadTexturedMesh(mesh.Mesh());
         boxCenter_ = center;
         boxSize_ = size;
-        edgeColor_ = Microsoft::Xna::Framework::Color(r, g, b);
+        edgeColor_ = Math::Color::FromUnit(r, g, b);
 
         lastMinX_ = minX; lastMinY_ = minY; lastMinZ_ = minZ;
         lastMaxX_ = maxX; lastMaxY_ = maxY; lastMaxZ_ = maxZ;
@@ -96,47 +87,32 @@ namespace GalaxyEggbert::Editor
         visible_ = false;
     }
 
-    void EditorHighlightRenderer::Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                         const CnaEngine::Graphics::Camera& camera)
+    void EditorHighlightRenderer::Draw(Render::Device& device,
+                                         const Render::Camera& camera)
     {
-        if (!visible_ || !mesh_ || !effect_)
+        if (!visible_ || !mesh_)
         {
             return;
         }
 
-        using Microsoft::Xna::Framework::Graphics::BlendState;
-        using Microsoft::Xna::Framework::Graphics::DepthStencilState;
+        using Render::Blend;
+        using Render::Depth;
 
-        effect_->World = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-        effect_->View = camera.View();
-        effect_->Projection = camera.Projection();
+        material_.world = Math::Mat4::Identity();
+        material_.view = camera.View();
+        material_.projection = camera.Projection();
 
-        device.setBlendStateProperty(BlendState::NonPremultiplied);
-        device.setDepthStencilStateProperty(DepthStencilState::DepthRead);
-        effect_->setAlphaProperty(hasWireframeEdges_ ? 0.08f : 0.35f);
-        mesh_->Draw(device, *effect_);
-        if (hasWireframeEdges_ && !device.SupportsCapability(CNA::GraphicsCapability::WireFrame))
+        device.state.blend = Blend::Alpha;
+        device.state.depth = Depth::ReadOnly;
+        material_.alpha = hasEdges_ ? 0.08f : 0.35f;
+        mesh_->Draw(device, material_);
+        if (hasEdges_)
         {
-            // OpenGL ES contexts without GL_NV_polygon_mode cannot draw this
-            // Position+Texture mesh as a wireframe (CNA throws
-            // NotSupportedException; cna-engine's upstream-issues.md UP-014),
-            // so draw the same edges as lines there.
             edgeLines_.Clear();
-            edgeLines_.Box(boxCenter_, boxSize_, edgeColor_);
-            edgeLines_.Draw(device, camera);
+            edgeLines_.AddBox(boxCenter_, boxSize_, edgeColor_);
+            edgeLines_.Draw(device, camera.View(), camera.Projection());
         }
-        else if (hasWireframeEdges_)
-        {
-            Microsoft::Xna::Framework::Graphics::RasterizerState wireframe;
-            wireframe.setCullModeProperty(Microsoft::Xna::Framework::Graphics::CullMode::None);
-            wireframe.setFillModeProperty(Microsoft::Xna::Framework::Graphics::FillMode::WireFrame);
-            device.setRasterizerStateProperty(wireframe);
-            effect_->setAlphaProperty(1.0f);
-            mesh_->Draw(device, *effect_);
-            device.setRasterizerStateProperty(
-                Microsoft::Xna::Framework::Graphics::RasterizerState::CullCounterClockwise);
-        }
-        device.setDepthStencilStateProperty(DepthStencilState::Default);
-        device.setBlendStateProperty(BlendState::Opaque);
+        device.state.depth = Depth::ReadWrite;
+        device.state.blend = Blend::Opaque;
     }
 }

@@ -2,7 +2,7 @@
 
 #include <GalaxyEggbert/Game/Localization.hpp>
 #include <GalaxyEggbert/Game/QuadBatch.hpp>
-#include <Microsoft/Xna/Framework/Input/Keys.hpp>
+#include <GalaxyEggbert/Input/Keys.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -151,31 +151,31 @@ namespace GalaxyEggbert::Game
         // A key of the real keyboard typed into @p text: letters (@p shift: a capital), digits, the
         // number pad's, space and '-'; Backspace deletes, Enter is Done.
         // @p address: '.' and ':' too (an address's), no space.
-        static Result TypeKey(Microsoft::Xna::Framework::Input::Keys key, bool shift, std::string& text,
+        static Result TypeKey(Input::Key key, bool shift, std::string& text,
                               std::size_t maxLength, bool address = false)
         {
-            using Microsoft::Xna::Framework::Input::Keys;
+            using Input::Key;
             const int k = static_cast<int>(key);
-            if (key == Keys::Enter) return Result::Done;
-            if (key == Keys::Back)
+            if (key == Key::Enter) return Result::Done;
+            if (key == Key::Backspace)
             {
                 if (!text.empty()) text.pop_back();
                 return Result::Edited;
             }
             char c = 0;
-            if (k >= static_cast<int>(Keys::A) && k <= static_cast<int>(Keys::Z))
-                c = static_cast<char>((shift ? 'A' : 'a') + (k - static_cast<int>(Keys::A)));
-            else if (k >= static_cast<int>(Keys::D0) && k <= static_cast<int>(Keys::D9))
-                c = static_cast<char>('0' + (k - static_cast<int>(Keys::D0)));
-            else if (k >= static_cast<int>(Keys::NumPad0) && k <= static_cast<int>(Keys::NumPad9))
-                c = static_cast<char>('0' + (k - static_cast<int>(Keys::NumPad0)));
-            else if (key == Keys::Space && !address)
+            if (k >= static_cast<int>(Key::A) && k <= static_cast<int>(Key::Z))
+                c = static_cast<char>((shift ? 'A' : 'a') + (k - static_cast<int>(Key::A)));
+            else if (k >= static_cast<int>(Key::D0) && k <= static_cast<int>(Key::D9))
+                c = static_cast<char>('0' + (k - static_cast<int>(Key::D0)));
+            else if (k >= static_cast<int>(Key::NumPad0) && k <= static_cast<int>(Key::NumPad9))
+                c = static_cast<char>('0' + (k - static_cast<int>(Key::NumPad0)));
+            else if (key == Key::Space && !address)
                 c = ' ';
-            else if (address && (key == Keys::OemPeriod || key == Keys::Decimal))
+            else if (address && (key == Key::Period || key == Key::Decimal))
                 c = '.';
-            else if (address && key == Keys::OemSemicolon && shift)
+            else if (address && key == Key::Semicolon && shift)
                 c = ':';
-            else if (key == Keys::OemMinus || key == Keys::Subtract)
+            else if (key == Key::Minus || key == Key::Subtract)
                 c = '-';
             if (c == 0) return Result::None;
             if (text.size() < maxLength) text += c;

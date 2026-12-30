@@ -1,7 +1,7 @@
 #pragma once
 
-#include <CnaEngine/Graphics/MeshBuilder.hpp>
-#include <CnaEngine/Graphics/TextureAtlas.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 
 #include <array>
 #include <cstdint>
@@ -109,7 +109,7 @@ namespace GalaxyEggbert::Game
     // `airSides` left out, textured by the atlas's `tile`; with `backing`, also the face's square at
     // the relief's depth (it fills what the lumps leave open), reaching half a block into each solid
     // neighbour as the overhangs do, textured by the tile too.
-    void AppendReliefFace(CnaEngine::Graphics::MeshBuilder& mesh, const TerrainRelief& relief,
-                          const Microsoft::Xna::Framework::Vector3& center, int face,
-                          const CnaEngine::Graphics::UvRect& tile, std::uint8_t airSides, bool backing);
+    void AppendReliefFace(Render::MeshBuilder& mesh, const TerrainRelief& relief,
+                          const Math::Vec3& center, int face,
+                          const Render::UvRect& tile, std::uint8_t airSides, bool backing);
 }

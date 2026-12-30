@@ -1,19 +1,23 @@
 #include "ObjectPathRenderer.hpp"
-#include <GalaxyEggbert/Game/TextureScale.hpp>
+#include <GalaxyEggbert/Game/ScaledTexture.hpp>
 #include <GalaxyEggbert/Game/DirectionalCubeTiles.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
 #include <GalaxyEggbert/Game/TileAtlas.hpp>
 #include <GalaxyEggbert/Game/WorldRuntime.hpp>
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/DepthStencilState.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Render/Camera.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 namespace GalaxyEggbert::Editor
 {
-void ObjectPathRenderer::Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice &device,
-                                const CnaEngine::Graphics::Camera &camera, const Worlds::World &world)
+void ObjectPathRenderer::Draw(Render::Device &device,
+                                const Render::Camera &camera, const Worlds::World &world)
 {
-    using namespace Microsoft::Xna::Framework;
-    using namespace Microsoft::Xna::Framework::Graphics;
+    using Math::Mat4;
+    using Render::Blend;
+    using Render::Depth;
     auto markers = BuildObjectPathMarkers(CollectMoveObjects(world));
     if (markers.empty())
     {
@@ -21,18 +25,11 @@ void ObjectPathRenderer::Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevic
         mesh_.reset();
         return;
     }
-    if (!effect_)
+    if (texture_.Empty())
     {
-        {
-            int scale = 1;
-            texture_ = std::make_unique<Texture2D>(Game::ScaledContentPath("Content/icons/object-m.png", &scale), device);
-            Game::SetTextureScale(texture_.get(), scale);
-        }
-        effect_ = std::make_unique<AlphaTestEffect>(device);
-        effect_->setTextureProperty(texture_.get());
-        effect_->setVertexColorEnabledProperty(false);
-        effect_->setAlphaFunctionProperty(CompareFunction::GreaterEqual);
-        effect_->setReferenceAlphaProperty(80);
+        Game::LoadScaledTexture(texture_, "Content/icons/object-m.png");
+        material_.texture = &texture_;
+        material_.leastAlpha = 80;
     }
     if (!mesh_ || markers != markers_)
     {
@@ -41,7 +38,7 @@ void ObjectPathRenderer::Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevic
         const Game::TileAtlas atlas;
         for (const auto &marker : markers_)
         {
-            CnaEngine::Graphics::BoxFaces faces;
+            Render::BoxFaces faces;
             Game::ConfigureDirectionalCubeFaces(marker.icon, atlas.GetTileUv(marker.icon),
                                                 atlas.GetTileUv(107), faces);
             Game::AddDoubleSidedCenteredBox(mesh,
@@ -49,19 +46,16 @@ void ObjectPathRenderer::Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevic
                                              marker.z - Game::WorldRuntime::kWorldCenterZ},
                                             faces);
         }
-        mesh_ = Game::UploadTexturedMesh(device, mesh.Mesh());
+        mesh_ = Game::UploadTexturedMesh(mesh.Mesh());
     }
-    effect_->setWorldProperty(Matrix::getIdentityProperty());
-    effect_->setViewProperty(camera.View());
-    effect_->setProjectionProperty(camera.Projection());
+    material_.world = Mat4::Identity();
+    material_.view = camera.View();
+    material_.projection = camera.Projection();
     // Depth writes hide the rear paint behind opaque foreground paint, while alpha-test
     // holes show the rear edges. Every face is double-sided, including from inside.
-    device.setBlendStateProperty(BlendState::Opaque);
-    // WorldEditor draws after the host disables depth for its HUD. The explicit
-    // CNA depth switch is independent of DepthStencilState::Default.
-    device.SetDepthTestEnabled(true);
-    device.setDepthStencilStateProperty(DepthStencilState::Default);
-    mesh_->Draw(device, *effect_);
-    device.SetDepthTestEnabled(false); // subsequent editor controls are screen overlays
+    device.state.blend = Blend::Opaque;
+    device.state.depth = Depth::ReadWrite;
+    mesh_->Draw(device, material_);
+    device.state.depth = Depth::Off; // subsequent editor controls are screen overlays
 }
 } // namespace GalaxyEggbert::Editor

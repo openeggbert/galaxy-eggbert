@@ -19,10 +19,9 @@ int main()
     using GalaxyEggbert::PlaceMoveObject;
     using GalaxyEggbert::Worlds::Block;
     using GalaxyEggbert::Worlds::World;
-    using Microsoft::Xna::Framework::Input::ButtonState;
-    using Microsoft::Xna::Framework::Input::KeyboardState;
-    using Microsoft::Xna::Framework::Input::Keys;
-    using Microsoft::Xna::Framework::Input::MouseState;
+    using GalaxyEggbert::Input::KeyboardState;
+    using GalaxyEggbert::Input::Key;
+    using GalaxyEggbert::Input::MouseState;
 
     bool allOk = true;
     const auto check = [&allOk](bool condition, const char* message)
@@ -114,23 +113,23 @@ int main()
 
     WorldEditor editor;
     editor.EnterEditing(0.0f, 10.0f, 0.0f);
-    CnaEngine::Graphics::Camera camera;
+    GalaxyEggbert::Render::Camera camera;
     const MouseState restMouse(
-        400, 240, 0, ButtonState::Released, ButtonState::Released,
-        ButtonState::Released, ButtonState::Released, ButtonState::Released);
+        400, 240, 0, false, false,
+        false, false, false);
 
     const auto click = [&](int x, int y)
     {
         const MouseState down(
-            x, y, 0, ButtonState::Pressed, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            x, y, 0, true, false,
+            false, false, false);
         const MouseState up(
-            x, y, 0, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            x, y, 0, false, false,
+            false, false, false);
         editor.Update(KeyboardState{}, down, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, up, 0.0f, 800, 480, camera, world);
     };
-    const auto pressKey = [&](Keys key)
+    const auto pressKey = [&](Key key)
     {
         editor.Update(KeyboardState{key}, restMouse, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
@@ -159,11 +158,11 @@ int main()
     check(editor.ConsumeNeedsPresentationRebuild(),
           "object placement requests a presentation rebuild");
 
-    pressKey(Keys::U);
+    pressKey(Key::U);
     check(CollectMoveObjects(world).empty(), "U undoes object placement");
     check(editor.ConsumeNeedsPresentationRebuild(),
           "undoing object placement requests a presentation rebuild");
-    pressKey(Keys::R);
+    pressKey(Key::R);
     check(CollectMoveObjects(world).size() == 1, "R redoes object placement");
     check(editor.ConsumeNeedsPresentationRebuild(),
           "redoing object placement requests a presentation rebuild");
@@ -173,23 +172,23 @@ int main()
           "the visible delete glyph removes an object in the red preview cell");
     check(editor.ConsumeNeedsPresentationRebuild(),
           "toolbar object removal requests a presentation rebuild");
-    pressKey(Keys::U);
+    pressKey(Key::U);
     check(CollectMoveObjects(world).size() == 1,
           "undo restores an object removed through the toolbar");
     check(editor.ConsumeNeedsPresentationRebuild(),
           "undoing toolbar object removal requests a presentation rebuild");
-    pressKey(Keys::R);
+    pressKey(Key::R);
     check(CollectMoveObjects(world).empty(),
           "redo repeats object removal through the toolbar");
-    pressKey(Keys::U);
+    pressKey(Key::U);
     check(CollectMoveObjects(world).size() == 1,
           "a second undo restores the toolbar-deleted object again");
     (void)editor.ConsumeNeedsPresentationRebuild();
 
-    pressKey(Keys::G);
+    pressKey(Key::G);
     check(!editor.ConsumeNeedsPresentationRebuild(),
           "selecting an object does not mutate the presentation");
-    pressKey(Keys::T);
+    pressKey(Key::T);
     objects = CollectMoveObjects(world);
     check(editor.ConsumeNeedsPresentationRebuild() &&
               objects.size() == 1 &&
@@ -202,33 +201,33 @@ int main()
     // since D43 (lifts keep their ticks).
     const float speedBefore = objects.front().speed;
     const float stepAdvanceBefore = objects.front().stepAdvanceTicks;
-    pressKey(Keys::OemPlus);
+    pressKey(Key::Equals);
     check(CollectMoveObjects(world).front().stepAdvanceTicks > stepAdvanceBefore &&
               CollectMoveObjects(world).front().speed == speedBefore,
           "plus increases the selected object's active numeric field, its advance ticks first");
-    pressKey(Keys::OemMinus);
+    pressKey(Key::Minus);
     check(std::fabs(CollectMoveObjects(world).front().stepAdvanceTicks - stepAdvanceBefore) < 0.0001f,
           "minus restores the previous advance ticks");
 
-    pressKey(Keys::Tab);
+    pressKey(Key::Tab);
     const float stepRecedeBefore =
         CollectMoveObjects(world).front().stepRecedeTicks;
-    pressKey(Keys::OemPlus);
+    pressKey(Key::Equals);
     check(CollectMoveObjects(world).front().stepRecedeTicks > stepRecedeBefore,
           "Tab changes which object field plus edits");
 
     click(30, 30);
     check(CollectMoveObjects(world).empty(),
           "the visible delete glyph removes the explicitly selected object");
-    pressKey(Keys::U);
+    pressKey(Key::U);
     check(CollectMoveObjects(world).size() == 1,
           "undo restores a toolbar-deleted object with its edited record");
 
-    pressKey(Keys::G);
-    pressKey(Keys::Delete);
+    pressKey(Key::G);
+    pressKey(Key::Delete);
     check(CollectMoveObjects(world).empty(),
           "the Delete key still removes the selected object");
-    pressKey(Keys::U);
+    pressKey(Key::U);
     check(CollectMoveObjects(world).size() == 1,
           "undo still restores an object deleted from the keyboard");
 
@@ -236,12 +235,12 @@ int main()
         World emptyWorld;
         WorldEditor emptyEditor;
         emptyEditor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera emptyCamera;
+        GalaxyEggbert::Render::Camera emptyCamera;
         emptyEditor.Update(
-            KeyboardState{Keys::G}, restMouse, 0.0f, 800, 480,
+            KeyboardState{Key::G}, restMouse, 0.0f, 800, 480,
             emptyCamera, emptyWorld);
         emptyEditor.Update(
-            KeyboardState{Keys::Delete}, restMouse, 0.0f, 800, 480,
+            KeyboardState{Key::Delete}, restMouse, 0.0f, 800, 480,
             emptyCamera, emptyWorld);
         check(CollectMoveObjects(emptyWorld).empty(),
               "selection and deletion are safe with no objects present");

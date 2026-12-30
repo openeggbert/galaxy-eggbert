@@ -1,8 +1,10 @@
 #pragma once
 
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
-#include <Microsoft/Xna/Framework/Graphics/BasicEffect.hpp>
-#include <Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 
 #include <cstdint>
 #include <memory>
@@ -40,28 +42,27 @@ namespace GalaxyEggbert::Game::QuadBatch
 
     // Appends one axis-aligned quad (2 triangles, 4 vertices) to existing
     // output arrays.
-    void AppendQuadUv(CnaEngine::Graphics::MeshBuilder& mesh,
+    void AppendQuadUv(Render::MeshBuilder& mesh,
                       float x0, float y0, float x1, float y1,
                       float u0, float v0, float u1, float v1);
 
     // Appends one quad rotated about its own center by rotationDegrees
     // (positive = clockwise on screen, standard XNA SpriteBatch convention
     // in this Y-down space).
-    void AppendRotatedQuadUv(CnaEngine::Graphics::MeshBuilder& mesh,
+    void AppendRotatedQuadUv(Render::MeshBuilder& mesh,
                              float centerX, float centerY, float halfW, float halfH,
                              float rotationDegrees,
                              float u0, float v0, float u1, float v1);
 
-    // Builds a fresh GpuMesh from @p quads and draws it with
-    // an orthographic projection matching @p viewportW x @p viewportH (0,0
-    // at the top-left, matching screen pixel coordinates) -- @p effect's
-    // World/View/Projection/Alpha are set here; TextureEnabled/Texture/
-    // VertexColorEnabled must already be configured by the caller. A no-op
-    // if @p quads is empty (leaves @p renderer untouched). @p alpha is
-    // restored to 1.0 on @p effect after drawing.
-    void FlushQuads(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                    Microsoft::Xna::Framework::Graphics::BasicEffect& effect,
-                    std::unique_ptr<CnaEngine::Graphics::GpuMesh>& renderer,
+    // Builds a fresh mesh from @p quads and draws it with an orthographic
+    // projection matching @p viewportW x @p viewportH (0,0 at the top-left,
+    // matching screen pixel coordinates) -- @p material's matrices and alpha
+    // are set here, its texture and colour by the caller. A no-op if @p quads
+    // is empty (leaves @p renderer untouched). @p alpha is restored to 1.0 on
+    // @p material after drawing.
+    void FlushQuads(Render::Device& device,
+                    Render::Material& material,
+                    std::unique_ptr<Render::Mesh>& renderer,
                     const std::vector<Quad>& quads, int viewportW, int viewportH,
                     float alpha);
 }

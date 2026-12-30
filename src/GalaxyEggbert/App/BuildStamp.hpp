@@ -1,6 +1,6 @@
 #pragma once
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     // When this build was made: "YYYY-MM-DD HH:MM", the build machine's local time, shown under the
     // version left of Play on the main menu (the owner, 2026-11-11). Defined in a source CMake

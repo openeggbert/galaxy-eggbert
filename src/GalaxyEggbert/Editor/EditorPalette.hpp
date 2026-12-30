@@ -9,8 +9,8 @@
 #include <GalaxyEggbert/Def/ObjectType.hpp>
 #include <GalaxyEggbert/PlayerStart.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp>
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
 
 #include <cstdint>
 #include <vector>
@@ -57,12 +57,12 @@ namespace GalaxyEggbert::Editor
         EditorPalette();
 
         UpdateResult Update(
-            const Microsoft::Xna::Framework::Input::MouseState& mouse,
+            const Input::MouseState& mouse,
             int viewportWidth, int viewportHeight, float elapsedSeconds = 0.0f);
 
         // True while the pointer is over a palette control (button, category, item).
         [[nodiscard]] bool IsPointerOverControl(
-            const Microsoft::Xna::Framework::Input::MouseState& mouse,
+            const Input::MouseState& mouse,
             int viewportWidth, int viewportHeight) const;
 
         [[nodiscard]] bool IsNotYetImplementedNoticeVisible() const noexcept
@@ -153,7 +153,7 @@ namespace GalaxyEggbert::Editor
         }
 
         void Draw(
-            Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+            Render::Device& device,
             int viewportWidth, int viewportHeight, bool stopConfirmArmed = false,
             bool hasPlacementPreview = false,
             int placementX = 0, int placementY = 0, int placementZ = 0,

@@ -1,5 +1,5 @@
 #include "EditorBrowserScreen.hpp"
-#include <GalaxyEggbert/Game/TextureScale.hpp>
+#include <GalaxyEggbert/Game/ScaledTexture.hpp>
 
 #include "CustomWorldStorage.hpp"
 #include "PlatformFiles.hpp"
@@ -7,8 +7,10 @@
 #include <GalaxyEggbert/Game/Localization.hpp>
 #include <GalaxyEggbert/Game/TextMetrics.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Input/ButtonState.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <algorithm>
 
@@ -118,7 +120,7 @@ namespace GalaxyEggbert::Editor
         thumbnailsStale_ = true;
     }
 
-    void EditorBrowserScreen::LoadThumbnails(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    void EditorBrowserScreen::LoadThumbnails()
     {
         thumbnailsStale_ = false;
         thumbnails_.clear();
@@ -132,8 +134,8 @@ namespace GalaxyEggbert::Editor
                 try
                 {
                     thumbnails_[static_cast<std::size_t>(i)] =
-                        std::make_unique<Microsoft::Xna::Framework::Graphics::Texture2D>(
-                            std::filesystem::absolute(path, ec).string(), device);
+                        std::make_unique<Render::Texture>(
+                            Render::LoadPng(std::filesystem::absolute(path, ec).string()));
                 }
                 catch (const std::exception&)
                 {
@@ -253,14 +255,13 @@ namespace GalaxyEggbert::Editor
     }
 
     EditorBrowserScreen::UpdateResult EditorBrowserScreen::Update(
-        const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        const Input::MouseState& mouse,
         int /*viewportWidth*/, int /*viewportHeight*/, bool backPressed)
     {
-        using ButtonState = Microsoft::Xna::Framework::Input::ButtonState;
         using GalaxyEggbert::Game::QuadBatch::InRect;
-        const bool mouseDown = mouse.getLeftButtonProperty() == ButtonState::Pressed;
-        const float mx = static_cast<float>(mouse.getXProperty());
-        const float my = static_cast<float>(mouse.getYProperty());
+        const bool mouseDown = mouse.left;
+        const float mx = static_cast<float>(mouse.x);
+        const float my = static_cast<float>(mouse.y);
         mouseX_ = mx;
         mouseY_ = my;
 
@@ -369,68 +370,48 @@ namespace GalaxyEggbert::Editor
         return result;
     }
 
-    void EditorBrowserScreen::EnsureLoaded(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    void EditorBrowserScreen::EnsureLoaded()
     {
         if (loaded_)
         {
             return;
         }
-        using Microsoft::Xna::Framework::Graphics::BasicEffect;
-        using Microsoft::Xna::Framework::Graphics::Texture2D;
-
         if (!std::filesystem::exists("Content/icons/text.png"))
         {
             return; // degrades to no text, same graceful-failure shape as InputPad::LoadContent()
         }
-        {
-            int scale = 1;
-            textTexture_ = Texture2D(Game::ScaledContentPath("Content/icons/text.png", &scale), device);
-            Game::SetTextureScale(&textTexture_, scale);
-        }
-        textEffect_ = std::make_unique<BasicEffect>(device);
-        textEffect_->VertexColorEnabled = false;
-        textEffect_->setTextureEnabledProperty(true);
-        textEffect_->setTextureProperty(&textTexture_);
+        Game::LoadScaledTexture(textTexture_, "Content/icons/text.png");
+        textMaterial_.texture = &textTexture_;
 
         if (!std::filesystem::exists("Content/icons/pad.png"))
         {
             return;
         }
-        {
-            int scale = 1;
-            padTexture_ = Texture2D(Game::ScaledContentPath("Content/icons/pad.png", &scale), device);
-            Game::SetTextureScale(&padTexture_, scale);
-        }
-        padEffect_ = std::make_unique<BasicEffect>(device);
-        padEffect_->VertexColorEnabled = false;
-        padEffect_->setTextureEnabledProperty(true);
-        padEffect_->setTextureProperty(&padTexture_);
-        thumbnailEffect_ = std::make_unique<BasicEffect>(device);
-        thumbnailEffect_->VertexColorEnabled = false;
-        thumbnailEffect_->setTextureEnabledProperty(true);
+        Game::LoadScaledTexture(padTexture_, "Content/icons/pad.png");
+        padMaterial_.texture = &padTexture_;
 
         loaded_ = true;
     }
 
-    void EditorBrowserScreen::Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void EditorBrowserScreen::Draw(Render::Device& device,
                                      int viewportWidth, int viewportHeight)
     {
-        EnsureLoaded(device);
+        EnsureLoaded();
         if (!loaded_)
         {
             return;
         }
         if (thumbnailsStale_)
         {
-            LoadThumbnails(device);
+            LoadThumbnails();
         }
 
-        using Microsoft::Xna::Framework::Graphics::BlendState;
+        using Render::Blend;
         using GalaxyEggbert::Game::QuadBatch::InRect;
         using GalaxyEggbert::Game::QuadBatch::Quad;
         using GalaxyEggbert::Game::QuadBatch::Rect;
         using GalaxyEggbert::Game::TextMetrics::Width;
-        device.setBlendStateProperty(BlendState::NonPremultiplied);
+        device.state.blend = Blend::Alpha;
 
         const float padSheetW = Game::LogicalWidth(padTexture_);
         const float padSheetH = Game::LogicalHeight(padTexture_);
@@ -480,13 +461,13 @@ namespace GalaxyEggbert::Editor
                 addButton(DeleteButtonRect(i), armedDeleteIndex_ == i ? kIconConfirm : kIconTrash);
             }
         }
-        GalaxyEggbert::Game::QuadBatch::FlushQuads(device, *padEffect_, padRenderer_, panels, viewportWidth,
+        GalaxyEggbert::Game::QuadBatch::FlushQuads(device, padMaterial_, padRenderer_, panels, viewportWidth,
                                                    viewportHeight, kPanelOpacity);
-        GalaxyEggbert::Game::QuadBatch::FlushQuads(device, *padEffect_, padRenderer_, buttons, viewportWidth,
+        GalaxyEggbert::Game::QuadBatch::FlushQuads(device, padMaterial_, padRenderer_, buttons, viewportWidth,
                                                    viewportHeight, 1.0f);
-        GalaxyEggbert::Game::QuadBatch::FlushQuads(device, *padEffect_, padRenderer_, pressedButtons, viewportWidth,
+        GalaxyEggbert::Game::QuadBatch::FlushQuads(device, padMaterial_, padRenderer_, pressedButtons, viewportWidth,
                                                    viewportHeight, kPressedOpacity);
-        const auto thumbnailAt = [&](int i) -> Microsoft::Xna::Framework::Graphics::Texture2D* {
+        const auto thumbnailAt = [&](int i) -> Render::Texture* {
             return static_cast<std::size_t>(i) < thumbnails_.size() ? thumbnails_[static_cast<std::size_t>(i)].get()
                                                                     : nullptr;
         };
@@ -502,8 +483,8 @@ namespace GalaxyEggbert::Editor
             const float y0 = cell.y0 + 5.0f;
             const std::vector<Quad> image{
                 Quad{x0, y0, x0 + kSlotButtonSize - 10.0f, y0 + kSlotButtonSize - 10.0f, 0.0f, 0.0f, 1.0f, 1.0f}};
-            thumbnailEffect_->setTextureProperty(thumbnail);
-            GalaxyEggbert::Game::QuadBatch::FlushQuads(device, *thumbnailEffect_, thumbnailRenderer_, image,
+            thumbnailMaterial_.texture = thumbnail;
+            GalaxyEggbert::Game::QuadBatch::FlushQuads(device, thumbnailMaterial_, thumbnailRenderer_, image,
                                                        viewportWidth, viewportHeight,
                                                        mouseWasDown_ && InRect(mouseX_, mouseY_, cell) ? kPressedOpacity
                                                                                                       : 1.0f);
@@ -514,7 +495,7 @@ namespace GalaxyEggbert::Editor
             // The arrows' choice: lit over the button, a little larger.
             std::vector<Quad> lit;
             addIcon(lit, {focus_->x0 - 4.0f, focus_->y0 - 4.0f, focus_->x1 + 4.0f, focus_->y1 + 4.0f}, kIconBlank);
-            GalaxyEggbert::Game::QuadBatch::FlushQuads(device, *padEffect_, padRenderer_, lit, viewportWidth,
+            GalaxyEggbert::Game::QuadBatch::FlushQuads(device, padMaterial_, padRenderer_, lit, viewportWidth,
                                                        viewportHeight, kPressedOpacity);
         }
         const float textSheetW = Game::LogicalWidth(textTexture_);
@@ -599,11 +580,11 @@ namespace GalaxyEggbert::Editor
             }
             label(labels, name, row.x0 + 8.0f, middle(row.y0, row.y1, kOlderScale), kOlderScale);
         }
-        GalaxyEggbert::Game::QuadBatch::FlushQuads(device, *textEffect_, textRenderer_, labels, viewportWidth,
+        GalaxyEggbert::Game::QuadBatch::FlushQuads(device, textMaterial_, textRenderer_, labels, viewportWidth,
                                                    viewportHeight, 1.0f);
-        GalaxyEggbert::Game::QuadBatch::FlushQuads(device, *textEffect_, textRenderer_, faintLabels, viewportWidth,
+        GalaxyEggbert::Game::QuadBatch::FlushQuads(device, textMaterial_, textRenderer_, faintLabels, viewportWidth,
                                                    viewportHeight, kFaintOpacity);
 
-        device.setBlendStateProperty(BlendState::Opaque);
+        device.state.blend = Blend::Opaque;
     }
 }

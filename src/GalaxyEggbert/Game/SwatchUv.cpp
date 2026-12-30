@@ -2,7 +2,7 @@
 
 namespace GalaxyEggbert::Game
 {
-    CnaEngine::Graphics::UvRect SwatchUv(const CnaEngine::Graphics::UvRect& tile, float vCenterFrac,
+    Render::UvRect SwatchUv(const Render::UvRect& tile, float vCenterFrac,
                                          float uCenterFrac)
     {
         constexpr float kHalfSize = 1.5f / 64.0f;
@@ -11,6 +11,6 @@ namespace GalaxyEggbert::Game
         const float vSpan = tile.v1 - tile.v0;
         const float vCenter = tile.v0 + vSpan * vCenterFrac;
         const float vHalf = vSpan * kHalfSize;
-        return CnaEngine::Graphics::UvRect{uMid - uHalf, vCenter - vHalf, uMid + uHalf, vCenter + vHalf};
+        return Render::UvRect{uMid - uHalf, vCenter - vHalf, uMid + uHalf, vCenter + vHalf};
     }
 }

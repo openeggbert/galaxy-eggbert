@@ -7,15 +7,15 @@ int main()
 {
     using namespace GalaxyEggbert::Editor;
     using namespace GalaxyEggbert::Game;
-    using namespace Microsoft::Xna::Framework::Input;
+    using namespace GalaxyEggbert::Input;
     using TP = InputPad::TouchPoint;
     bool ok = true;
     const auto check = [&](bool pass, const char *description) {
         std::cout << (pass ? "PASS: " : "FAIL: ") << description << '\n';
         ok &= pass;
     };
-    const MouseState mouse(400, 240, 0, ButtonState::Released, ButtonState::Released, ButtonState::Released,
-                           ButtonState::Released, ButtonState::Released);
+    const MouseState mouse(400, 240, 0, false, false, false,
+                           false, false);
     {
         EditorDeviceControls controls;
         GamepadFrame pad;
@@ -26,8 +26,8 @@ int main()
         pad.a = true;
         const auto frame = controls.Update({}, mouse, pad, {}, false, true, false, 800, 480, 1.f / 60);
         check(frame.navigation.forward == 1 && frame.navigation.yaw > 0 &&
-                  frame.navigation.vertical == .75f && frame.keyboard.IsKeyDown(Keys::Space) &&
-                  !frame.keyboard.IsKeyDown(Keys::LeftControl),
+                  frame.navigation.vertical == .75f && frame.keyboard.IsDown(Key::Space) &&
+                  !frame.keyboard.IsDown(Key::LeftControl),
               "gamepad independently flies, looks, rises and invokes Place without keyboard emulation");
         pad.y = true;
         auto pointer = controls.Update({}, mouse, pad, {}, false, true, false, 800, 480, 1.f / 60);
@@ -37,7 +37,7 @@ int main()
         check(controls.PointerMode(), "holding Y cannot repeatedly change pointer modes");
         pad = {};
         const auto unplugged = controls.Update({}, mouse, pad, {}, false, true, false, 800, 480, 1.f / 60);
-        check(unplugged.navigation.forward == 0 && !unplugged.keyboard.IsKeyDown(Keys::Space),
+        check(unplugged.navigation.forward == 0 && !unplugged.keyboard.IsDown(Key::Space),
               "unplugging the controller releases movement and placement");
     }
     {
@@ -47,7 +47,7 @@ int main()
         auto frame =
             controls.Update({}, mouse, {}, {{1, cx, move.y0, true, false}, {2, 400, 200, true, false}}, true,
                             true, false, 800, 480, 1.f / 60);
-        check(frame.navigation.forward == 1 && frame.mouse.getLeftButtonProperty() == ButtonState::Released,
+        check(frame.navigation.forward == 1 && !frame.mouse.left,
               "a movement finger does not click Place underneath the touch pad");
         frame = controls.Update({}, mouse, {}, {{1, cx, move.y0, false, false}, {2, 440, 215, false, false}},
                                 true, true, false, 800, 480, 1.f / 60);
@@ -72,7 +72,7 @@ int main()
                               1.f / 60);
         frame =
             controls.Update({}, mouse, {}, {{5, sx, sy, false, true}}, true, true, false, 800, 480, 1.f / 60);
-        check(controls.Selecting() && frame.keyboard.IsKeyDown(Keys::LeftShift) && frame.navigation.keepAim,
+        check(controls.Selecting() && frame.keyboard.IsDown(Key::LeftShift) && frame.navigation.keepAim,
               "touch Select 3D supplies the same selection modifier and preserves the aimed cell");
         const auto save = EditorDeviceControls::ToolRect(EditorDeviceControls::Tool::Save, 800, 480);
         const float vx = (save.x0 + save.x1) / 2, vy = (save.y0 + save.y1) / 2;
@@ -80,9 +80,9 @@ int main()
                               1.f / 60);
         frame =
             controls.Update({}, mouse, {}, {{6, vx, vy, false, true}}, true, true, false, 800, 480, 1.f / 60);
-        check(frame.keyboard.IsKeyDown(Keys::Enter), "touch Save uses the existing save command");
+        check(frame.keyboard.IsDown(Key::Enter), "touch Save uses the existing save command");
         frame = controls.Update({}, mouse, {}, {}, true, true, false, 800, 480, 1.f / 60);
-        check(!frame.keyboard.IsKeyDown(Keys::Enter), "releasing Save cannot save repeatedly");
+        check(!frame.keyboard.IsDown(Key::Enter), "releasing Save cannot save repeatedly");
     }
     {
         EditorDeviceControls controls;
@@ -90,19 +90,19 @@ int main()
         pad.connected = true;
         pad.a = true;
         const auto frame = controls.Update({}, mouse, pad, {}, false, false, false, 800, 480, 1.f / 60);
-        check(frame.mouse.getLeftButtonProperty() == ButtonState::Pressed &&
-                  !frame.keyboard.IsKeyDown(Keys::Space) && controls.PointerMode(),
+        check(frame.mouse.left &&
+                  !frame.keyboard.IsDown(Key::Space) && controls.PointerMode(),
               "gamepad menus use a visible pointer and mouse click rather than game-play bindings");
     }
     {
         EditorDeviceControls controls;
         auto frame = controls.Update({}, mouse, {}, {{7, 710, 200, false, false}}, true, false, false, 800,
                                      480, 1.f / 60);
-        check(frame.mouse.getLeftButtonProperty() == ButtonState::Pressed &&
-                  frame.mouse.getXProperty() == 710,
+        check(frame.mouse.left &&
+                  frame.mouse.x == 710,
               "a first Moved snapshot still starts a touch menu click");
         frame = controls.Update({}, mouse, {}, {}, true, false, false, 800, 480, 1.f / 60);
-        check(frame.mouse.getLeftButtonProperty() == ButtonState::Released,
+        check(!frame.mouse.left,
               "a disappearing contact releases the menu click even without a Released snapshot");
     }
     return ok ? 0 : 1;

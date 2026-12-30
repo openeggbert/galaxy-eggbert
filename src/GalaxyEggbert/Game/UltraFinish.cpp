@@ -1,14 +1,16 @@
 #include <GalaxyEggbert/Game/UltraFinish.hpp>
 
 #include <GalaxyEggbert/Game/PostProcess.hpp>
-#include <GalaxyEggbert/Game/SurfaceShaders.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/DepthStencilState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/RasterizerState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/SamplerState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/Viewport.hpp>
-#include <Microsoft/Xna/Framework/Rectangle.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Image.hpp>
+#include <GalaxyEggbert/Render/ScreenLayout.hpp>
+#include <GalaxyEggbert/Render/ScreenPass.hpp>
+#include <GalaxyEggbert/Render/Shader.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -21,8 +23,7 @@ namespace GalaxyEggbert::Game
 {
     namespace
     {
-        namespace Graphics = Microsoft::Xna::Framework::Graphics;
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Vec3;
 
         // What every pass shares: the display colour to linear light (the world's shaders write display
         // colours, a gamma of 2.2), luminance, and texel fetches (RGBA16F samples only point-filtered).
@@ -588,7 +589,7 @@ void main()
 
     }
 
-    bool UltraFinish::Prepare(Graphics::GraphicsDevice& device, int width, int height)
+    bool UltraFinish::Prepare(int width, int height)
     {
         if (m_failed)
         {
@@ -598,7 +599,7 @@ void main()
         {
             const std::string common = kCommon;
             const auto compile = [&](const char* name, const char* body)
-            { return CompileShaderEffect(device, name, PostVertexSource(), common + body); };
+            { return Render::Shader::Compile(name, PostVertexSource(), common + body); };
             m_logLuminance = compile("the exposure's luminance", kLogLuminance);
             m_reduce = compile("the exposure's reduction", kReduce);
             m_adapt = compile("the exposure's adaptation", kAdapt);
@@ -607,15 +608,15 @@ void main()
             m_bloomUp = compile("the HDR glow's up pass", kBloomUp);
             m_tonemap = compile("the tonemapping", kTonemap);
             const std::string geometry = std::string(kCommon) + kGeometry;
-            m_occlusion = CompileShaderEffect(device, "the screen's occlusion", PostVertexSource(), geometry + kOcclusion);
-            m_occlusionBlur = CompileShaderEffect(device, "the occlusion's blur", PostVertexSource(), geometry + kOcclusionBlur);
-            m_reflections = CompileShaderEffect(device, "the screen-space reflections", PostVertexSource(),
+            m_occlusion = Render::Shader::Compile("the screen's occlusion", PostVertexSource(), geometry + kOcclusion);
+            m_occlusionBlur = Render::Shader::Compile("the occlusion's blur", PostVertexSource(), geometry + kOcclusionBlur);
+            m_reflections = Render::Shader::Compile("the screen-space reflections", PostVertexSource(),
                                                 geometry + kReflections);
-            m_fogPass = CompileShaderEffect(device, "the volumetric fog", PostVertexSource(), geometry + kFog);
-            m_temporal = CompileShaderEffect(device, "the temporal anti-aliasing", PostVertexSource(), geometry + kTemporal);
-            m_lens = CompileShaderEffect(device, "the lens (depth of field, motion blur, grain)", PostVertexSource(),
+            m_fogPass = Render::Shader::Compile("the volumetric fog", PostVertexSource(), geometry + kFog);
+            m_temporal = Render::Shader::Compile("the temporal anti-aliasing", PostVertexSource(), geometry + kTemporal);
+            m_lens = Render::Shader::Compile("the lens (depth of field, motion blur, grain)", PostVertexSource(),
                                          geometry + kLens);
-            m_fxaa = CompileShaderEffect(device, "the Ultra edge smoothing (FXAA)", PostVertexSource(), FxaaFragmentSource());
+            m_fxaa = Render::Shader::Compile("the Ultra edge smoothing (FXAA)", PostVertexSource(), FxaaFragmentSource());
             if (!m_logLuminance || !m_reduce || !m_adapt || !m_bloomPrefilter || !m_bloomDown || !m_bloomUp || !m_tonemap ||
                 !m_fxaa || !m_occlusion || !m_occlusionBlur || !m_reflections || !m_fogPass || !m_temporal || !m_lens)
             {
@@ -623,37 +624,33 @@ void main()
                 m_tonemap.reset();
                 return false;
             }
-            m_adapt->SetUniformInt("uPrevious", 1);
-            m_bloomPrefilter->SetUniformInt("uExposure", 1);
-            m_tonemap->SetUniformInt("uBloom", 1);
-            m_tonemap->SetUniformInt("uExposure", 2);
-            m_tonemap->SetUniformInt("uGrade", 3);
-            m_tonemap->SetUniformInt("uReflection", 4);
-            m_tonemap->SetUniformInt("uOcclusion", 5);
-            m_tonemap->SetUniformInt("uFog", 6);
-            m_temporal->SetUniformInt("uHistory", 1);
-            m_temporal->SetUniformInt("uGeometry", 2);
-            m_lens->SetUniformInt("uGeometry", 1);
-            m_fogPass->SetUniformInt("uShadowNear", 1);
-            m_fogPass->SetUniformInt("uShadowFar", 2);
-            m_occlusionBlur->SetUniformInt("uGeometry", 1);
-            m_reflections->SetUniformInt("uGeometry", 1);
-            m_batch = std::make_unique<Graphics::SpriteBatch>(device);
+            m_adapt->SetInt("uPrevious", 1);
+            m_bloomPrefilter->SetInt("uExposure", 1);
+            m_tonemap->SetInt("uBloom", 1);
+            m_tonemap->SetInt("uExposure", 2);
+            m_tonemap->SetInt("uGrade", 3);
+            m_tonemap->SetInt("uReflection", 4);
+            m_tonemap->SetInt("uOcclusion", 5);
+            m_tonemap->SetInt("uFog", 6);
+            m_temporal->SetInt("uHistory", 1);
+            m_temporal->SetInt("uGeometry", 2);
+            m_lens->SetInt("uGeometry", 1);
+            m_fogPass->SetInt("uShadowNear", 1);
+            m_fogPass->SetInt("uShadowFar", 2);
+            m_occlusionBlur->SetInt("uGeometry", 1);
+            m_reflections->SetInt("uGeometry", 1);
         }
         if (width != m_width || height != m_height || !m_scene)
         {
             try
             {
-                // Kept when bound again (PreserveContents): the glow's levels are added to, and XNA fills a
-                // discarded target with its purple.
-                const auto target = [&](int w, int h, Graphics::SurfaceFormat format, bool depth)
+                const auto target = [](int w, int h, Render::ColorFormat format, bool depth)
                 {
-                    return std::make_unique<Graphics::RenderTarget2D>(
-                        device, std::max(1, w), std::max(1, h), false, format,
-                        depth ? Graphics::DepthFormat::Depth24Stencil8 : Graphics::DepthFormat::None, 0,
-                        Graphics::RenderTargetUsage::PreserveContents);
+                    return std::make_unique<Render::RenderTarget>(
+                        std::max(1, w), std::max(1, h), format,
+                        depth ? Render::DepthFormat::Depth24Stencil8 : Render::DepthFormat::None);
                 };
-                const auto hdr = Graphics::SurfaceFormat::HdrBlendable;
+                constexpr auto hdr = Render::ColorFormat::Rgba16F;
                 m_scene = target(width, height, hdr, true);
                 for (int i = 0, size = 64; i < static_cast<int>(m_luminance.size()); ++i, size /= 4)
                 {
@@ -667,18 +664,18 @@ void main()
                 {
                     m_bloom[static_cast<std::size_t>(i)] = target(width >> (i + 1), height >> (i + 1), hdr, false);
                 }
-                m_graded = target(width, height, Graphics::SurfaceFormat::Color, false);
+                m_graded = target(width, height, Render::ColorFormat::Rgba8, false);
                 // Full floats: a half float's depth is a block in 2048 coarse, a few hundredths of a block
                 // far off -- the occlusion and the contact shadows saw surfaces in themselves.
-                m_geometry = target(width, height, Graphics::SurfaceFormat::Vector4, true);
-                m_occlusionRaw = target(width, height, Graphics::SurfaceFormat::Color, false);
-                m_occlusionSmooth = target(width, height, Graphics::SurfaceFormat::Color, false);
-                m_occlusionAcross = target(width, height, Graphics::SurfaceFormat::Color, false);
+                m_geometry = target(width, height, Render::ColorFormat::Rgba32F, true);
+                m_occlusionRaw = target(width, height, Render::ColorFormat::Rgba8, false);
+                m_occlusionSmooth = target(width, height, Render::ColorFormat::Rgba8, false);
+                m_occlusionAcross = target(width, height, Render::ColorFormat::Rgba8, false);
                 m_reflection = target(width, height, hdr, false);
                 m_fog = target(width / 2, height / 2, hdr, false);
                 for (auto& history : m_history)
                 {
-                    history = target(width, height, Graphics::SurfaceFormat::Color, false);
+                    history = target(width, height, Render::ColorFormat::Rgba8, false);
                 }
                 m_historyValid = false;
                 m_geometryValid = false;
@@ -698,27 +695,24 @@ void main()
         return true;
     }
 
-    bool UltraFinish::Begin(Graphics::GraphicsDevice& device, const Microsoft::Xna::Framework::Color& clear, int width,
+    bool UltraFinish::Begin(Render::Device& device, const Math::Color& clear, int width,
                             int height)
     {
-        const auto viewport = device.getViewportProperty();
-        m_screenWidth = viewport.getWidthProperty();
-        m_screenHeight = viewport.getHeightProperty();
         if (width <= 0 || height <= 0)
         {
-            width = m_screenWidth;
-            height = m_screenHeight;
+            width = Render::kScreenWidth;
+            height = Render::kScreenHeight;
         }
-        if (m_screenWidth <= 0 || m_screenHeight <= 0 || width <= 0 || height <= 0 || !Prepare(device, width, height))
+        if (!Prepare(width, height))
         {
             return false;
         }
-        device.SetRenderTarget(m_scene.get());
+        device.SetTarget(m_scene.get());
         device.Clear(clear);
         return true;
     }
 
-    Microsoft::Xna::Framework::Matrix UltraFinish::Jitter(const Microsoft::Xna::Framework::Matrix& projection, int width,
+    Math::Mat4 UltraFinish::Jitter(const Math::Mat4& projection, int width,
                                                           int height)
     {
         // Halton (2, 3), eight points a cycle: a different fraction of a pixel each frame, evenly over it.
@@ -740,298 +734,245 @@ void main()
         const int index = static_cast<int>(m_frame % 8u) + 1;
         const float jx = (halton(index, 2) - 0.5f) * 2.0f / static_cast<float>(width);
         const float jy = (halton(index, 3) - 0.5f) * 2.0f / static_cast<float>(height);
-        // XNA's perspective divides by -z (M34 = -1): moving M31 and M32 by -j moves every point by j.
+        // The perspective divides by -z (m[2][3] = -1): moving m[2][0] and m[2][1] by -j moves every point by j.
         auto jittered = projection;
-        jittered.M31 -= jx;
-        jittered.M32 -= jy;
+        jittered.m[2][0] -= jx;
+        jittered.m[2][1] -= jy;
         return jittered;
     }
 
-    bool UltraFinish::BeginGeometry(Graphics::GraphicsDevice& device, int width, int height)
+    bool UltraFinish::BeginGeometry(Render::Device& device, int width, int height)
     {
         m_geometryValid = false;
-        const auto viewport = device.getViewportProperty();
         if (width <= 0 || height <= 0)
         {
-            width = viewport.getWidthProperty();
-            height = viewport.getHeightProperty();
+            width = Render::kScreenWidth;
+            height = Render::kScreenHeight;
         }
-        if (width <= 0 || height <= 0 || !Prepare(device, width, height))
+        if (!Prepare(width, height))
         {
             return false;
         }
-        device.SetRenderTarget(m_geometry.get());
-        device.Clear(Microsoft::Xna::Framework::Color(0, 0, 0, 0)); // depth 0: nothing (the sky)
+        device.SetTarget(m_geometry.get());
+        device.Clear(Math::Color(0, 0, 0, 0)); // depth 0: nothing (the sky)
         return true;
     }
 
-    void UltraFinish::SetCamera(Graphics::ShaderEffect& effect, const SceneFrame& frame) const
+    void UltraFinish::SetCamera(Render::Shader& shader, const SceneFrame& frame) const
     {
-        // From the projection itself (its M11 and M22 are 1 / tan of the half angles), not the camera's
+        // From the projection itself (its m[0][0] and m[1][1] are 1 / tan of the half angles), not the camera's
         // fields: what the scene was drawn with.
         const auto& projection = frame.camera.projection;
-        effect.SetUniformVec2("uTanHalf", 1.0f / projection.M11, 1.0f / projection.M22);
-        effect.SetUniformFloat("uFrame", static_cast<float>(m_frame % 64));
+        shader.SetVec2("uTanHalf", 1.0f / projection.m[0][0], 1.0f / projection.m[1][1]);
+        shader.SetFloat("uFrame", static_cast<float>(m_frame % 64));
     }
 
-    Graphics::Texture2D* UltraFinish::EndGeometry(Graphics::GraphicsDevice& device, const SceneFrame& frame,
-                                                  const Microsoft::Xna::Framework::Vector3& sunDirection)
+    const Render::Texture* UltraFinish::EndGeometry(Render::Device& device, const SceneFrame& frame,
+                                                  const Math::Vec3& sunDirection)
     {
         // The screen's occlusion from the geometry just drawn: its ambient occlusion and the sun's contact
         // shadow, then smoothed where the depth agrees.
-        const Graphics::BlendState blend = device.getBlendStateProperty();
-        const Graphics::DepthStencilState depth = device.getDepthStencilStateProperty();
-        const Graphics::RasterizerState raster = device.getRasterizerStateProperty();
-        auto& samplers = device.getSamplerStatesProperty();
-        const Graphics::SamplerState saved1 = samplers[1];
-        samplers[1] = Graphics::SamplerState::PointClamp;
+        const Render::DrawState saved = device.state;
+        device.state.samplers[1] = Render::Sampler::PointClamp;
         SetCamera(*m_occlusion, frame);
-        const auto toSun = Vector3::TransformNormal(Vector3(-sunDirection.X, -sunDirection.Y, -sunDirection.Z), frame.camera.view);
-        const float length = std::sqrt(toSun.X * toSun.X + toSun.Y * toSun.Y + toSun.Z * toSun.Z);
-        m_occlusion->SetUniformVec3("uSunView", toSun.X / length, toSun.Y / length, toSun.Z / length);
-        const auto up = Vector3::TransformNormal(Vector3(0.0f, 1.0f, 0.0f), frame.camera.view);
-        m_occlusion->SetUniformVec3("uUpView", up.X, up.Y, up.Z);
-        Pass(device, m_occlusionRaw.get(), *m_geometry, *m_occlusion, m_width, m_height);
-        m_occlusionBlur->SetTexture(1, *m_geometry);
-        m_occlusionBlur->SetUniformVec2("uStep", 1.0f, 0.0f);
-        Pass(device, m_occlusionAcross.get(), *m_occlusionRaw, *m_occlusionBlur, m_width, m_height);
-        m_occlusionBlur->SetTexture(1, *m_geometry);
-        m_occlusionBlur->SetUniformVec2("uStep", 0.0f, 1.0f);
-        Pass(device, m_occlusionSmooth.get(), *m_occlusionAcross, *m_occlusionBlur, m_width, m_height);
-        device.SetRenderTarget(nullptr);
-        samplers[1] = saved1;
-        device.setBlendStateProperty(blend);
-        device.setDepthStencilStateProperty(depth);
-        device.setRasterizerStateProperty(raster);
+        const auto toSun = Math::TransformDirection(Vec3(-sunDirection.x, -sunDirection.y, -sunDirection.z), frame.camera.view);
+        const float length = std::sqrt(toSun.x * toSun.x + toSun.y * toSun.y + toSun.z * toSun.z);
+        m_occlusion->SetVec3("uSunView", toSun.x / length, toSun.y / length, toSun.z / length);
+        const auto up = Math::TransformDirection(Vec3(0.0f, 1.0f, 0.0f), frame.camera.view);
+        m_occlusion->SetVec3("uUpView", up.x, up.y, up.z);
+        Pass(device, *m_occlusionRaw, *m_geometry, *m_occlusion);
+        m_occlusionBlur->SetTexture(device, 1, m_geometry->Color());
+        m_occlusionBlur->SetVec2("uStep", 1.0f, 0.0f);
+        Pass(device, *m_occlusionAcross, *m_occlusionRaw, *m_occlusionBlur);
+        m_occlusionBlur->SetTexture(device, 1, m_geometry->Color());
+        m_occlusionBlur->SetVec2("uStep", 0.0f, 1.0f);
+        Pass(device, *m_occlusionSmooth, *m_occlusionAcross, *m_occlusionBlur);
+        device.SetTarget(nullptr);
+        device.state = saved;
         m_geometryValid = true;
-        return m_occlusionSmooth.get();
+        return &m_occlusionSmooth->Color();
     }
 
-    void UltraFinish::Pass(Graphics::GraphicsDevice& device, Graphics::RenderTarget2D* target, Graphics::Texture2D& source,
-                           Graphics::ShaderEffect& effect, int width, int height, bool add)
+    void UltraFinish::Pass(Render::Device& device, const Render::RenderTarget& target,
+                           const Render::RenderTarget& source, Render::Shader& shader, bool add)
     {
-        device.SetRenderTarget(target);
-        m_batch->Begin(Graphics::SpriteSortMode::Immediate, add ? &Graphics::BlendState::Additive : &Graphics::BlendState::Opaque,
-                       &Graphics::SamplerState::PointClamp, &Graphics::DepthStencilState::None,
-                       &Graphics::RasterizerState::CullNone, &effect);
-        m_batch->Draw(source, Microsoft::Xna::Framework::Rectangle(0, 0, width, height),
-                      Microsoft::Xna::Framework::Rectangle(0, 0, source.getWidthProperty(), source.getHeightProperty()),
-                      Microsoft::Xna::Framework::Color::White);
-        m_batch->End();
+        device.SetTarget(&target);
+        Render::DrawScreenPass(device, shader, source.Color(), Render::Sampler::PointClamp,
+                               add ? Render::Blend::Additive : Render::Blend::Opaque);
     }
 
-    void UltraFinish::Exposure(Graphics::GraphicsDevice& device)
+    void UltraFinish::Exposure(Render::Device& device)
     {
-        Pass(device, m_luminance[0].get(), *m_scene, *m_logLuminance, 64, 64);
+        Pass(device, *m_luminance[0], *m_scene, *m_logLuminance);
         for (std::size_t i = 1; i < m_luminance.size(); ++i)
         {
-            const int size = m_luminance[i]->getWidthProperty();
-            Pass(device, m_luminance[i].get(), *m_luminance[i - 1], *m_reduce, size, size);
+            Pass(device, *m_luminance[i], *m_luminance[i - 1], *m_reduce);
         }
         const int next = 1 - m_exposureIndex;
         // About a second to follow a change (at 60 frames a second).
-        m_adapt->SetUniformFloat("uRate", m_exposureFresh ? 1.0f : 0.04f);
-        m_adapt->SetTexture(1, *m_exposure[static_cast<std::size_t>(m_exposureIndex)]);
-        Pass(device, m_exposure[static_cast<std::size_t>(next)].get(), *m_luminance.back(), *m_adapt, 1, 1);
+        m_adapt->SetFloat("uRate", m_exposureFresh ? 1.0f : 0.04f);
+        m_adapt->SetTexture(device, 1, m_exposure[static_cast<std::size_t>(m_exposureIndex)]->Color());
+        Pass(device, *m_exposure[static_cast<std::size_t>(next)], *m_luminance.back(), *m_adapt);
         m_exposureIndex = next;
         m_exposureFresh = false;
     }
 
-    void UltraFinish::Bloom(Graphics::GraphicsDevice& device)
+    void UltraFinish::Bloom(Render::Device& device)
     {
         auto& exposure = *m_exposure[static_cast<std::size_t>(m_exposureIndex)];
-        m_bloomPrefilter->SetTexture(1, exposure);
-        Pass(device, m_bloom[0].get(), *m_scene, *m_bloomPrefilter, m_bloom[0]->getWidthProperty(),
-             m_bloom[0]->getHeightProperty());
+        m_bloomPrefilter->SetTexture(device, 1, exposure.Color());
+        Pass(device, *m_bloom[0], *m_scene, *m_bloomPrefilter);
         for (int i = 1; i < kBloomLevels; ++i)
         {
             auto& below = *m_bloom[static_cast<std::size_t>(i)];
-            Pass(device, &below, *m_bloom[static_cast<std::size_t>(i - 1)], *m_bloomDown, below.getWidthProperty(),
-                 below.getHeightProperty());
+            Pass(device, below, *m_bloom[static_cast<std::size_t>(i - 1)], *m_bloomDown);
         }
         for (int i = kBloomLevels - 1; i > 0; --i)
         {
             auto& above = *m_bloom[static_cast<std::size_t>(i - 1)];
-            m_bloomUp->SetUniformFloat("uWeight", 0.85f);
-            Pass(device, &above, *m_bloom[static_cast<std::size_t>(i)], *m_bloomUp, above.getWidthProperty(),
-                 above.getHeightProperty(), true);
+            m_bloomUp->SetFloat("uWeight", 0.85f);
+            Pass(device, above, *m_bloom[static_cast<std::size_t>(i)], *m_bloomUp, true);
         }
     }
 
-    void UltraFinish::UpdateGrade(Graphics::GraphicsDevice& device, const Vector3& sky)
+    void UltraFinish::UpdateGrade(const Vec3& sky)
     {
-        if (m_grade && m_gradeReady && sky.X == m_gradeSky.X && sky.Y == m_gradeSky.Y && sky.Z == m_gradeSky.Z)
+        if (!m_grade.Empty() && sky == m_gradeSky)
         {
             return;
         }
         const auto table = BuildGradeTable(sky);
         constexpr int n = kGradeSize;
-        std::vector<Microsoft::Xna::Framework::Color> colors(static_cast<std::size_t>(n * n * n));
-        for (std::size_t i = 0; i < colors.size(); ++i)
+        Render::Image picture(n * n, n);
+        for (std::size_t i = 0; i < picture.pixels.size(); ++i)
         {
-            colors[i] = Microsoft::Xna::Framework::Color(static_cast<int>(table[i * 4 + 0]), static_cast<int>(table[i * 4 + 1]),
-                                                         static_cast<int>(table[i * 4 + 2]), 255);
+            picture.pixels[i] = Math::Color(static_cast<int>(table[i * 4 + 0]), static_cast<int>(table[i * 4 + 1]),
+                                            static_cast<int>(table[i * 4 + 2]), 255);
         }
-        if (!m_grade)
-        {
-            m_grade = std::make_unique<Graphics::Texture2D>(device, n * n, n);
-        }
-        m_grade->SetData(colors.data(), static_cast<int>(colors.size()));
+        m_grade = Render::Texture(picture);
         m_gradeSky = sky;
-        m_gradeReady = true;
     }
 
-    void UltraFinish::End(Graphics::GraphicsDevice& device, const SceneFrame& frame, const UltraSun& sun)
+    void UltraFinish::End(Render::Device& device, const SceneFrame& frame, const UltraSun& sun)
     {
         // The device's states as the world left them, for what is drawn after (the HUD).
-        const Graphics::BlendState blend = device.getBlendStateProperty();
-        const Graphics::DepthStencilState depth = device.getDepthStencilStateProperty();
-        const Graphics::RasterizerState raster = device.getRasterizerStateProperty();
-        auto& samplers = device.getSamplerStatesProperty();
-        const std::array<Graphics::SamplerState, 7> saved{samplers[0], samplers[1], samplers[2], samplers[3],
-                                                          samplers[4], samplers[5], samplers[6]};
-        samplers[1] = Graphics::SamplerState::PointClamp;
-        samplers[2] = Graphics::SamplerState::PointClamp;
-        samplers[3] = Graphics::SamplerState::LinearClamp;
-        samplers[4] = Graphics::SamplerState::PointClamp;
-        samplers[5] = Graphics::SamplerState::PointClamp;
-        samplers[6] = Graphics::SamplerState::PointClamp;
+        const Render::DrawState saved = device.state;
+        auto& samplers = device.state.samplers;
+        samplers[1] = Render::Sampler::PointClamp;
+        samplers[2] = Render::Sampler::PointClamp;
+        samplers[3] = Render::Sampler::LinearClamp;
+        samplers[4] = Render::Sampler::PointClamp;
+        samplers[5] = Render::Sampler::PointClamp;
+        samplers[6] = Render::Sampler::PointClamp;
 
         // The reflections, from the lit scene and the geometry (none without this frame's geometry).
         const bool reflections = m_geometryValid;
         if (reflections)
         {
             SetCamera(*m_reflections, frame);
-            m_reflections->SetTexture(1, *m_geometry);
-            Pass(device, m_reflection.get(), *m_scene, *m_reflections, m_width, m_height);
+            m_reflections->SetTexture(device, 1, m_geometry->Color());
+            Pass(device, *m_reflection, *m_scene, *m_reflections);
         }
         else
         {
-            device.SetRenderTarget(m_reflection.get());
-            device.Clear(Microsoft::Xna::Framework::Color(0, 0, 0, 0));
+            device.SetTarget(m_reflection.get());
+            device.Clear(Math::Color(0, 0, 0, 0));
         }
         // The air: a height fog lit by the sun through its shadow map (god rays) and by the sky's haze.
         if (m_geometryValid)
         {
-            const auto setMatrix = [](Graphics::ShaderEffect& effect, const char* name, const Microsoft::Xna::Framework::Matrix& m)
-            {
-                const float values[16] = {m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24,
-                                          m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44};
-                effect.SetUniformMat4(name, values);
-            };
             auto& fog = *m_fogPass;
             SetCamera(fog, frame);
-            setMatrix(fog, "uInvView", Microsoft::Xna::Framework::Matrix::Invert(frame.camera.view));
-            setMatrix(fog, "uLightNear", sun.nearViewProjection);
-            setMatrix(fog, "uLightFar", sun.farViewProjection);
-            fog.SetUniformVec3("uSunDir", sun.direction.X, sun.direction.Y, sun.direction.Z);
+            fog.SetMatrix("uInvView", Math::Inverse(frame.camera.view));
+            fog.SetMatrix("uLightNear", sun.nearViewProjection);
+            fog.SetMatrix("uLightFar", sun.farViewProjection);
+            fog.SetVec3("uSunDir", sun.direction.x, sun.direction.y, sun.direction.z);
             // The sun's light in the air as bright as the world's sky is (a night world's air holds
             // almost none of it).
             const auto& haze = frame.effects.fogColor;
-            const float daylight = std::clamp((0.2126f * haze.X + 0.7152f * haze.Y + 0.0722f * haze.Z) * 2.0f, 0.1f, 1.0f);
-            fog.SetUniformVec3("uSunColor", kUltraSun * daylight, kUltraSun * 0.95f * daylight, kUltraSun * 0.85f * daylight);
-            fog.SetUniformVec3("uFogColor", std::pow(haze.X, 2.2f), std::pow(haze.Y, 2.2f), std::pow(haze.Z, 2.2f));
+            const float daylight = std::clamp((0.2126f * haze.x + 0.7152f * haze.y + 0.0722f * haze.z) * 2.0f, 0.1f, 1.0f);
+            fog.SetVec3("uSunColor", kUltraSun * daylight, kUltraSun * 0.95f * daylight, kUltraSun * 0.85f * daylight);
+            fog.SetVec3("uFogColor", std::pow(haze.x, 2.2f), std::pow(haze.y, 2.2f), std::pow(haze.z, 2.2f));
             const bool shadowed = sun.shadowed && sun.shadowNear != nullptr && sun.shadowFar != nullptr;
             // A thin haze, thicker below Blupi's level (three blocks under his camera's target).
-            fog.SetUniformVec4("uFogInfo", 0.014f, 0.1f, frame.camera.target.Y - 3.0f, shadowed ? 1.0f : 0.0f);
-            fog.SetTexture(1, shadowed ? *sun.shadowNear : static_cast<Graphics::Texture2D&>(*m_reflection));
-            fog.SetTexture(2, shadowed ? *sun.shadowFar : static_cast<Graphics::Texture2D&>(*m_reflection));
-            Pass(device, m_fog.get(), *m_geometry, fog, m_fog->getWidthProperty(), m_fog->getHeightProperty());
+            fog.SetVec4("uFogInfo", 0.014f, 0.1f, frame.camera.target.y - 3.0f, shadowed ? 1.0f : 0.0f);
+            fog.SetTexture(device, 1, shadowed ? *sun.shadowNear : m_reflection->Color());
+            fog.SetTexture(device, 2, shadowed ? *sun.shadowFar : m_reflection->Color());
+            Pass(device, *m_fog, *m_geometry, fog);
         }
         else
         {
-            device.SetRenderTarget(m_fog.get());
-            device.Clear(Microsoft::Xna::Framework::Color(0, 0, 0, 255)); // no air: all left through
+            device.SetTarget(m_fog.get());
+            device.Clear(Math::Color(0, 0, 0, 255)); // no air: all left through
         }
         Exposure(device);
         Bloom(device);
-        UpdateGrade(device, frame.effects.fogColor);
-        m_tonemap->SetTexture(1, *m_bloom[0]);
-        m_tonemap->SetTexture(2, *m_exposure[static_cast<std::size_t>(m_exposureIndex)]);
-        m_tonemap->SetTexture(3, *m_grade);
-        m_tonemap->SetTexture(4, *m_reflection);
-        m_tonemap->SetTexture(5, m_geometryValid ? *m_occlusionSmooth : *m_reflection);
-        m_tonemap->SetTexture(6, *m_fog);
-        m_tonemap->SetUniformFloat("uBloomStrength", 0.12f);
+        UpdateGrade(frame.effects.fogColor);
+        m_tonemap->SetTexture(device, 1, m_bloom[0]->Color());
+        m_tonemap->SetTexture(device, 2, m_exposure[static_cast<std::size_t>(m_exposureIndex)]->Color());
+        m_tonemap->SetTexture(device, 3, m_grade);
+        m_tonemap->SetTexture(device, 4, m_reflection->Color());
+        m_tonemap->SetTexture(device, 5, m_geometryValid ? m_occlusionSmooth->Color() : m_reflection->Color());
+        m_tonemap->SetTexture(device, 6, m_fog->Color());
+        m_tonemap->SetFloat("uBloomStrength", 0.12f);
         static const int debug = [] { const char* d = std::getenv("GALAXY_ULTRA_DEBUG"); return d ? std::atoi(d) : 0; }();
-        m_tonemap->SetUniformInt("uDebug", debug);
-        Pass(device, m_graded.get(), *m_scene, *m_tonemap, m_width, m_height);
+        m_tonemap->SetInt("uDebug", debug);
+        Pass(device, *m_graded, *m_scene, *m_tonemap);
 
         // Anti-aliased over the frames (TAA) with this frame's geometry and last frame's camera; without
         // the geometry, FXAA as the other levels.
-        const auto setMatrix = [](Graphics::ShaderEffect& effect, const char* name, const Microsoft::Xna::Framework::Matrix& m)
-        {
-            const float values[16] = {m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24,
-                                      m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44};
-            effect.SetUniformMat4(name, values);
-        };
         const auto viewProjection = frame.camera.view * m_projection;
-        const auto inverseView = Microsoft::Xna::Framework::Matrix::Invert(frame.camera.view);
+        const auto inverseView = Math::Inverse(frame.camera.view);
         if (m_geometryValid)
         {
             auto& history = *m_history[static_cast<std::size_t>(m_historyIndex)];
             auto& result = *m_history[static_cast<std::size_t>(1 - m_historyIndex)];
-            samplers[1] = Graphics::SamplerState::LinearClamp;
-            samplers[2] = Graphics::SamplerState::PointClamp;
+            samplers[1] = Render::Sampler::LinearClamp;
+            samplers[2] = Render::Sampler::PointClamp;
             SetCamera(*m_temporal, frame);
-            setMatrix(*m_temporal, "uInvView", inverseView);
-            setMatrix(*m_temporal, "uPrevViewProj", m_previousViewProjection);
-            m_temporal->SetUniformFloat("uHistoryValid", m_historyValid && !frame.effects.capture ? 1.0f : 0.0f);
-            m_temporal->SetTexture(1, history);
-            m_temporal->SetTexture(2, *m_geometry);
-            Pass(device, &result, *m_graded, *m_temporal, m_width, m_height);
+            m_temporal->SetMatrix("uInvView", inverseView);
+            m_temporal->SetMatrix("uPrevViewProj", m_previousViewProjection);
+            m_temporal->SetFloat("uHistoryValid", m_historyValid && !frame.effects.capture ? 1.0f : 0.0f);
+            m_temporal->SetTexture(device, 1, history.Color());
+            m_temporal->SetTexture(device, 2, m_geometry->Color());
+            Pass(device, result, *m_graded, *m_temporal);
             m_historyIndex = 1 - m_historyIndex;
             m_historyValid = true;
 
             // The lens, onto the screen.
-            device.SetRenderTarget(nullptr);
-            samplers[1] = Graphics::SamplerState::PointClamp;
+            device.SetTarget(nullptr);
+            samplers[1] = Render::Sampler::PointClamp;
             SetCamera(*m_lens, frame);
-            setMatrix(*m_lens, "uInvView", inverseView);
-            setMatrix(*m_lens, "uPrevViewProj", m_previousViewProjection);
+            m_lens->SetMatrix("uInvView", inverseView);
+            m_lens->SetMatrix("uPrevViewProj", m_previousViewProjection);
             const auto& eye = frame.camera.position;
             const auto& target = frame.camera.target;
-            const float focus = std::sqrt((target.X - eye.X) * (target.X - eye.X) + (target.Y - eye.Y) * (target.Y - eye.Y) +
-                                          (target.Z - eye.Z) * (target.Z - eye.Z));
+            const float focus = std::sqrt((target.x - eye.x) * (target.x - eye.x) + (target.y - eye.y) * (target.y - eye.y) +
+                                          (target.z - eye.z) * (target.z - eye.z));
             // Sharp to twelve blocks past Blupi; at most 5 pixels a 1080-line screen's blur.
-            m_lens->SetUniformVec4("uFocus", focus, 12.0f, 5.0f * static_cast<float>(m_height) / 1080.0f, 1.0f);
+            m_lens->SetVec4("uFocus", focus, 12.0f, 5.0f * static_cast<float>(m_height) / 1080.0f, 1.0f);
             // Half a 60 Hz frame's shutter, whatever the frame's own length: a slow machine moves the
             // camera farther between its frames, not for longer while the shutter is open.
             const auto now = std::chrono::steady_clock::now();
             const float frameSeconds = m_previousValid ? std::chrono::duration<float>(now - m_previousTime).count() : 1.0f / 60.0f;
             m_previousTime = now;
             const float shutter = std::clamp(0.5f * (1.0f / 60.0f) / std::max(frameSeconds, 1.0f / 240.0f), 0.0f, 0.5f);
-            m_lens->SetUniformVec2("uMotion", shutter, m_previousValid && !frame.effects.capture ? 1.0f : 0.0f);
-            m_lens->SetUniformFloat("uGrain", 0.035f);
-            m_lens->SetTexture(1, *m_geometry);
-            m_batch->Begin(Graphics::SpriteSortMode::Immediate, &Graphics::BlendState::Opaque, &Graphics::SamplerState::LinearClamp,
-                           &Graphics::DepthStencilState::None, &Graphics::RasterizerState::CullNone, m_lens.get());
-            m_batch->Draw(result, Microsoft::Xna::Framework::Rectangle(0, 0, m_screenWidth, m_screenHeight),
-                          Microsoft::Xna::Framework::Rectangle(0, 0, m_width, m_height), Microsoft::Xna::Framework::Color::White);
-            m_batch->End();
+            m_lens->SetVec2("uMotion", shutter, m_previousValid && !frame.effects.capture ? 1.0f : 0.0f);
+            m_lens->SetFloat("uGrain", 0.035f);
+            m_lens->SetTexture(device, 1, m_geometry->Color());
+            Render::DrawScreenPass(device, *m_lens, result.Color(), Render::Sampler::LinearClamp);
         }
         else
         {
             m_historyValid = false;
-            device.SetRenderTarget(nullptr);
-            samplers[0] = Graphics::SamplerState::LinearClamp;
-            m_fxaa->SetUniformVec2("uTexel", 1.0f / static_cast<float>(m_width), 1.0f / static_cast<float>(m_height));
-            m_batch->Begin(Graphics::SpriteSortMode::Immediate, &Graphics::BlendState::Opaque, &Graphics::SamplerState::LinearClamp,
-                           &Graphics::DepthStencilState::None, &Graphics::RasterizerState::CullNone, m_fxaa.get());
-            m_batch->Draw(*m_graded, Microsoft::Xna::Framework::Rectangle(0, 0, m_screenWidth, m_screenHeight),
-                          Microsoft::Xna::Framework::Rectangle(0, 0, m_width, m_height), Microsoft::Xna::Framework::Color::White);
-            m_batch->End();
+            device.SetTarget(nullptr);
+            m_fxaa->SetVec2("uTexel", 1.0f / static_cast<float>(m_width), 1.0f / static_cast<float>(m_height));
+            Render::DrawScreenPass(device, *m_fxaa, m_graded->Color(), Render::Sampler::LinearClamp);
         }
         m_previousViewProjection = viewProjection;
         m_previousValid = true;
 
-        device.setBlendStateProperty(blend);
-        device.setDepthStencilStateProperty(depth);
-        device.setRasterizerStateProperty(raster);
-        for (std::size_t i = 0; i < saved.size(); ++i)
-        {
-            samplers[static_cast<int>(i)] = saved[i];
-        }
+        device.state = saved;
         m_geometryValid = false;
         ++m_frame;
     }

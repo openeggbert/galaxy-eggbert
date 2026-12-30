@@ -3,7 +3,9 @@
 #include <GalaxyEggbert/Game/TerrainLighting.hpp>
 #include <GalaxyEggbert/Game/WaterWaves.hpp>
 
-#include <CNA/ShaderDialectEXT.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Shader.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -13,14 +15,13 @@ namespace GalaxyEggbert::Game
 {
     namespace
     {
-        namespace Graphics = Microsoft::Xna::Framework::Graphics;
 
         // The terrain's vertices (VertexPositionNormalTexture), lit and fogged as BasicEffect does:
         // stock depth (XNA's [0, 1], as CNA's own shaders write it), the view-space depth for the fog.
         const char* const kSurfaceVertex = R"(
 layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec3 aNormal;
-layout(location = 2) in vec2 aTexCoord;
+layout(location = 3) in vec2 aTexCoord;
 uniform mat4 World;
 uniform mat4 View;
 uniform mat4 Projection;
@@ -246,104 +247,63 @@ void main()
 )";
     }
 
-    std::string GlslPreamble(const Graphics::GraphicsDevice& device)
-    {
-        switch (device.GetShaderDialectEXT())
-        {
-            case CNA::ShaderDialectEXT::GlslDesktop: return "#version 330 core\n";
-            case CNA::ShaderDialectEXT::GlslEs: return "#version 300 es\nprecision highp float;\n";
-            default: return {};
-        }
-    }
-
-    std::unique_ptr<Graphics::ShaderEffect> CompileShaderEffect(Graphics::GraphicsDevice& device, const char* name,
-                                                                const std::string& vertexBody,
-                                                                const std::string& fragmentBody)
-    {
-        const std::string preamble = GlslPreamble(device);
-        if (preamble.empty())
-        {
-            std::cout << "GalaxyEggbertCNA: 3D effects: no GLSL on this renderer, " << name << " left out." << std::endl;
-            return nullptr;
-        }
-        try
-        {
-            // Every program computes a vertex's place exactly as the others do (the terrain's cubes,
-            // its grass and its cutouts are drawn by different programs; their shared edges fought
-            // in depth: thin lines of the faces behind between the cells, 2026-11-10).
-            auto effect = std::make_unique<Graphics::ShaderEffect>(device, preamble + "invariant gl_Position;\n" + vertexBody,
-                                                                   preamble + fragmentBody);
-            if (!effect->IsEffectValid())
-            {
-                std::cout << "GalaxyEggbertCNA: 3D effects: " << name << " did not compile: " << effect->GetCompileErrorEXT()
-                          << std::endl;
-                return nullptr;
-            }
-            return effect;
-        }
-        catch (const std::exception& error)
-        {
-            std::cout << "GalaxyEggbertCNA: 3D effects: " << name << " failed: " << error.what() << std::endl;
-            return nullptr;
-        }
-    }
-
-    bool SurfaceShaders::Prepare(Graphics::GraphicsDevice& device)
+    bool SurfaceShaders::Prepare()
     {
         if (!m_tried)
         {
             m_tried = true;
             const std::string common = kSurfaceCommon;
-            m_water = CompileShaderEffect(device, "the water shader", kSurfaceVertex,
+            m_water = Render::Shader::Compile("the water shader", kSurfaceVertex,
                                           common + kWaterWavesGlsl + kWaterBody + kWaterFragment);
-            m_lava = CompileShaderEffect(device, "the lava shader", kSurfaceVertex, common + kLavaFragment);
+            m_lava = Render::Shader::Compile("the lava shader", kSurfaceVertex, common + kLavaFragment);
         }
         return m_water || m_lava;
     }
 
-    void SurfaceShaders::SetCommon(Graphics::ShaderEffect& effect, const Graphics::BasicEffect& terrain,
+    void SurfaceShaders::SetCommon(Render::Device& device, Render::Shader& shader, const Render::Material& terrain,
                                    const SceneFrame& frame)
     {
-        effect.setWorldProperty(terrain.World);
-        effect.setViewProperty(terrain.View);
-        effect.setProjectionProperty(terrain.Projection);
-        if (auto* texture = terrain.getTextureProperty())
+        shader.world = terrain.world;
+        shader.view = terrain.view;
+        shader.projection = terrain.projection;
+        if (auto* texture = terrain.texture)
         {
-            effect.SetTexture(0, *texture);
+            shader.SetTexture(device, 0, *texture);
         }
         const auto& light = kTerrainLight;
         const float length = std::sqrt(light.directionX * light.directionX + light.directionY * light.directionY +
                                        light.directionZ * light.directionZ);
-        effect.SetUniformVec3("uLightDir", light.directionX / length, light.directionY / length, light.directionZ / length);
-        effect.SetUniformVec2("uLight", light.ambient, light.diffuse);
+        shader.SetVec3("uLightDir", light.directionX / length, light.directionY / length, light.directionZ / length);
+        shader.SetVec2("uLight", light.ambient, light.diffuse);
         const auto& camera = frame.camera.position;
-        effect.SetUniformVec3("uCamera", camera.X, camera.Y, camera.Z);
+        shader.SetVec3("uCamera", camera.x, camera.y, camera.z);
         const auto& effects = frame.effects;
-        effect.SetUniformVec3("uFogColor", effects.fogColor.X, effects.fogColor.Y, effects.fogColor.Z);
-        effect.SetUniformVec3("uFog", effects.fogStart, effects.fogEnd, effects.enabled ? 1.0f : 0.0f);
-        effect.SetUniformVec3("uSky", effects.fogColor.X, effects.fogColor.Y, effects.fogColor.Z);
-        effect.SetUniformFloat("uTime", effects.seconds);
-        effect.SetUniformVec4("uWater1", effects.water[0].X, effects.water[0].Y, effects.water[0].Z, effects.water[0].W);
-        effect.SetUniformVec4("uWater2", effects.water[1].X, effects.water[1].Y, effects.water[1].Z, effects.water[1].W);
+        shader.SetVec3("uFogColor", effects.fogColor.x, effects.fogColor.y, effects.fogColor.z);
+        shader.SetVec3("uFog", effects.fogStart, effects.fogEnd, effects.enabled ? 1.0f : 0.0f);
+        shader.SetVec3("uSky", effects.fogColor.x, effects.fogColor.y, effects.fogColor.z);
+        shader.SetFloat("uTime", effects.seconds);
+        shader.SetVec4("uWater1", effects.water[0].x, effects.water[0].y, effects.water[0].z, effects.water[0].w);
+        shader.SetVec4("uWater2", effects.water[1].x, effects.water[1].y, effects.water[1].z, effects.water[1].w);
     }
 
-    void SurfaceShaders::BindTextures(const Graphics::BasicEffect& terrain, const UltraSceneAssets* ultra)
+    void SurfaceShaders::BindTextures(Render::Device& device, const Render::Material& terrain,
+                                      const UltraSceneAssets* ultra)
     {
-        auto* texture = terrain.getTextureProperty();
-        for (auto* effect : {Water(), Lava()})
+        auto* texture = terrain.texture;
+        for (auto* shader : {Water(), Lava()})
         {
-            if (effect != nullptr && texture != nullptr)
+            if (shader != nullptr && texture != nullptr)
             {
-                effect->SetTexture(0, *texture);
+                shader->SetTexture(device, 0, *texture);
             }
-            if (effect != nullptr && m_ultraActive && ultra != nullptr && ultra->environment != nullptr)
+            if (shader != nullptr && m_ultraActive && ultra != nullptr && ultra->environment != nullptr)
             {
-                effect->SetTexture(3, *ultra->environment);
+                shader->SetTexture(device, 3, *ultra->environment);
             }
         }
     }
 
-    void SurfaceShaders::Update(Graphics::GraphicsDevice& device, const Graphics::BasicEffect& terrain, const SceneFrame& frame,
+    void SurfaceShaders::Update(Render::Device& device, const Render::Material& terrain, const SceneFrame& frame,
                                 const UltraSceneAssets* ultra)
     {
         m_ultraActive = false;
@@ -353,9 +313,9 @@ void main()
             {
                 m_ultraTried = true;
                 const std::string common = std::string(kSurfaceCommon) + kSurfaceUltra;
-                m_ultraWater = CompileShaderEffect(device, "Ultra's water shader", kSurfaceVertex,
+                m_ultraWater = Render::Shader::Compile("Ultra's water shader", kSurfaceVertex,
                                                    common + kWaterWavesGlsl + kWaterBody + kWaterUltraFragment);
-                m_ultraLava = CompileShaderEffect(device, "Ultra's lava shader", kSurfaceVertex, common + kLavaUltraFragment);
+                m_ultraLava = Render::Shader::Compile("Ultra's lava shader", kSurfaceVertex, common + kLavaUltraFragment);
             }
             m_ultraActive = m_ultraWater && m_ultraLava;
             if (m_ultraActive)
@@ -364,12 +324,12 @@ void main()
                 const float horizontalFov =
                     2.0f * std::atan(std::tan(frame.camera.fieldOfView * 0.5f) * frame.camera.aspectRatio);
                 const float repeats = std::max(1.0f, std::round(kTwoPi / std::max(horizontalFov, 0.01f)));
-                for (auto* effect : {m_ultraWater.get(), m_ultraLava.get()})
+                for (auto* shader : {m_ultraWater.get(), m_ultraLava.get()})
                 {
-                    SetCommon(*effect, terrain, frame);
-                    effect->SetUniformInt("uEnv", 3);
-                    effect->SetTexture(3, *ultra->environment);
-                    effect->SetUniformVec4("uEnvInfo", repeats, static_cast<float>(std::max(0, ultra->environmentLevels - 1)),
+                    SetCommon(device, *shader, terrain, frame);
+                    shader->SetInt("uEnv", 3);
+                    shader->SetTexture(device, 3, *ultra->environment);
+                    shader->SetVec4("uEnvInfo", repeats, static_cast<float>(std::max(0, ultra->environmentLevels - 1)),
                                            0.0f, 0.0f);
                 }
 
@@ -378,11 +338,11 @@ void main()
         }
         if (m_water)
         {
-            SetCommon(*m_water, terrain, frame);
+            SetCommon(device, *m_water, terrain, frame);
         }
         if (m_lava)
         {
-            SetCommon(*m_lava, terrain, frame);
+            SetCommon(device, *m_lava, terrain, frame);
         }
     }
 }

@@ -20,7 +20,7 @@ namespace GalaxyEggbert::Game
         const int kIconCount = BlockTypes::kSheetCols * kIconRows;
     }
 
-    CnaEngine::Graphics::UvRect TileAtlas::GetTileUv(int blockType) const
+    Render::UvRect TileAtlas::GetTileUv(int blockType) const
     {
         if (blockType <= 0 || blockType >= kIconCount ||
             !GalaxyEggbert::IsSupportedBlockType(static_cast<std::uint16_t>(blockType)))
@@ -45,7 +45,7 @@ namespace GalaxyEggbert::Game
             const float h = static_cast<float>(p.height);
             const float u0 = static_cast<float>(p.border + col * p.pitch) / w;
             const float v0 = static_cast<float>(p.border + row * p.pitch) / h;
-            return CnaEngine::Graphics::UvRect{u0, v0, u0 + static_cast<float>(p.tile) / w,
+            return Render::UvRect{u0, v0, u0 + static_cast<float>(p.tile) / w,
                                                v0 + static_cast<float>(p.tile) / h};
         }
         float uOff = 0.0f;
@@ -53,7 +53,7 @@ namespace GalaxyEggbert::Game
         float uScale = 0.0f;
         float vScale = 0.0f;
         BlockTypes::tileUV(definition.textureIcon, uOff, vOff, uScale, vScale);
-        return CnaEngine::Graphics::UvRect{uOff, vOff, uOff + uScale, vOff + vScale};
+        return Render::UvRect{uOff, vOff, uOff + uScale, vOff + vScale};
     }
 
     std::vector<std::uint8_t> BuildPaddedSheet(const std::uint8_t* sheetRgba, int width, int height, int scale)

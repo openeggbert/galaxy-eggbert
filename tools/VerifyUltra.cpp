@@ -16,7 +16,7 @@
 
 namespace
 {
-    using Microsoft::Xna::Framework::Vector3;
+    using GalaxyEggbert::Math::Vec3;
 
     int failures = 0;
 
@@ -56,7 +56,7 @@ int main()
     Check(rising && AcesFitted(0.0f) == 0.0f && AcesFitted(1000.0f) <= 1.0f, "the curve rises from 0 and stays under 1");
 
     // The grade: black stays black, white near white, greys near grey, and it keeps every channel's order.
-    const auto table = BuildGradeTable(Vector3(0.3f, 0.5f, 0.9f));
+    const auto table = BuildGradeTable(Vec3(0.3f, 0.5f, 0.9f));
     Check(table.size() == static_cast<std::size_t>(n * n * n * 4), "32 x 32 x 32 entries of four bytes");
     const auto* black = Entry(table, 0, 0, 0);
     Check(black[0] <= 2 && black[1] <= 2 && black[2] <= 2 && black[3] == 255, "black stays black");
@@ -77,7 +77,7 @@ int main()
     }
     Check(greys, "greys stay near grey (a light tint only)");
     Check(ordered, "more red in stays more red out");
-    const auto dull = BuildGradeTable(Vector3(0.0f, 0.0f, 0.0f));
+    const auto dull = BuildGradeTable(Vec3(0.0f, 0.0f, 0.0f));
     Check(Entry(dull, 16, 16, 16)[0] != 0, "a black sky grades without a tint");
 
     // The sky: an even grey sky lights every way alike, at the ambient the other levels give; a sky
@@ -85,14 +85,14 @@ int main()
     using GalaxyEggbert::Game::BuildSkyEnvironment;
     using GalaxyEggbert::Game::kUltraAmbient;
     using GalaxyEggbert::Game::SkyIrradiance;
-    const auto even = BuildSkyEnvironment(nullptr, 0, 0, 4.0f, Vector3(0.5f, 0.5f, 0.5f));
+    const auto even = BuildSkyEnvironment(nullptr, 0, 0, 4.0f, Vec3(0.5f, 0.5f, 0.5f));
     Check(even.width == 128 && even.height == 96 && even.levels.size() == 8 && even.levels.back().size() == 4,
           "the sky's levels: 128 x 96 halved down to 1x1 (8)");
     bool alike = true;
-    for (const Vector3 n : {Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, -1)})
+    for (const Vec3 n : {Vec3(0, 1, 0), Vec3(0, -1, 0), Vec3(1, 0, 0), Vec3(0, 0, -1)})
     {
         const auto e = SkyIrradiance(even, n);
-        alike = alike && std::fabs(e.X - kUltraAmbient) < 0.01f && std::fabs(e.Z - kUltraAmbient) < 0.01f;
+        alike = alike && std::fabs(e.x - kUltraAmbient) < 0.01f && std::fabs(e.z - kUltraAmbient) < 0.01f;
     }
     Check(alike, "an even sky lights every way at the ambient");
     std::vector<std::uint8_t> picture(64 * 48 * 4, 255);
@@ -105,14 +105,14 @@ int main()
             t[2] = 20;
         }
     }
-    const auto split = BuildSkyEnvironment(picture.data(), 64, 48, 4.0f, Vector3());
-    const auto up = SkyIrradiance(split, Vector3(0, 1, 0));
-    const auto down = SkyIrradiance(split, Vector3(0, -1, 0));
-    Check(up.Y > down.Y * 2.0f, "a sky bright above lights from above");
-    Check(down.Z < down.X, "the dark ground's colour, partly (its blue lower)");
-    const auto horizon = GalaxyEggbert::Game::SkyUv(Vector3(0, 0, -1), 4.0f);
-    const auto zenith = GalaxyEggbert::Game::SkyUv(Vector3(0, 1, 0), 4.0f);
-    Check(std::fabs(horizon.Y - 0.5f) < 1e-5f && std::fabs(horizon.X) < 1e-5f && zenith.Y < 0.0f,
+    const auto split = BuildSkyEnvironment(picture.data(), 64, 48, 4.0f, Vec3());
+    const auto up = SkyIrradiance(split, Vec3(0, 1, 0));
+    const auto down = SkyIrradiance(split, Vec3(0, -1, 0));
+    Check(up.y > down.y * 2.0f, "a sky bright above lights from above");
+    Check(down.z < down.x, "the dark ground's colour, partly (its blue lower)");
+    const auto horizon = GalaxyEggbert::Game::SkyUv(Vec3(0, 0, -1), 4.0f);
+    const auto zenith = GalaxyEggbert::Game::SkyUv(Vec3(0, 1, 0), 4.0f);
+    Check(std::fabs(horizon.y - 0.5f) < 1e-5f && std::fabs(horizon.x) < 1e-5f && zenith.y < 0.0f,
           "the picture's middle is the horizon ahead; the zenith above its top");
 
     // A part's surface from its Ray Dream shader.
@@ -126,7 +126,7 @@ int main()
     const auto materials = GalaxyEggbert::Game::ReadProceduralMaterials(text);
     const auto* gold = GalaxyEggbert::Game::FindPartMaterial(materials, "coin_rd_ffcc00");
     Check(gold != nullptr && gold->hasSurface && !gold->hasColour && std::fabs(gold->reflection - 0.6019f) < 1e-4f &&
-              gold->glow.X == 1.0f,
+              gold->glow.x == 1.0f,
           "a surface line: highlight, shininess, reflection, glow");
 
     // The light from around (TerrainGi.hpp): a floor under the open sky gets the sky's (1); under a roof
@@ -150,29 +150,29 @@ int main()
             for (int z = 0; z < 20; ++z)
                 world.setBlock(static_cast<std::uint16_t>(x), 2, static_cast<std::uint16_t>(z), Block::make(solid));
         GalaxyEggbert::Game::TerrainGiSettings settings;
-        settings.albedo.assign(1024, Vector3(0.3f, 0.3f, 0.3f));
-        settings.sunDirection = Vector3(0.25f, -0.9f, -0.35f);
-        settings.sunDirection.Normalize();
+        settings.albedo.assign(1024, Vec3(0.3f, 0.3f, 0.3f));
+        settings.sunDirection = Vec3(0.25f, -0.9f, -0.35f);
+        settings.sunDirection = GalaxyEggbert::Math::Normalize(settings.sunDirection);
         settings.minimum = 0.0f;
-        const Vector3 up(0.0f, 1.0f, 0.0f);
+        const Vec3 up(0.0f, 1.0f, 0.0f);
         const auto open = GalaxyEggbert::Game::FaceIndirectLight(world, none, 10, 3, 10, up, settings);
-        Check(std::fabs(open.X - 1.0f) < 0.05f && std::fabs(open.Z - 1.0f) < 0.05f, "an open floor gets the open sky's light (1)");
+        Check(std::fabs(open.x - 1.0f) < 0.05f && std::fabs(open.z - 1.0f) < 0.05f, "an open floor gets the open sky's light (1)");
         // A roof two cells over a 7 x 7 patch.
         for (int x = 7; x < 14; ++x)
             for (int z = 7; z < 14; ++z)
                 world.setBlock(static_cast<std::uint16_t>(x), 5, static_cast<std::uint16_t>(z), Block::make(solid));
         const auto covered = GalaxyEggbert::Game::FaceIndirectLight(world, none, 10, 3, 10, up, settings);
-        Check(covered.X < 0.5f && covered.X > 0.0f, "under a roof: less than half (the roof's underside, the sides open)");
+        Check(covered.x < 0.5f && covered.x > 0.0f, "under a roof: less than half (the roof's underside, the sides open)");
         // A green wall beside an open floor: the floor's light turns green.
         GalaxyEggbert::Game::TerrainGiSettings green = settings;
-        green.albedo[solid] = Vector3(0.05f, 0.6f, 0.05f);
+        green.albedo[solid] = Vec3(0.05f, 0.6f, 0.05f);
         for (int y = 3; y < 9; ++y)
             for (int z = 0; z < 20; ++z)
                 world.setBlock(2, static_cast<std::uint16_t>(y), static_cast<std::uint16_t>(z), Block::make(solid));
         const auto beside = GalaxyEggbert::Game::FaceIndirectLight(world, none, 3, 3, 3, up, green);
-        Check(beside.Y > beside.X + 0.02f, "beside a green wall the light from around is greener");
+        Check(beside.y > beside.x + 0.02f, "beside a green wall the light from around is greener");
         // The bake: a face's corners carry it halved in rgb, the occlusion in alpha.
-        CnaEngine::Graphics::MeshData face;
+        GalaxyEggbert::Render::MeshData face;
         for (const float dx : {-0.5f, 0.5f})
             for (const float dz : {-0.5f, 0.5f})
             {
@@ -181,8 +181,8 @@ int main()
             }
         face.indices = {0, 1, 2, 2, 1, 3};
         GalaxyEggbert::Game::BakeGlobalIllumination(face, world, none, 0, 0, settings);
-        Check(face.colors.size() == 4 && std::abs(static_cast<int>(face.colors[0].getRProperty()) - 128) <= 8 &&
-                  face.colors[0].getAProperty() == 255,
+        Check(face.colors.size() == 4 && std::abs(static_cast<int>(face.colors[0].r) - 128) <= 8 &&
+                  face.colors[0].a == 255,
               "an open face's corners: the open sky's light halved (128), no occlusion (255)");
     }
 
@@ -190,8 +190,8 @@ int main()
     // a 4-cell chunk give that cell's +Y slot their colour; its other faces take the cell's mean, an empty
     // cell the chunk's.
     {
-        CnaEngine::Graphics::MeshData baked;
-        const Vector3 boxMin(-0.5f, -0.5f, -0.5f);
+        GalaxyEggbert::Render::MeshData baked;
+        const Vec3 boxMin(-0.5f, -0.5f, -0.5f);
         for (const float dx : {-0.5f, 0.5f})
             for (const float dz : {-0.5f, 0.5f})
             {
@@ -201,8 +201,8 @@ int main()
             }
         const auto table = GalaxyEggbert::Game::ReliefChunkGi(baked, boxMin, 4);
         const auto at = [&](int x, int y, int z, int face) { return table[static_cast<std::size_t>((y + 4 * face) * 16 + x + 4 * z)]; };
-        Check(table.size() == 4u * 4u * 4u * 6u && at(1, 0, 2, 3).getRProperty() == 200 && at(1, 0, 2, 3).getGProperty() == 100 &&
-                  at(1, 0, 2, 0).getRProperty() == 200 && at(3, 3, 3, 5).getBProperty() == 50,
+        Check(table.size() == 4u * 4u * 4u * 6u && at(1, 0, 2, 3).r == 200 && at(1, 0, 2, 3).g == 100 &&
+                  at(1, 0, 2, 0).r == 200 && at(3, 3, 3, 5).b == 50,
               "a relief chunk's light from around: the face's own, its cell's other faces and the empty cells its mean");
     }
     // A water tile's body (TileTint): its clear texels count for its clearness, not its colour.
@@ -216,7 +216,7 @@ int main()
             tile[static_cast<std::size_t>(i * 4 + 3)] = 204;
         }
         const auto tint = GalaxyEggbert::Game::TileTint(tile.data(), 4, 0, 0, 4, 4);
-        Check(std::fabs(tint.Z - std::pow(240.0f / 255.0f, 2.2f)) < 0.01f && std::fabs(tint.W - 0.4f) < 0.01f,
+        Check(std::fabs(tint.z - std::pow(240.0f / 255.0f, 2.2f)) < 0.01f && std::fabs(tint.w - 0.4f) < 0.01f,
               "a water tile's body: its texels' colour (clear ones left out), its clearness their mean alpha");
     }
 

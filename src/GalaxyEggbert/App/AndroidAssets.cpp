@@ -21,7 +21,7 @@
 #include <system_error>
 #include <thread>
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     namespace
     {

@@ -1,6 +1,11 @@
 #include "WorldEditor.hpp"
 
-#include <Microsoft/Xna/Framework/Vector4.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Camera.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
 
 #include "CustomWorldStorage.hpp"
 #include "VoxelRaycast.hpp"
@@ -55,7 +60,7 @@ namespace GalaxyEggbert::Editor
     }
 
     WorldEditor::BrowserRequest WorldEditor::UpdateBrowsing(
-        const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        const Input::MouseState& mouse,
         int viewportWidth, int viewportHeight, bool backPressed)
     {
         if (galaxyView_)
@@ -108,7 +113,7 @@ namespace GalaxyEggbert::Editor
     }
 
     void WorldEditor::DrawBrowsing(
-        Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        Render::Device& device,
         int viewportWidth, int viewportHeight)
     {
         if (galaxyView_)
@@ -151,12 +156,12 @@ namespace GalaxyEggbert::Editor
     }
 
     void WorldEditor::Update(
-        const Microsoft::Xna::Framework::Input::KeyboardState& keyboard,
-        const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        const Input::KeyboardState& keyboard,
+        const Input::MouseState& mouse,
         float dt, int viewportWidth, int viewportHeight,
-        CnaEngine::Graphics::Camera& camera, Worlds::World& world, const Navigation& navigation)
+        Render::Camera& camera, Worlds::World& world, const Navigation& navigation)
     {
-        const Microsoft::Xna::Framework::Vector3 forward = UpdateCamera(keyboard, mouse, dt, camera, navigation);
+        const Math::Vec3 forward = UpdateCamera(keyboard, mouse, dt, camera, navigation);
         palette_.SetSelectedSkyRegion(world.skyRegion());
         palette_.SetSelectedMusicTrack(world.musicTrack());
         const EditorPalette::UpdateResult paletteResult =
@@ -167,7 +172,7 @@ namespace GalaxyEggbert::Editor
         // Aim through the cursor; over the palette or the PLACE/offset buttons keep the last aim
         // (the centre aims when there is none yet, e.g. a touch that began on a button).
         const bool looking =
-            mouse.getRightButtonProperty() == Microsoft::Xna::Framework::Input::ButtonState::Pressed;
+            mouse.right;
         if (!navigation.keepAim && !manualPlacement_ &&
             (looking || !palette_.IsPointerOverControl(mouse, viewportWidth, viewportHeight)))
         {
@@ -296,28 +301,27 @@ namespace GalaxyEggbert::Editor
     }
 
     void WorldEditor::DrawWorldOverlays(
-        Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-        const CnaEngine::Graphics::Camera& camera, const Worlds::World& world)
+        Render::Device& device,
+        const Render::Camera& camera, const Worlds::World& world)
     {
         // The world's axes on its bounds; the path ends depth-tested; the cursor's cell and the
         // selection's box over everything, as when they were drawn after the HUD had turned the depth
         // test off.
         DrawWorldAxes(device, camera, world);
         pathEndpoints_.Draw(device,camera,world);
-        device.SetDepthTestEnabled(false);
+        device.state.depth = Render::Depth::Off;
         const auto target = CurrentEditTarget(world);
         const bool sameCell = target && target->x==placementCellX_ &&
             target->y==placementCellY_ && target->z==placementCellZ_;
         if (showingBox_)
         {
-            highlightRenderer_.ShowBox(
-                device, boxMinRenderX_, boxMinRenderY_, boxMinRenderZ_,
+            highlightRenderer_.ShowBox(boxMinRenderX_, boxMinRenderY_, boxMinRenderZ_,
                 boxMaxRenderX_, boxMaxRenderY_, boxMaxRenderZ_);
             highlightRenderer_.Draw(device, camera);
         }
         else if (hasHighlight_ && !sameCell)
         {
-            highlightRenderer_.ShowCell(device, highlightX_, highlightY_, highlightZ_);
+            highlightRenderer_.ShowCell(highlightX_, highlightY_, highlightZ_);
             highlightRenderer_.Draw(device, camera);
         }
         else
@@ -326,7 +330,7 @@ namespace GalaxyEggbert::Editor
         }
         if (target)
         {
-            selectionHighlightRenderer_.ShowSelectedObject(device,
+            selectionHighlightRenderer_.ShowSelectedObject(
                 float(target->x)-Game::WorldRuntime::kWorldCenterX, float(target->y),
                 float(target->z)-Game::WorldRuntime::kWorldCenterZ);
             selectionHighlightRenderer_.Draw(device,camera);
@@ -350,58 +354,58 @@ namespace GalaxyEggbert::Editor
             return {-0.5f - cx, n - 0.5f - cx, -0.5f, n - 0.5f, -0.5f - cz, n - 0.5f - cz};
         }
 
-        const Microsoft::Xna::Framework::Color kAxisX(235, 70, 60);
-        const Microsoft::Xna::Framework::Color kAxisY(70, 215, 95);
-        const Microsoft::Xna::Framework::Color kAxisZ(70, 135, 250);
+        const Math::Color kAxisX(235, 70, 60);
+        const Math::Color kAxisY(70, 215, 95);
+        const Math::Color kAxisZ(70, 135, 250);
     }
 
-    void WorldEditor::DrawWorldAxes(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                    const CnaEngine::Graphics::Camera& camera, const Worlds::World& world)
+    void WorldEditor::DrawWorldAxes(Render::Device& device,
+                                    const Render::Camera& camera, const Worlds::World& world)
     {
         // The world's twelve edges, each in its axis's colour (X red, Y green, Z blue), and along the three
         // that leave its origin corner (cell 0, 0, 0) a tick every ten cells, a longer one every fifty.
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Vec3;
         const auto b = BoundsOf(world);
         worldAxes_.Clear();
         for (const float y : {b.y0, b.y1})
             for (const float z : {b.z0, b.z1})
-                worldAxes_.Line(Vector3(b.x0, y, z), Vector3(b.x1, y, z), kAxisX);
+                worldAxes_.Add(Vec3(b.x0, y, z), Vec3(b.x1, y, z), kAxisX);
         for (const float x : {b.x0, b.x1})
             for (const float z : {b.z0, b.z1})
-                worldAxes_.Line(Vector3(x, b.y0, z), Vector3(x, b.y1, z), kAxisY);
+                worldAxes_.Add(Vec3(x, b.y0, z), Vec3(x, b.y1, z), kAxisY);
         for (const float x : {b.x0, b.x1})
             for (const float y : {b.y0, b.y1})
-                worldAxes_.Line(Vector3(x, y, b.z0), Vector3(x, y, b.z1), kAxisZ);
+                worldAxes_.Add(Vec3(x, y, b.z0), Vec3(x, y, b.z1), kAxisZ);
         const int n = static_cast<int>(world.blocksPerAxis());
         for (int i = 10; i < n; i += 10)
         {
             const float length = i % 50 == 0 ? 1.6f : 0.8f;
             const float at = static_cast<float>(i);
-            worldAxes_.Line(Vector3(b.x0 + at, b.y0, b.z0), Vector3(b.x0 + at, b.y0 + length, b.z0), kAxisX);
-            worldAxes_.Line(Vector3(b.x0 + at, b.y0, b.z0), Vector3(b.x0 + at, b.y0, b.z0 + length), kAxisX);
-            worldAxes_.Line(Vector3(b.x0, b.y0 + at, b.z0), Vector3(b.x0 + length, b.y0 + at, b.z0), kAxisY);
-            worldAxes_.Line(Vector3(b.x0, b.y0 + at, b.z0), Vector3(b.x0, b.y0 + at, b.z0 + length), kAxisY);
-            worldAxes_.Line(Vector3(b.x0, b.y0, b.z0 + at), Vector3(b.x0 + length, b.y0, b.z0 + at), kAxisZ);
-            worldAxes_.Line(Vector3(b.x0, b.y0, b.z0 + at), Vector3(b.x0, b.y0 + length, b.z0 + at), kAxisZ);
+            worldAxes_.Add(Vec3(b.x0 + at, b.y0, b.z0), Vec3(b.x0 + at, b.y0 + length, b.z0), kAxisX);
+            worldAxes_.Add(Vec3(b.x0 + at, b.y0, b.z0), Vec3(b.x0 + at, b.y0, b.z0 + length), kAxisX);
+            worldAxes_.Add(Vec3(b.x0, b.y0 + at, b.z0), Vec3(b.x0 + length, b.y0 + at, b.z0), kAxisY);
+            worldAxes_.Add(Vec3(b.x0, b.y0 + at, b.z0), Vec3(b.x0, b.y0 + at, b.z0 + length), kAxisY);
+            worldAxes_.Add(Vec3(b.x0, b.y0, b.z0 + at), Vec3(b.x0 + length, b.y0, b.z0 + at), kAxisZ);
+            worldAxes_.Add(Vec3(b.x0, b.y0, b.z0 + at), Vec3(b.x0, b.y0 + length, b.z0 + at), kAxisZ);
         }
-        device.SetDepthTestEnabled(true);
-        worldAxes_.Draw(device, camera, true);
+        device.state.depth = Render::Depth::ReadWrite;
+        worldAxes_.Draw(device, camera.View(), camera.Projection());
     }
 
     std::vector<EditorPaletteRenderer::State::ViewLabel> WorldEditor::AxisLabels(
-        const CnaEngine::Graphics::Camera& camera, int viewportWidth, int viewportHeight,
+        const Render::Camera& camera, int viewportWidth, int viewportHeight,
         const Worlds::World& world) const
     {
         // The axes' names past their ends (and 0 at the origin corner), where the camera sees them.
-        using Microsoft::Xna::Framework::Vector3;
-        using Microsoft::Xna::Framework::Vector4;
+        using Math::Vec3;
+        using Math::Vec4;
         const auto b = BoundsOf(world);
         const auto viewProjection = camera.View() * camera.Projection();
         std::vector<EditorPaletteRenderer::State::ViewLabel> labels;
-        const auto add = [&](const Vector3& at, const char* text, const Microsoft::Xna::Framework::Color& colour)
+        const auto add = [&](const Vec3& at, const char* text, const Math::Color& colour)
         {
-            const Vector4 clip = Vector4::Transform(Vector4(at.X, at.Y, at.Z, 1.0f), viewProjection);
-            if (clip.W <= 0.05f)
+            const Vec4 clip = Math::Transform(Vec4(at.x, at.y, at.z, 1.0f), viewProjection);
+            if (clip.w <= 0.05f)
             {
                 return; // behind the camera
             }
@@ -410,36 +414,36 @@ namespace GalaxyEggbert::Editor
             // The last stretch is left out: the label lies just past the world's edge, whose own
             // blocks (a floor to the bounds) would hide it from every view at a slant.
             constexpr float kNearLabel = 2.5f;
-            const Vector3 to(at.X - camX_, at.Y - camY_, at.Z - camZ_);
-            const float distance = to.Length();
+            const Vec3 to(at.x - camX_, at.y - camY_, at.z - camZ_);
+            const float distance = Math::Length(to);
             if (distance > kNearLabel &&
                 Raycast(world, camX_ + static_cast<float>(Game::WorldRuntime::kWorldCenterX), camY_,
-                        camZ_ + static_cast<float>(Game::WorldRuntime::kWorldCenterZ), to.X / distance,
-                        to.Y / distance, to.Z / distance, distance - kNearLabel)
+                        camZ_ + static_cast<float>(Game::WorldRuntime::kWorldCenterZ), to.x / distance,
+                        to.y / distance, to.z / distance, distance - kNearLabel)
                     .hit)
             {
                 return;
             }
-            const float x = (clip.X / clip.W * 0.5f + 0.5f) * static_cast<float>(viewportWidth);
-            const float y = (0.5f - clip.Y / clip.W * 0.5f) * static_cast<float>(viewportHeight);
+            const float x = (clip.x / clip.w * 0.5f + 0.5f) * static_cast<float>(viewportWidth);
+            const float y = (0.5f - clip.y / clip.w * 0.5f) * static_cast<float>(viewportHeight);
             if (x < -20.0f || y < -20.0f || x > viewportWidth + 20.0f || y > viewportHeight + 20.0f)
             {
                 return;
             }
             labels.push_back({x, y, text,
-                              Vector3(colour.getRProperty() / 255.0f, colour.getGProperty() / 255.0f,
-                                      colour.getBProperty() / 255.0f)});
+                              Vec3(colour.r / 255.0f, colour.g / 255.0f,
+                                      colour.b / 255.0f)});
         };
-        add(Vector3(b.x1 + 1.5f, b.y0, b.z0), "X", kAxisX);
-        add(Vector3(b.x0, b.y1 + 1.5f, b.z0), "Y", kAxisY);
-        add(Vector3(b.x0, b.y0, b.z1 + 1.5f), "Z", kAxisZ);
-        add(Vector3(b.x0 - 1.0f, b.y0 - 1.0f, b.z0 - 1.0f), "0", Microsoft::Xna::Framework::Color(230, 230, 230));
+        add(Vec3(b.x1 + 1.5f, b.y0, b.z0), "X", kAxisX);
+        add(Vec3(b.x0, b.y1 + 1.5f, b.z0), "Y", kAxisY);
+        add(Vec3(b.x0, b.y0, b.z1 + 1.5f), "Z", kAxisZ);
+        add(Vec3(b.x0 - 1.0f, b.y0 - 1.0f, b.z0 - 1.0f), "0", Math::Color(230, 230, 230));
         return labels;
     }
 
     void WorldEditor::Draw(
-        Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-        const CnaEngine::Graphics::Camera& camera,
+        Render::Device& device,
+        const Render::Camera& camera,
         int viewportWidth, int viewportHeight, const Worlds::World& world)
     {
         const auto target = CurrentEditTarget(world);

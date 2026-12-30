@@ -1,10 +1,14 @@
 #include "Hud.hpp"
 #include "TextMetrics.hpp"
-#include "TextureScale.hpp"
+#include "ScaledTexture.hpp"
 
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Matrix.hpp>
-#include <Microsoft/Xna/Framework/Vector4.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -92,7 +96,7 @@ namespace GalaxyEggbert::Game
         constexpr float kAnimIndicatorSize = 77.0f; // ~96px at the old 800x480 window's scale
         constexpr float kAnimIndicatorMargin = 6.0f;
 
-        void AppendQuadUv(CnaEngine::Graphics::MeshBuilder& mesh,
+        void AppendQuadUv(Render::MeshBuilder& mesh,
                           float x0, float y0, float x1, float y1,
                           float u0, float v0, float u1, float v1)
         {
@@ -127,11 +131,8 @@ namespace GalaxyEggbert::Game
         }
     }
 
-    void Hud::LoadContent(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device)
+    void Hud::LoadContent()
     {
-        using Microsoft::Xna::Framework::Graphics::BasicEffect;
-        using Microsoft::Xna::Framework::Graphics::Texture2D;
-
         const char* kPaths[6] = {
             "Content/icons/blupi.png",
             "Content/icons/element.png",
@@ -150,46 +151,23 @@ namespace GalaxyEggbert::Game
         }
 
         // 2x sheets when wanted (TextureScale.hpp); each texture remembers the scale it was loaded at.
-        const auto LoadScaled = [&device](Texture2D& target, const char* path)
-        {
-            int scale = 1;
-            target = Texture2D(ScaledContentPath(path, &scale), device);
-            SetTextureScale(&target, scale);
-        };
-        LoadScaled(blupiTexture_, kPaths[0]);
-        LoadScaled(elementTexture_, kPaths[1]);
-        LoadScaled(textTexture_, kPaths[2]);
-        LoadScaled(padTexture_, kPaths[3]);
-        LoadScaled(jaugeTexture_, kPaths[4]);
-        LoadScaled(buttonTexture_, kPaths[5]);
+        LoadScaledTexture(blupiTexture_, kPaths[0]);
+        LoadScaledTexture(elementTexture_, kPaths[1]);
+        LoadScaledTexture(textTexture_, kPaths[2]);
+        LoadScaledTexture(padTexture_, kPaths[3]);
+        LoadScaledTexture(jaugeTexture_, kPaths[4]);
+        LoadScaledTexture(buttonTexture_, kPaths[5]);
 
-        const auto makeEffect = [&device](Texture2D& texture)
-        {
-            auto effect = std::make_unique<BasicEffect>(device);
-            effect->VertexColorEnabled = false;
-            effect->setTextureEnabledProperty(true);
-            effect->setTextureProperty(&texture);
-            return effect;
-        };
-        blupiEffect_ = makeEffect(blupiTexture_);
-        elementEffect_ = makeEffect(elementTexture_);
-        textEffect_ = makeEffect(textTexture_);
-        padEffect_ = makeEffect(padTexture_);
-        jaugeEffect_ = makeEffect(jaugeTexture_);
-        buttonEffect_ = makeEffect(buttonTexture_);
-        underwaterEffect_ = std::make_unique<BasicEffect>(device);
-        underwaterEffect_->VertexColorEnabled = false;
-        underwaterEffect_->setTextureEnabledProperty(false);
-        using Microsoft::Xna::Framework::Graphics::Blend;
-        underwaterMultiply_ = std::make_unique<Microsoft::Xna::Framework::Graphics::BlendState>();
-        underwaterMultiply_->setColorSourceBlendProperty(Blend::DestinationColor);
-        underwaterMultiply_->setColorDestinationBlendProperty(Blend::Zero);
-        underwaterMultiply_->setAlphaSourceBlendProperty(Blend::Zero);
-        underwaterMultiply_->setAlphaDestinationBlendProperty(Blend::One);
+        blupiMaterial_.texture = &blupiTexture_;
+        elementMaterial_.texture = &elementTexture_;
+        textMaterial_.texture = &textTexture_;
+        padMaterial_.texture = &padTexture_;
+        jaugeMaterial_.texture = &jaugeTexture_;
+        buttonMaterial_.texture = &buttonTexture_;
         loaded_ = true;
     }
 
-    void Hud::DrawUnderwaterTint(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void Hud::DrawUnderwaterTint(Render::Device& device,
                                 int viewportW, int viewportH, float immersion)
     {
         if (!loaded_ || !std::isfinite(immersion) || immersion <= 0 || viewportW <= 0 || viewportH <= 0) return;
@@ -198,31 +176,31 @@ namespace GalaxyEggbert::Game
         {
             auto mesh = MakeTexturedMeshBuilder();
             AppendQuadUv(mesh, 0, 0, float(viewportW), float(viewportH), 0, 0, 1, 1);
-            underwaterRenderer_ = UploadTexturedMesh(device, mesh.Mesh());
+            underwaterRenderer_ = UploadTexturedMesh(mesh.Mesh());
             underwaterWidth_ = viewportW;
             underwaterHeight_ = viewportH;
         }
-        auto& effect = *underwaterEffect_;
-        using Microsoft::Xna::Framework::Matrix;
-        using Microsoft::Xna::Framework::Graphics::BlendState;
-        effect.World = effect.View = Matrix::getIdentityProperty();
-        effect.Projection = Matrix::CreateOrthographicOffCenter(0, float(viewportW), float(viewportH), 0, 0, 1);
+        auto& material = underwaterMaterial_;
+        using Math::Mat4;
+        using Render::Blend;
+        material.world = material.view = Mat4::Identity();
+        material.projection = Math::OrthographicOffCenter(0, float(viewportW), float(viewportH), 0, 0, 1);
         // A single colour treatment for the completed world: mild red absorption, then blue
         // water haze. It keeps detail and does not accumulate per water cell or affect the HUD.
-        effect.setAlphaProperty(1.0f);
-        effect.setDiffuseColorProperty({1.0f - 0.30f * immersion, 1.0f - 0.10f * immersion, 1.0f});
-        device.setBlendStateProperty(*underwaterMultiply_);
-        underwaterRenderer_->Draw(device, effect);
-        effect.setDiffuseColorProperty({0.02f, 0.34f, 0.95f});
-        effect.setAlphaProperty(0.32f * immersion);
-        device.setBlendStateProperty(BlendState::AlphaBlend); // BasicEffect supplies premultiplied colour
-        underwaterRenderer_->Draw(device, effect);
-        device.setBlendStateProperty(BlendState::Opaque);
+        material.alpha = 1.0f;
+        material.diffuse = {1.0f - 0.30f * immersion, 1.0f - 0.10f * immersion, 1.0f};
+        device.state.blend = Blend::Multiply;
+        underwaterRenderer_->Draw(device, material);
+        material.diffuse = {0.02f, 0.34f, 0.95f};
+        material.alpha = 0.32f * immersion;
+        device.state.blend = Blend::Premultiplied; // the material multiplies its colour by its alpha
+        underwaterRenderer_->Draw(device, material);
+        device.state.blend = Blend::Opaque;
     }
 
-    void Hud::FlushQuads(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                            Microsoft::Xna::Framework::Graphics::BasicEffect& effect,
-                            std::unique_ptr<CnaEngine::Graphics::GpuMesh>& renderer,
+    void Hud::FlushQuads(Render::Device& device,
+                            Render::Material& material,
+                            std::unique_ptr<Render::Mesh>& renderer,
                             const std::vector<Quad>& quads, int viewportW, int viewportH,
                             float alpha)
     {
@@ -239,36 +217,35 @@ namespace GalaxyEggbert::Game
         // Orthographic pixel space, y down from the top-left -- the
         // CreateOrthographicOffCenter(left, right, bottom, top) argument
         // order below maps (0,0) to the top-left corner.
-        effect.World = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-        effect.View = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-        effect.Projection = Microsoft::Xna::Framework::Matrix::CreateOrthographicOffCenter(
+        material.world = Math::Mat4::Identity();
+        material.view = Math::Mat4::Identity();
+        material.projection = Math::OrthographicOffCenter(
             0.0f, static_cast<float>(viewportW), static_cast<float>(viewportH), 0.0f, 0.0f, 1.0f);
-        effect.setAlphaProperty(alpha);
+        material.alpha = alpha;
 
-        renderer = UploadTexturedMesh(device, mesh.Mesh());
-        renderer->Draw(device, effect);
-        effect.setAlphaProperty(1.0f);
+        renderer = UploadTexturedMesh(mesh.Mesh());
+        renderer->Draw(device, material);
+        material.alpha = 1.0f;
     }
 
-    bool Hud::ProjectWorldToHudSpace(Microsoft::Xna::Framework::Vector3 worldPos,
-                                       const Microsoft::Xna::Framework::Matrix& view,
-                                       const Microsoft::Xna::Framework::Matrix& projection,
+    bool Hud::ProjectWorldToHudSpace(Math::Vec3 worldPos,
+                                       const Math::Mat4& view,
+                                       const Math::Mat4& projection,
                                        int viewportW, int viewportH, float& outX, float& outY)
     {
-        using Microsoft::Xna::Framework::Matrix;
-        using Microsoft::Xna::Framework::Vector4;
+        using Math::Mat4;
+        using Math::Vec4;
 
-        const Matrix viewProj = Matrix::Multiply(view, projection);
-        // Vector4::Transform (NOT Vector3::Transform, which silently drops
-        // W) computes the real clip-space W needed for the perspective
+        const Mat4 viewProj = view * projection;
+        // Transform (not TransformPoint, which leaves W out) computes the real clip-space W needed for the perspective
         // divide below.
-        const Vector4 clip = Vector4::Transform(worldPos, viewProj);
-        if (clip.W <= 0.0001f)
+        const Vec4 clip = Math::Transform(Vec4(worldPos, 1.0f), viewProj);
+        if (clip.w <= 0.0001f)
         {
             return false; // behind the camera
         }
-        const float ndcX = clip.X / clip.W;
-        const float ndcY = clip.Y / clip.W;
+        const float ndcX = clip.x / clip.w;
+        const float ndcY = clip.y / clip.w;
         const float viewportX = (ndcX * 0.5f + 0.5f) * static_cast<float>(viewportW);
         const float viewportY = (1.0f - (ndcY * 0.5f + 0.5f)) * static_cast<float>(viewportH);
 
@@ -284,7 +261,7 @@ namespace GalaxyEggbert::Game
         return true;
     }
 
-    void Hud::Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+    void Hud::Draw(Render::Device& device,
                      int viewportW, int viewportH,
                      int lives, bool key1, bool key2, bool key3,
                      int treasures, int totalTreasures, bool showTreasureCounter,
@@ -349,9 +326,9 @@ namespace GalaxyEggbert::Game
             // draws. With AlphaBlend every translucent pixel came out too bright:
             // the menu's dark blue button panel showed whitish (user report,
             // 2026-10-25).
-            device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-            FlushQuads(device, *textEffect_, textRenderer_, messageQuads, viewportW, viewportH, 1.0f);
-            device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+            device.state.blend = Render::Blend::Alpha;
+            FlushQuads(device, textMaterial_, textRenderer_, messageQuads, viewportW, viewportH, 1.0f);
+            device.state.blend = Render::Blend::Opaque;
             return;
         }
 
@@ -767,25 +744,25 @@ namespace GalaxyEggbert::Game
         // Alpha blending for the icon sheets' real alpha channels; the
         // panel additionally gets the real 0.6 opacity via BasicEffect's
         // Alpha. Panel first so the text draws on top of it.
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::NonPremultiplied);
-        FlushQuads(device, *padEffect_, padRenderer_, padQuads, viewportW, viewportH, kPanelOpacity);
+        device.state.blend = Render::Blend::Alpha;
+        FlushQuads(device, padMaterial_, padRenderer_, padQuads, viewportW, viewportH, kPanelOpacity);
         // Reuses padEffect_ (same pad.png texture/shader) but its own
         // dedicated renderer/mesh buffer, at the real, distinct 1.0 opacity
         // for the training-hint banner.
-        FlushQuads(device, *padEffect_, hintPanelRenderer_, hintPanelQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *textEffect_, textRenderer_, textQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *blupiEffect_, blupiRenderer_, blupiQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *elementEffect_, elementRenderer_, elementQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *jaugeEffect_, jaugeRenderer_, jaugeQuads, viewportW, viewportH, 1.0f);
-        FlushQuads(device, *buttonEffect_, buttonRenderer_, buttonQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, padMaterial_, hintPanelRenderer_, hintPanelQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, textMaterial_, textRenderer_, textQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, blupiMaterial_, blupiRenderer_, blupiQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, elementMaterial_, elementRenderer_, elementQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, jaugeMaterial_, jaugeRenderer_, jaugeQuads, viewportW, viewportH, 1.0f);
+        FlushQuads(device, buttonMaterial_, buttonRenderer_, buttonQuads, viewportW, viewportH, 1.0f);
         // BasicEffect premultiplies its opacity: AlphaBlend applies the fade once, with
         // the HUD's depth already disabled. Keep the life/pickup icons in their opaque batches.
         if (!animQuads.empty())
         {
-            device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::AlphaBlend);
-            FlushQuads(device, animIconUsesElementSheet ? *elementEffect_ : *blupiEffect_, animRenderer_,
+            device.state.blend = Render::Blend::Premultiplied;
+            FlushQuads(device, animIconUsesElementSheet ? elementMaterial_ : blupiMaterial_, animRenderer_,
                        animQuads, viewportW, viewportH, animOpacity);
         }
-        device.setBlendStateProperty(Microsoft::Xna::Framework::Graphics::BlendState::Opaque);
+        device.state.blend = Render::Blend::Opaque;
     }
 }

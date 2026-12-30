@@ -31,10 +31,9 @@ int main()
     using namespace GalaxyEggbert::Editor;
     using GalaxyEggbert::Worlds::Block;
     using GalaxyEggbert::Worlds::World;
-    using Microsoft::Xna::Framework::Input::ButtonState;
-    using Microsoft::Xna::Framework::Input::KeyboardState;
-    using Microsoft::Xna::Framework::Input::Keys;
-    using Microsoft::Xna::Framework::Input::MouseState;
+    using GalaxyEggbert::Input::KeyboardState;
+    using GalaxyEggbert::Input::Key;
+    using GalaxyEggbert::Input::MouseState;
 
     bool allOk = true;
     const auto check = [&allOk](bool condition, const char* message)
@@ -57,26 +56,26 @@ int main()
     };
 
     const MouseState restMouse(
-        400, 240, 0, ButtonState::Released, ButtonState::Released,
-        ButtonState::Released, ButtonState::Released, ButtonState::Released);
+        400, 240, 0, false, false,
+        false, false, false);
 
     {
         World world;
         WorldEditor editor;
         editor.EnterEditing(50.0f, 15.0f, 50.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
-        check(camera.Position().X == 50.0f &&
-                  camera.Position().Y == 15.0f &&
-                  camera.Position().Z == 50.0f,
+        check(camera.Position().x == 50.0f &&
+                  camera.Position().y == 15.0f &&
+                  camera.Position().z == 50.0f,
               "EnterEditing sets the requested camera position");
-        check(editor.CameraTarget().Z < camera.Position().Z &&
-                  editor.CameraTarget().Y < camera.Position().Y,
+        check(editor.CameraTarget().z < camera.Position().z &&
+                  editor.CameraTarget().y < camera.Position().y,
               "the default camera looks forward and slightly downward");
 
-        editor.Update(KeyboardState{Keys::W}, restMouse, 1.0f, 800, 480, camera, world);
-        check(std::fabs(camera.Position().X - 50.0f) < 0.001f &&
-                  camera.Position().Z < 40.0f,
+        editor.Update(KeyboardState{Key::W}, restMouse, 1.0f, 800, 480, camera, world);
+        check(std::fabs(camera.Position().x - 50.0f) < 0.001f &&
+                  camera.Position().z < 40.0f,
               "W flies forward without sideways drift");
     }
 
@@ -84,14 +83,14 @@ int main()
         World world;
         WorldEditor editor;
         editor.EnterEditing(50.0f, 15.0f, 50.0f);
-        CnaEngine::Graphics::Camera camera;
-        editor.Update(KeyboardState{Keys::D}, restMouse, 1.0f, 800, 480, camera, world);
-        check(camera.Position().X > 60.0f &&
-                  std::fabs(camera.Position().Z - 50.0f) < 0.001f,
+        GalaxyEggbert::Render::Camera camera;
+        editor.Update(KeyboardState{Key::D}, restMouse, 1.0f, 800, 480, camera, world);
+        check(camera.Position().x > 60.0f &&
+                  std::fabs(camera.Position().z - 50.0f) < 0.001f,
               "D strafes right without forward drift");
 
-        editor.Update(KeyboardState{Keys::LeftControl}, restMouse, 1.0f, 800, 480, camera, world);
-        check(camera.Position().Y > 25.0f,
+        editor.Update(KeyboardState{Key::LeftControl}, restMouse, 1.0f, 800, 480, camera, world);
+        check(camera.Position().y > 25.0f,
               "Ctrl moves the editor camera upward");
     }
 
@@ -99,12 +98,12 @@ int main()
         World world;
         WorldEditor editor;
         editor.EnterEditing(50.0f, 15.0f, 50.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
         const float defaultFov = camera.FieldOfView();
         const MouseState wheelUp(
-            400, 240, 120, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 120, false, false,
+            false, false, false);
         editor.Update(KeyboardState{}, wheelUp, 0.0f, 800, 480, camera, world);
         check(camera.FieldOfView() < defaultFov,
               "the mouse wheel zooms in by narrowing the field of view");
@@ -167,30 +166,30 @@ int main()
         World world = slab;
         WorldEditor editor;
         editor.EnterEditing(0, 10, 0);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Update(KeyboardState{}, restMouse, 0, 800, 480, camera, world);
-        const auto extend = [&](Keys key) {
-            editor.Update(KeyboardState{Keys::LeftShift, key}, restMouse, 0, 800, 480, camera, world);
+        const auto extend = [&](Key key) {
+            editor.Update(KeyboardState{Key::LeftShift, key}, restMouse, 0, 800, 480, camera, world);
             editor.Update(KeyboardState{}, restMouse, 0, 800, 480, camera, world);
         };
-        extend(Keys::NumPad6); extend(Keys::NumPad6);
-        extend(Keys::NumPad9);
-        for (int i = 0; i < 7; ++i) extend(Keys::NumPad2);
+        extend(Key::NumPad6); extend(Key::NumPad6);
+        extend(Key::NumPad9);
+        for (int i = 0; i < 7; ++i) extend(Key::NumPad2);
         int before = 0;
         for (int x = placeX; x < placeX + 3; ++x)
             for (int y = placeY; y < placeY + 2; ++y)
                 for (int z = placeZ; z < placeZ + 8; ++z) before += !world.getBlock(x,y,z).isAir();
         check(before == 0, "Shift+NumPad previews a 3x2x8 selection without modifying the world");
         const auto eye = camera.Position();
-        editor.Update(KeyboardState{Keys::Space}, restMouse, 0, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::Space}, restMouse, 0, 800, 480, camera, world);
         int filled = 0;
         for (int x = placeX; x < placeX + 3; ++x)
             for (int y = placeY; y < placeY + 2; ++y)
                 for (int z = placeZ; z < placeZ + 8; ++z) filled += !world.getBlock(x,y,z).isAir();
-        check(filled == 48 && camera.Position().Y == eye.Y,
+        check(filled == 48 && camera.Position().y == eye.y,
               "Space fills the complete 3x2x8 selection and does not raise the camera");
         editor.Update(KeyboardState{}, restMouse, 0, 800, 480, camera, world);
-        editor.Update(KeyboardState{Keys::U}, restMouse, 0, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::U}, restMouse, 0, 800, 480, camera, world);
         int remaining = 0;
         for (int x = placeX; x < placeX + 3; ++x)
             for (int y = placeY; y < placeY + 2; ++y)
@@ -202,11 +201,11 @@ int main()
         World world = slab;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
 
         const MouseState left(
-            400, 240, 0, ButtonState::Pressed, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 0, true, false,
+            false, false, false);
         editor.Update(KeyboardState{}, left, 0.0f, 800, 480, camera, world);
         check(isRockVariant(world.getBlock(placeX, placeY, placeZ).type()),
               "left click places the selected block in the preview cell (its rock variant, ED-0007)");
@@ -217,8 +216,8 @@ int main()
               "holding the placement button remains edge-triggered");
 
         const MouseState middle(
-            400, 240, 0, ButtonState::Released, ButtonState::Pressed,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 0, false, true,
+            false, false, false);
         editor.Update(KeyboardState{}, middle, 0.0f, 800, 480, camera, world);
         check(world.getBlock(placeX, placeY, placeZ).isAir(),
               "middle click removes the aimed-at block");
@@ -233,23 +232,23 @@ int main()
         world.setBlock(slabHit.x, slabHit.y, slabHit.z, Block::make(108));
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         const MouseState rest(
-            400, 240, 0, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 0, false, false,
+            false, false, false);
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
-        editor.Update(KeyboardState{Keys::V}, rest, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::V}, rest, 0.0f, 800, 480, camera, world);
         check(world.getBlock(slabHit.x, slabHit.y, slabHit.z).type() == 107,
               "V turns the aimed grass end to the next of its row (OR-0070)");
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
-        editor.Update(KeyboardState{Keys::V}, rest, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::V}, rest, 0.0f, 800, 480, camera, world);
         check(world.getBlock(slabHit.x, slabHit.y, slabHit.z).type() == 157, "and on, wrapping round its row");
         world.setBlock(slabHit.x, slabHit.y, slabHit.z, Block::make(126));
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
-        editor.Update(KeyboardState{Keys::V}, rest, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::V}, rest, 0.0f, 800, 480, camera, world);
         check(world.getBlock(slabHit.x, slabHit.y, slabHit.z).type() == 129, "a fan to the next of its family");
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
-        editor.Update(KeyboardState{Keys::U}, rest, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::U}, rest, 0.0f, 800, 480, camera, world);
         check(world.getBlock(slabHit.x, slabHit.y, slabHit.z).type() == 126, "undone, the fan again");
     }
 
@@ -259,10 +258,10 @@ int main()
         world.setBlock(slabHit.x, slabHit.y, slabHit.z, Block::make(126));
         WorldEditor editor;
         editor.EnterEditing(0, 10, 0);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Update(KeyboardState{}, restMouse, 0, 800, 480, camera, world);
         EditorCommandKeys presses;
-        presses.Record(Keys::V); presses.Record(Keys::V); presses.Record(Keys::V);
+        presses.Record(Key::V); presses.Record(Key::V); presses.Record(Key::V);
         for (int tick = 0; tick < 6; ++tick)
             editor.Update(presses.Next(KeyboardState{}), restMouse, 0, 800, 480, camera, world);
         check(world.getBlock(slabHit.x, slabHit.y, slabHit.z).type() == 135,
@@ -270,23 +269,23 @@ int main()
         for (int i = 0; i < 3; ++i)
         {
             editor.Update(KeyboardState{}, restMouse, 0, 800, 480, camera, world);
-            editor.Update(KeyboardState{Keys::U}, restMouse, 0, 800, 480, camera, world);
+            editor.Update(KeyboardState{Key::U}, restMouse, 0, 800, 480, camera, world);
         }
         check(world.getBlock(slabHit.x, slabHit.y, slabHit.z).type() == 126,
               "each queued V press is a separate undoable change");
         EditorCommandKeys held;
-        held.Record(Keys::V);
+        held.Record(Key::V);
         int edges = 0;
         for (int tick = 0; tick < 6; ++tick)
         {
-            const auto keys = held.Next(KeyboardState{Keys::V, Keys::LeftControl});
-            edges += keys.IsKeyDown(Keys::V) ? 1 : 0;
-            check(keys.IsKeyDown(Keys::LeftControl), "V capture preserves other editor keys");
+            const auto keys = held.Next(KeyboardState{Key::V, Key::LeftControl});
+            edges += keys.IsDown(Key::V) ? 1 : 0;
+            check(keys.IsDown(Key::LeftControl), "V capture preserves other editor keys");
         }
         check(edges == 1, "a held physical V does not duplicate its recorded press");
-        held.Record(Keys::V); held.Reset();
-        check(!held.Next(KeyboardState{}).IsKeyDown(Keys::V) &&
-              !held.Next(KeyboardState{}).IsKeyDown(Keys::V), "focus/phase reset discards pending variants");
+        held.Record(Key::V); held.Reset();
+        check(!held.Next(KeyboardState{}).IsDown(Key::V) &&
+              !held.Next(KeyboardState{}).IsDown(Key::V), "focus/phase reset discards pending variants");
     }
 
     // Exercise the public editor workflow for every multi-variant terrain family, plus
@@ -302,14 +301,14 @@ int main()
             world.setBlock(slabHit.x, slabHit.y, slabHit.z, Block::make(icon));
             WorldEditor editor;
             editor.EnterEditing(0, 10, 0);
-            CnaEngine::Graphics::Camera camera;
+            GalaxyEggbert::Render::Camera camera;
             editor.Update(KeyboardState{}, restMouse, 0, 800, 480, camera, world);
             EditorCommandKeys presses;
-            presses.Record(Keys::V);
+            presses.Record(Key::V);
             editor.Update(presses.Next(KeyboardState{}), restMouse, 0, 800, 480, camera, world);
             const bool changed = world.getBlock(slabHit.x, slabHit.y, slabHit.z).type() != icon;
             editor.Update(presses.Next(KeyboardState{}), restMouse, 0, 800, 480, camera, world);
-            editor.Update(KeyboardState{Keys::U}, restMouse, 0, 800, 480, camera, world);
+            editor.Update(KeyboardState{Key::U}, restMouse, 0, 800, 480, camera, world);
             const bool restored = world.getBlock(slabHit.x, slabHit.y, slabHit.z).type() == icon;
             if (!changed || !restored) std::cout << "variant workflow failed for icon " << icon << std::endl;
             responds &= changed && restored;
@@ -322,17 +321,17 @@ int main()
         World world = slab;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         const MouseState rest(
-            400, 240, 0, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 0, false, false,
+            false, false, false);
         world.setBlock(slabHit.x, slabHit.y, slabHit.z, Block::make(330)); // a teleporter
         int turns = -1;
         bool quarters = true;
         for (int expected : {1, 2, 3, 0})
         {
             editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
-            editor.Update(KeyboardState{Keys::O}, rest, 0.0f, 800, 480, camera, world);
+            editor.Update(KeyboardState{Key::O}, rest, 0.0f, 800, 480, camera, world);
             turns = ObjectQuarterTurns(world, slabHit.x, slabHit.y, slabHit.z);
             quarters = quarters && turns == expected && QuarterTurns(world, slabHit.x, slabHit.y, slabHit.z) == 0;
         }
@@ -340,11 +339,11 @@ int main()
                         "not the plate bit the hub signs carry)");
         world.setBlock(slabHit.x, slabHit.y, slabHit.z, Block::make(126));
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
-        editor.Update(KeyboardState{Keys::O}, rest, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::O}, rest, 0.0f, 800, 480, camera, world);
         const bool one = QuarterTurns(world, slabHit.x, slabHit.y, slabHit.z) == 1 &&
                          IsPlateRotated(world, slabHit.x, slabHit.y, slabHit.z);
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
-        editor.Update(KeyboardState{Keys::O}, rest, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::O}, rest, 0.0f, 800, 480, camera, world);
         check(one && QuarterTurns(world, slabHit.x, slabHit.y, slabHit.z) == 0, "a fan swaps its axis, back and forth");
         // An object in the preview's cell turns a quarter, its cell's turns (a treasure).
         GalaxyEggbert::MoveObjectRecord treasure;
@@ -354,12 +353,12 @@ int main()
         treasure.posStartZ = treasure.posEndZ = static_cast<float>(placeZ);
         GalaxyEggbert::PlaceMoveObject(world, treasure);
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
-        editor.Update(KeyboardState{Keys::O}, rest, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::O}, rest, 0.0f, 800, 480, camera, world);
         check(ObjectQuarterTurns(world, placeX, placeY, placeZ) == 1 && QuarterTurns(world, placeX, placeY, placeZ) == 0 &&
                   QuarterTurns(world, slabHit.x, slabHit.y, slabHit.z) == 0,
               "O turns the object in the preview's cell (its own turns, not the cell's wind), not the block under it (OR-0071)");
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
-        editor.Update(KeyboardState{Keys::U}, rest, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::U}, rest, 0.0f, 800, 480, camera, world);
         check(ObjectQuarterTurns(world, placeX, placeY, placeZ) == 0, "undone, the object faces as before");
     }
 
@@ -368,13 +367,13 @@ int main()
         World world = slab;
         WorldEditor editor;
         editor.EnterEditing(0,10,0);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
         const auto x = static_cast<std::uint16_t>(placeX+1);
         world.setBlock(x,placeY,placeZ,Block::make(190)); // one window, five plain walls
         WorldEditor::Navigation keep;
         keep.keepAim = true;
-        editor.Update(KeyboardState{Keys::NumPad6},restMouse,0,800,480,camera,world,keep);
+        editor.Update(KeyboardState{Key::NumPad6},restMouse,0,800,480,camera,world,keep);
         const auto target = editor.CurrentEditTarget(world);
         check(target && target->kind == WorldEditor::EditTarget::Kind::Block &&
               target->x == x && target->y == placeY && target->z == placeZ,
@@ -385,7 +384,7 @@ int main()
         for (int quarter : {1,2,3,0})
         {
             editor.Update(KeyboardState{},restMouse,0,800,480,camera,world,keep);
-            editor.Update(KeyboardState{Keys::O},restMouse,0,800,480,camera,world,keep);
+            editor.Update(KeyboardState{Key::O},restMouse,0,800,480,camera,world,keep);
             const auto turns = ObjectQuarterTurns(world,x,placeY,placeZ);
             rotated &= turns == quarter && TurnTexturedSide(originalSide,turns) ==
                 (quarter == 0 ? originalSide : quarter == 1 ? 2 : quarter == 2 ? 1 : 3);
@@ -393,20 +392,20 @@ int main()
         check(rotated && QuarterTurns(world,slabHit.x,slabHit.y,slabHit.z)==0,
               "O turns a house window through all four sides, leaving the ray's ground unchanged");
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world,keep);
-        editor.Update(KeyboardState{Keys::U},restMouse,0,800,480,camera,world,keep);
+        editor.Update(KeyboardState{Key::U},restMouse,0,800,480,camera,world,keep);
         check(ObjectQuarterTurns(world,x,placeY,placeZ)==3,"window turn Undo restores its previous side");
         world.setBlock(x,placeY,placeZ,Block::air());
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world,keep);
-        editor.Update(KeyboardState{Keys::O},restMouse,0,800,480,camera,world,keep);
+        editor.Update(KeyboardState{Key::O},restMouse,0,800,480,camera,world,keep);
         check(!editor.CurrentEditTarget(world) && QuarterTurns(world,slabHit.x,slabHit.y,slabHit.z)==0,
               "an empty NumPad coordinate does not turn a different object behind it");
         EditorCommandKeys presses;
-        presses.Record(Keys::V); presses.Record(Keys::O); presses.Record(Keys::V);
-        std::vector<Keys> commands;
+        presses.Record(Key::V); presses.Record(Key::O); presses.Record(Key::V);
+        std::vector<Key> commands;
         for (int tick=0; tick<6; ++tick)
-            for (auto key : presses.Next(KeyboardState{Keys::O}).GetPressedKeys())
-                if (key==Keys::V || key==Keys::O) commands.push_back(key);
-        check(commands==std::vector<Keys>{Keys::V,Keys::O,Keys::V},
+            for (auto key : presses.Next(KeyboardState{Key::O}).PressedKeys())
+                if (key==Key::V || key==Key::O) commands.push_back(key);
+        check(commands==std::vector<Key>{Key::V,Key::O,Key::V},
               "rapid V/O commands retain their arrival order and a held O is not duplicated");
     }
 
@@ -414,24 +413,24 @@ int main()
         World world = slab;
         WorldEditor editor;
         editor.EnterEditing(0,10,0);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
         const auto x=static_cast<std::uint16_t>(placeX+1);
         world.setBlock(x,placeY,placeZ,Block::make(190));
         WorldEditor::Navigation keep;
         keep.keepAim=true;
-        editor.Update(KeyboardState{Keys::NumPad6},restMouse,0,800,480,camera,world,keep);
+        editor.Update(KeyboardState{Key::NumPad6},restMouse,0,800,480,camera,world,keep);
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world,keep);
-        editor.Update(KeyboardState{Keys::V},restMouse,0,800,480,camera,world,keep);
+        editor.Update(KeyboardState{Key::V},restMouse,0,800,480,camera,world,keep);
         check(world.getBlock(x,placeY,placeZ).type()==191,
               "V changes the red-selected NumPad coordinate, matching O");
         const auto ground=world.getBlock(slabHit.x,slabHit.y,slabHit.z);
         const auto removeAndUndo = [&]() {
             editor.Update(KeyboardState{},restMouse,0,800,480,camera,world,keep);
-            editor.Update(KeyboardState{Keys::Delete},restMouse,0,800,480,camera,world,keep);
+            editor.Update(KeyboardState{Key::Delete},restMouse,0,800,480,camera,world,keep);
             const bool removed=!editor.CurrentEditTarget(world);
             editor.Update(KeyboardState{},restMouse,0,800,480,camera,world,keep);
-            editor.Update(KeyboardState{Keys::U},restMouse,0,800,480,camera,world,keep);
+            editor.Update(KeyboardState{Key::U},restMouse,0,800,480,camera,world,keep);
             return removed && editor.CurrentEditTarget(world).has_value();
         };
         check(removeAndUndo() && world.getBlock(x,placeY,placeZ).type()==191 &&
@@ -455,19 +454,19 @@ int main()
         World world;
         WorldEditor editor;
         editor.EnterEditing(0,10,0);
-        CnaEngine::Graphics::Camera camera;
-        editor.Update(KeyboardState{Keys::LeftShift},restMouse,.1f,800,480,camera,world);
-        check(camera.Position().Y<10,"Shift alone lowers the editor camera");
+        GalaxyEggbert::Render::Camera camera;
+        editor.Update(KeyboardState{Key::LeftShift},restMouse,.1f,800,480,camera,world);
+        check(camera.Position().y<10,"Shift alone lowers the editor camera");
         editor.EnterEditing(0,10,0);
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
-        editor.Update(KeyboardState{Keys::RightShift,Keys::NumPad6},restMouse,.1f,800,480,camera,world);
-        editor.Update(KeyboardState{Keys::RightShift},restMouse,.1f,800,480,camera,world);
-        check(camera.Position().Y==10,"Shift+NumPad selection and the held Shift between steps never lower the camera");
+        editor.Update(KeyboardState{Key::RightShift,Key::NumPad6},restMouse,.1f,800,480,camera,world);
+        editor.Update(KeyboardState{Key::RightShift},restMouse,.1f,800,480,camera,world);
+        check(camera.Position().y==10,"Shift+NumPad selection and the held Shift between steps never lower the camera");
         editor.EnterEditing(0,10,0);
         WorldEditor::Navigation nav;
         nav.selecting=true;
-        editor.Update(KeyboardState{Keys::LeftShift},restMouse,.1f,800,480,camera,world,nav);
-        check(camera.Position().Y==10,"touch/gamepad selection mode does not become camera descent");
+        editor.Update(KeyboardState{Key::LeftShift},restMouse,.1f,800,480,camera,world,nav);
+        check(camera.Position().y==10,"touch/gamepad selection mode does not become camera descent");
     }
 
     // OR-0072: a lift placed, the next click elsewhere is its end (the original's m_liftEnd).
@@ -488,23 +487,23 @@ int main()
         World world = slab;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Palette().SelectObject(GalaxyEggbert::Def::ObjectType::ObjectType1);
         const MouseState press(
-            400, 240, 0, ButtonState::Pressed, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 0, true, false,
+            false, false, false);
         const MouseState rest(
-            400, 240, 0, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 0, false, false,
+            false, false, false);
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, press, 0.0f, 800, 480, camera, world);
         const auto placed = FindMoveObjectAt(world, placeX, placeY, placeZ);
         check(placed.has_value(), "a lift is placed in the preview cell");
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
         // The preview moved two up (NumPad 9) and a click there: the lift's end.
-        editor.Update(KeyboardState{Keys::NumPad9}, rest, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::NumPad9}, rest, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
-        editor.Update(KeyboardState{Keys::NumPad9}, rest, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::NumPad9}, rest, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, rest, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, press, 0.0f, 800, 480, camera, world);
         const auto ended = FindMoveObjectAt(world, placeX, placeY, placeZ);
@@ -540,11 +539,11 @@ int main()
         World world = slab;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Palette().SelectBlock(126);
         const MouseState press(
-            400, 240, 0, ButtonState::Pressed, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 0, true, false,
+            false, false, false);
         const auto click = [&](KeyboardState keys)
         {
             editor.Update(keys, press, 0.0f, 800, 480, camera, world);
@@ -557,7 +556,7 @@ int main()
               "a second click without moving (on the placed fan) cycles it: 126 -> 129");
         check(world.getBlock(placeX, placeY, placeZ + 1).isAir() && world.getBlock(placeX, placeY + 1, placeZ).isAir(),
               "cycling places nothing new beside it");
-        click(KeyboardState{Keys::RightControl});
+        click(KeyboardState{Key::RightControl});
         bool stacked = false;
         for (int dy = -1; dy <= 1; ++dy)
             for (int dz = -1; dz <= 1; ++dz)
@@ -567,9 +566,9 @@ int main()
                     stacked = true;
         check(world.getBlock(placeX, placeY, placeZ).type() == 129 && stacked,
               "Ctrl+click places another (the current variant) instead of cycling");
-        editor.Update(KeyboardState{Keys::U}, restMouse, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::U}, restMouse, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
-        editor.Update(KeyboardState{Keys::U}, restMouse, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::U}, restMouse, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
         check(world.getBlock(placeX, placeY, placeZ).type() == 126, "undo takes a cycle step back on its own");
     }
@@ -580,11 +579,11 @@ int main()
         World world = slab;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Palette().SelectBigDecor(20);
         const MouseState press(
-            400, 240, 0, ButtonState::Pressed, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 0, true, false,
+            false, false, false);
         const auto treeAt = [&]() -> int
         {
             for (const auto& record : GalaxyEggbert::CollectBigDecor(world))
@@ -604,19 +603,19 @@ int main()
         World world = slab;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         const auto tapDelete = [&]()
         {
             const MouseState down(
-                30, 30, 0, ButtonState::Pressed, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                30, 30, 0, true, false,
+                false, false, false);
             const MouseState up(
-                30, 30, 0, ButtonState::Released, ButtonState::Released,
-                ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                30, 30, 0, false, false,
+                false, false, false);
             editor.Update(KeyboardState{}, down, 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, up, 0.0f, 800, 480, camera, world);
         };
-        const auto pressKey = [&](Keys key)
+        const auto pressKey = [&](Key key)
         {
             editor.Update(KeyboardState{key}, restMouse, 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
@@ -627,10 +626,10 @@ int main()
               "the visible delete glyph removes the aimed-at block");
         check(editor.ConsumeNeedsPresentationRebuild(),
               "toolbar block removal requests a presentation rebuild");
-        pressKey(Keys::U);
+        pressKey(Key::U);
         check(world.getBlock(slabHit.x, slabHit.y, slabHit.z).type() == 1,
               "undo restores a block removed by the visible delete glyph");
-        pressKey(Keys::R);
+        pressKey(Key::R);
         check(world.getBlock(slabHit.x, slabHit.y, slabHit.z).isAir(),
               "redo removes the toolbar target again");
     }
@@ -639,10 +638,10 @@ int main()
         World world;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         const MouseState left(
-            400, 240, 0, ButtonState::Pressed, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            400, 240, 0, true, false,
+            false, false, false);
         editor.Update(KeyboardState{}, left, 0.0f, 800, 480, camera, world);
 
         int solidCount = 0;
@@ -667,9 +666,9 @@ int main()
         WorldEditor editor;
         editor.SetWorldPath(kSavePath);
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Update(
-            KeyboardState{Keys::Enter}, restMouse, 0.0f, 800, 480,
+            KeyboardState{Key::Enter}, restMouse, 0.0f, 800, 480,
             camera, world);
         check(World::loadFromFile(kSavePath).getBlock(50, 4, 50).type() == 42,
               "Enter saves the current world and it round-trips");
@@ -720,19 +719,19 @@ int main()
         World world = slab;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
 
         editor.Update(
-            KeyboardState{Keys::F}, restMouse, 0.0f, 800, 480,
+            KeyboardState{Key::F}, restMouse, 0.0f, 800, 480,
             camera, world);
         editor.Update(
-            KeyboardState{Keys::LeftControl}, restMouse, 0.3f, 800, 480,
+            KeyboardState{Key::LeftControl}, restMouse, 0.3f, 800, 480,
             camera, world);
         const RaycastHit second =
             Raycast(world, 50.0f, 14.5f, 50.0f,
                     0.0f, std::sin(kDefaultPitch), -cosPitch, 200.0f);
         editor.Update(
-            KeyboardState{Keys::F}, restMouse, 0.0f, 800, 480,
+            KeyboardState{Key::F}, restMouse, 0.0f, 800, 480,
             camera, world);
 
         const BoxRegion region =
@@ -757,7 +756,7 @@ int main()
               "the second F press fills the complete 3D box as one action");
 
         editor.Update(
-            KeyboardState{Keys::U}, restMouse, 0.0f, 800, 480,
+            KeyboardState{Key::U}, restMouse, 0.0f, 800, 480,
             camera, world);
         check(world.getBlock(slabHit.x, slabHit.y, slabHit.z).type() == 1 &&
                   world.getBlock(second.x, second.y, second.z).type() == 1,
@@ -875,8 +874,8 @@ int main()
         World world = slab;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
-        const auto press = [&](Keys key, float dt = 0.0f) {
+        GalaxyEggbert::Render::Camera camera;
+        const auto press = [&](Key key, float dt = 0.0f) {
             editor.Update(KeyboardState{key}, restMouse, dt, 800, 480, camera, world);
             editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
         };
@@ -892,29 +891,29 @@ int main()
             return count;
         };
         const int before = blocks();
-        press(Keys::C);
-        editor.Update(KeyboardState{Keys::LeftControl}, restMouse, 0.3f, 800, 480, camera, world);
-        press(Keys::C);
+        press(Key::C);
+        editor.Update(KeyboardState{Key::LeftControl}, restMouse, 0.3f, 800, 480, camera, world);
+        press(Key::C);
         const Clipboard* clip = editor.CurrentClipboard();
         check(clip != nullptr && clip->sizeX == 1 && clip->sizeY == 1 && clip->sizeZ > 1 && !editor.IsPasting(),
               "C on two corners copies the box between them (a row of the slab's top)");
         const int row = clip != nullptr ? clip->sizeZ : 0;
-        press(Keys::P);
+        press(Key::P);
         check(editor.IsPasting(), "P starts pasting the copy");
-        press(Keys::Q);
+        press(Key::Q);
         check(editor.CurrentClipboard()->sizeX == row && editor.CurrentClipboard()->sizeZ == 1, "Q turns it a quarter");
-        press(Keys::Q);
-        press(Keys::Q);
-        press(Keys::Q);
-        const MouseState left(400, 240, 0, ButtonState::Pressed, ButtonState::Released, ButtonState::Released,
-                              ButtonState::Released, ButtonState::Released);
+        press(Key::Q);
+        press(Key::Q);
+        press(Key::Q);
+        const MouseState left(400, 240, 0, true, false, false,
+                              false, false);
         editor.Update(KeyboardState{}, left, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
         check(blocks() == before + row, "a click stamps the copy at the red preview");
         check(editor.IsPasting(), "the pasting stays on for the next stamp");
-        press(Keys::U);
+        press(Key::U);
         check(blocks() == before, "U takes the whole stamp back");
-        press(Keys::P);
+        press(Key::P);
         check(!editor.IsPasting(), "P again stops pasting");
     }
 
@@ -938,8 +937,8 @@ int main()
         World world;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
-        const auto pressKey = [&](Keys key)
+        GalaxyEggbert::Render::Camera camera;
+        const auto pressKey = [&](Key key)
         {
             editor.Update(
                 KeyboardState{key}, restMouse, 0.0f, 800, 480,
@@ -950,37 +949,37 @@ int main()
         };
 
         // OR-0014: M steps the world's music (none, 1-10, none), undoable.
-        pressKey(Keys::M);
-        pressKey(Keys::M);
+        pressKey(Key::M);
+        pressKey(Key::M);
         check(world.musicTrack() == 2, "M steps the world's background music (none -> 1 -> 2)");
-        pressKey(Keys::U);
+        pressKey(Key::U);
         check(world.musicTrack() == 1, "undo restores the previous music");
         for (int i = 0; i < 10; ++i)
-            pressKey(Keys::M);
+            pressKey(Key::M);
         check(world.musicTrack() == 0, "after the tenth track M comes back to no music");
-        pressKey(Keys::Left);
+        pressKey(Key::Left);
         check(world.skyRegion() == 31,
               "Left wraps the background selection from 0 to 31");
-        pressKey(Keys::Right);
+        pressKey(Key::Right);
         check(world.skyRegion() == 0,
               "Right wraps the background selection from 31 to 0");
-        pressKey(Keys::U);
+        pressKey(Key::U);
         check(world.skyRegion() == 31,
               "undo restores the previous background selection");
-        pressKey(Keys::R);
+        pressKey(Key::R);
         check(world.skyRegion() == 0,
               "redo restores the wrapped background selection");
     }
 
     const auto clickStop = [&](WorldEditor& editor, World& world,
-                               CnaEngine::Graphics::Camera& camera)
+                               GalaxyEggbert::Render::Camera& camera)
     {
         const MouseState down(
-            766, 451, 0, ButtonState::Pressed, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            766, 451, 0, true, false,
+            false, false, false);
         const MouseState up(
-            766, 451, 0, ButtonState::Released, ButtonState::Released,
-            ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            766, 451, 0, false, false,
+            false, false, false);
         editor.Update(KeyboardState{}, down, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, up, 0.0f, 800, 480, camera, world);
     };
@@ -989,7 +988,7 @@ int main()
         World world;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         clickStop(editor, world, camera);
         check(editor.IsBrowsing(),
               "Stop leaves immediately when the world is unchanged");
@@ -999,9 +998,9 @@ int main()
         World world;
         WorldEditor editor;
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Update(
-            KeyboardState{Keys::Right}, restMouse, 0.0f, 800, 480,
+            KeyboardState{Key::Right}, restMouse, 0.0f, 800, 480,
             camera, world);
         clickStop(editor, world, camera);
         check(!editor.IsBrowsing(),
@@ -1028,15 +1027,15 @@ int main()
         editor.BeginOutsideSession(dir / "backups", dir / "edits"); // the web's copy (CampaignEditsDir())
         editor.SetWorldPath(shipped);
         editor.EnterEditing(0.0f, 10.0f, 0.0f);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         clickStop(editor, world, camera);
         const bool left = editor.ConsumeLeaveRequested();
         check(!editor.IsBrowsing() && left && !editor.ConsumeLeaveRequested(),
               "xnjttjpo: Stop of an unchanged world asks to go back to the mission, once, not to the browser");
-        editor.Update(KeyboardState{Keys::Right}, restMouse, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::Right}, restMouse, 0.0f, 800, 480, camera, world);
         clickStop(editor, world, camera);
         check(!editor.ConsumeLeaveRequested(), "xnjttjpo: the first Stop press protects unsaved changes");
-        editor.Update(KeyboardState{Keys::Enter}, restMouse, 0.0f, 800, 480, camera, world);
+        editor.Update(KeyboardState{Key::Enter}, restMouse, 0.0f, 800, 480, camera, world);
         editor.Update(KeyboardState{}, restMouse, 0.0f, 800, 480, camera, world);
         check(fs::exists(dir / "backups" / "world042.1.vwr") && !fs::exists(dir / "shipped" / "backups") &&
                   World::loadFromFile(dir / "backups" / "world042.1.vwr").getBlock(1, 2, 3).type() == 42 &&
@@ -1257,19 +1256,19 @@ int main()
             return count;
         };
         // Taps (cx, cy) on a fresh editor and returns the one cell it laid at height 1.
-        const auto tap = [&](int cx, int cy, ButtonState right = ButtonState::Released)
+        const auto tap = [&](int cx, int cy, bool right = false)
         {
             World world = floor;
             WorldEditor editor;
             editor.EnterEditing(0.0f, 10.0f, 0.0f);
-            CnaEngine::Graphics::Camera camera;
+            GalaxyEggbert::Render::Camera camera;
             const MouseState aim(
-                cx, cy, 0, ButtonState::Released, ButtonState::Released, right,
-                ButtonState::Released, ButtonState::Released);
+                cx, cy, 0, false, false, right,
+                false, false);
             editor.Update(KeyboardState{}, aim, 0.0f, 800, 480, camera, world);
             const MouseState press(
-                cx, cy, 0, ButtonState::Pressed, ButtonState::Released, right,
-                ButtonState::Released, ButtonState::Released);
+                cx, cy, 0, true, false, right,
+                false, false);
             editor.Update(KeyboardState{}, press, 0.0f, 800, 480, camera, world);
             Cell cell{0, 0, 0, false};
             for (std::uint16_t x = 0; x < 100; ++x)
@@ -1288,7 +1287,7 @@ int main()
               "a cursor right/left of the centre aims right/left of the centre's cell");
         check(farther.z < centre.z && nearer.z > centre.z,
               "a cursor above/below the centre aims farther/nearer than the centre's cell");
-        const Cell lookingRight = tap(0, 0, ButtonState::Pressed); // relative mode: x, y are deltas
+        const Cell lookingRight = tap(0, 0, true); // relative mode: x, y are deltas
         check(lookingRight.found && lookingRight.x == centre.x && lookingRight.z == centre.z,
               "while the right button turns the view the centre aims");
 
@@ -1297,12 +1296,12 @@ int main()
             World world = floor;
             WorldEditor editor;
             editor.EnterEditing(0.0f, 10.0f, 0.0f);
-            CnaEngine::Graphics::Camera camera;
+            GalaxyEggbert::Render::Camera camera;
             const auto state = [](int x, int y, bool down)
             {
                 return MouseState(
-                    x, y, 0, down ? ButtonState::Pressed : ButtonState::Released, ButtonState::Released,
-                    ButtonState::Released, ButtonState::Released, ButtonState::Released);
+                    x, y, 0, down, false,
+                    false, false, false);
             };
             editor.Update(KeyboardState{}, state(640, 240, false), 0.0f, 800, 480, camera, world);
             editor.Update(KeyboardState{}, state(500, 450, true), 0.0f, 800, 480, camera, world);
@@ -1354,24 +1353,24 @@ int main()
         World world=slab;
         WorldEditor editor;
         editor.EnterEditing(0,10,0);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
-        editor.Update(KeyboardState{Keys::LeftShift,Keys::NumPad6},restMouse,0,800,480,camera,world);
+        editor.Update(KeyboardState{Key::LeftShift,Key::NumPad6},restMouse,0,800,480,camera,world);
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
-        editor.Update(KeyboardState{Keys::Space},restMouse,0,800,480,camera,world);
+        editor.Update(KeyboardState{Key::Space},restMouse,0,800,480,camera,world);
         const auto coordinate=editor.CurrentEditTarget(world);
         check(coordinate && coordinate->x==placeX+1 && coordinate->y==placeY && coordinate->z==placeZ,
               "placing a selected region does not shift its coordinate onto the newly written surface");
-        editor.Update(KeyboardState{Keys::D},restMouse,.1f,800,480,camera,world);
+        editor.Update(KeyboardState{Key::D},restMouse,.1f,800,480,camera,world);
         const auto after=editor.CurrentEditTarget(world);
         check(after && coordinate && after->x==coordinate->x && after->y==coordinate->y && after->z==coordinate->z,
               "the NumPad coordinate stays fixed while the camera moves");
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
-        editor.Update(KeyboardState{Keys::Delete},restMouse,0,800,480,camera,world);
+        editor.Update(KeyboardState{Key::Delete},restMouse,0,800,480,camera,world);
         check(world.getBlock(placeX,placeY,placeZ).isAir() && world.getBlock(placeX+1,placeY,placeZ).isAir(),
               "Delete clears the complete selected region");
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
-        editor.Update(KeyboardState{Keys::U},restMouse,0,800,480,camera,world);
+        editor.Update(KeyboardState{Key::U},restMouse,0,800,480,camera,world);
         check(!world.getBlock(placeX,placeY,placeZ).isAir() && !world.getBlock(placeX+1,placeY,placeZ).isAir(),
               "one Undo restores the deleted region");
     }
@@ -1389,10 +1388,10 @@ int main()
         GalaxyEggbert::PlaceMoveObject(world,treasure);
         WorldEditor editor;
         editor.EnterEditing(0,10,0);
-        CnaEngine::Graphics::Camera camera;
+        GalaxyEggbert::Render::Camera camera;
         editor.Palette().SelectObject(GalaxyEggbert::Def::ObjectType::ObjectType7);
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
-        editor.Update(KeyboardState{Keys::Space},restMouse,0,800,480,camera,world);
+        editor.Update(KeyboardState{Key::Space},restMouse,0,800,480,camera,world);
         const auto exits=[&](const World& w) {
             int n=0;for(const auto& r:GalaxyEggbert::CollectMoveObjects(w)) n+=GetObjectDefinition(r.type).levelExit;
             return n;
@@ -1401,11 +1400,11 @@ int main()
         check(exits(world)==1 && records.size()==1 && records[0].posStartX==placeX,
               "placing a new red arrow relocates the only exit and replaces its target object");
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
-        editor.Update(KeyboardState{Keys::U},restMouse,0,800,480,camera,world);
+        editor.Update(KeyboardState{Key::U},restMouse,0,800,480,camera,world);
         check(exits(world)==1 && GalaxyEggbert::CollectMoveObjects(world).size()==2,
               "one Undo restores the old arrow and overwritten treasure");
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
-        editor.Update(KeyboardState{Keys::R},restMouse,0,800,480,camera,world);
+        editor.Update(KeyboardState{Key::R},restMouse,0,800,480,camera,world);
         check(exits(world)==1 && GalaxyEggbert::CollectMoveObjects(world).size()==1,"Redo keeps exactly one exit");
         const auto clip=CopyBox(world,{placeX,placeY,placeZ,placeX,placeY,placeZ});
         EditCommandStack stack;
@@ -1465,38 +1464,38 @@ int main()
         GalaxyEggbert::PlaceMoveObject(world,treasure);
         WorldEditor editor;
         editor.EnterEditing(0,10,0);
-        CnaEngine::Graphics::Camera camera;
-        const auto key=[&](Keys k) {
+        GalaxyEggbert::Render::Camera camera;
+        const auto key=[&](Key k) {
             editor.Update(KeyboardState{k},restMouse,0,800,480,camera,world);
             editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
         };
         const auto tap=[&](int x,int y) {
-            editor.Update(KeyboardState{},MouseState(x,y,0,ButtonState::Pressed,ButtonState::Released,
-                ButtonState::Released,ButtonState::Released,ButtonState::Released),0,800,480,camera,world);
-            editor.Update(KeyboardState{},MouseState(x,y,0,ButtonState::Released,ButtonState::Released,
-                ButtonState::Released,ButtonState::Released,ButtonState::Released),0,800,480,camera,world);
+            editor.Update(KeyboardState{},MouseState(x,y,0,true,false,
+                false,false,false),0,800,480,camera,world);
+            editor.Update(KeyboardState{},MouseState(x,y,0,false,false,
+                false,false,false),0,800,480,camera,world);
         };
         editor.Update(KeyboardState{},restMouse,0,800,480,camera,world);
-        key(Keys::NumPad6);
+        key(Key::NumPad6);
         for (int c=0;c<4;++c)
         {
             tap(30,450);tap(114+42*c,450);
-            key(Keys::G);
+            key(Key::G);
             const auto target=editor.CurrentEditTarget(world);
             check(target && target->kind==WorldEditor::EditTarget::Kind::PlayerStart && static_cast<int>(target->color)==c,
                   "G and a selected colour disambiguate co-located Blupi starts at a NumPad coordinate");
-            key(Keys::O);
+            key(Key::O);
             for (int other=0;other<4;++other)
                 check(GalaxyEggbert::FindPlayerStart(world,static_cast<GalaxyEggbert::PlayerStartColor>(other))->quarterTurns==
                       (other<=c ? 1 : 0),"turning one shared-cell colour preserves all other headings");
-            key(Keys::O);key(Keys::O);key(Keys::O);
+            key(Key::O);key(Key::O);key(Key::O);
             check(GalaxyEggbert::FindPlayerStart(world,static_cast<GalaxyEggbert::PlayerStartColor>(c))->quarterTurns==0,
                   "four turns return a start to its original heading");
             // Restore one turn for the next iteration's independence checks.
-            key(Keys::O);
+            key(Key::O);
         }
         editor.Palette().SelectObject(GalaxyEggbert::Def::ObjectType::ObjectType5);
-        key(Keys::G);
+        key(Key::G);
         const auto object=editor.CurrentEditTarget(world);
         check(object && object->kind==WorldEditor::EditTarget::Kind::Object,
               "an object overlapping the starts remains selectable from object mode");

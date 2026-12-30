@@ -13,8 +13,12 @@
 #include <GalaxyEggbert/Game/MeshParts.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/AlphaTestEffect.hpp>
-#include <Microsoft/Xna/Framework/Graphics/Texture2D.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
+#include <GalaxyEggbert/Render/Paint.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <array>
 #include <chrono>
@@ -53,21 +57,20 @@ namespace GalaxyEggbert::Game
     // of its vertex layout; nullptr keeps the stock one.
     struct TerrainShading
     {
-        Microsoft::Xna::Framework::Graphics::Effect* occluded = nullptr; // static + far cubes (with ambient occlusion)
-        Microsoft::Xna::Framework::Graphics::Effect* lit = nullptr;      // the reliefs (position, normal, uv)
-        Microsoft::Xna::Framework::Graphics::Effect* cutout = nullptr;   // the cutouts (position, baked colour, uv)
-        Microsoft::Xna::Framework::Graphics::Effect* lava = nullptr;
-        Microsoft::Xna::Framework::Graphics::Effect* water = nullptr;
+        Render::Paint* occluded = nullptr; // static + far cubes (with ambient occlusion)
+        Render::Paint* lit = nullptr;      // the reliefs (position, normal, uv)
+        Render::Paint* cutout = nullptr;   // the cutouts (position, baked colour, uv)
+        Render::Paint* lava = nullptr;
+        Render::Paint* water = nullptr;
         // Ultra: the reliefs' light from around, chunk by chunk (TerrainGi.hpp ReliefChunkGi): called with
         // a near chunk's table and its lowest corner before its relief, with nullptr after the reliefs.
-        std::function<void(Microsoft::Xna::Framework::Graphics::Texture2D*, const Microsoft::Xna::Framework::Vector3&)> reliefGi;
+        std::function<void(const Render::Texture*, const Math::Vec3&)> reliefGi;
     };
 
     class TerrainRenderer
     {
     public:
-        TerrainRenderer(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                          const Worlds::World& world,
+        TerrainRenderer(const Worlds::World& world,
                           const TileAtlas& tileAtlas,
                           const std::vector<TileCoverage>& tileCoverage = {},
                           // Draw the flight barrier (214), invisible in play (ShowSecret, D49).
@@ -92,7 +95,7 @@ namespace GalaxyEggbert::Game
         // since the last call). Call once per frame with
         // WorldRuntime::GetAnimPhase(). No effect on the static mesh.
         // blupiFocused: the spike traps snap while he is not (BD-0067).
-        void Update(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int animPhase,
+        void Update(int animPhase,
                     bool blupiFocused = true);
 
         // The terrain reliefs (Q-001/Q-004/Q-012): the cells whose tile has a relief are kept in
@@ -103,8 +106,8 @@ namespace GalaxyEggbert::Game
         // kReliefBuildsInFlight at a time; on the web, where there are none, `maxBuilds` chunks in the
         // call) and uploads what they finished; a chunk shows its cubes until its relief is ready.
         // Call once a frame before drawing; never called, every chunk stays cubes.
-        void UpdateRelief(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                          const Microsoft::Xna::Framework::Vector3& focus, float radius, int maxBuilds = 2);
+        void UpdateRelief(Render::Device& device,
+                          const Math::Vec3& focus, float radius, int maxBuilds = 2);
         // Takes over `previous`'s built (or building) reliefs of the chunks whose cells are the same,
         // so a terrain built again for a few changed blocks (a door opened) does not build every near
         // relief again: only the changed chunks are, a frame or two later.
@@ -113,14 +116,14 @@ namespace GalaxyEggbert::Game
         void SetReliefOverhangs(bool keep) noexcept { m_reliefOverhangs = keep; }
         [[nodiscard]] int ReliefChunkCount() const noexcept { return static_cast<int>(m_reliefChunks.size()); }
         [[nodiscard]] int ReliefChunksShown() const noexcept;
-        [[nodiscard]] int ReliefPrimitiveCount() const noexcept;
+        [[nodiscard]] int ReliefTriangleCount() const noexcept;
         static constexpr int kReliefChunkCells = 8;
         static constexpr float kReliefRelease = 4.0f;
         static constexpr int kReliefBuildsInFlight = 2;
 
         // The cutout pass takes @p effect's World/View/Projection and texture.
-        void Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                  Microsoft::Xna::Framework::Graphics::BasicEffect& effect) const;
+        void Draw(Render::Device& device,
+                  Render::Material& effect) const;
         // Draw() in two halves, for a caller that draws models in between: the opaque terrain
         // (including lava, writing depth), then the semi-transparent pass (water, other animated tiles, the
         // transparent icons; depth-read), which must come after everything opaque, or water
@@ -128,30 +131,30 @@ namespace GalaxyEggbert::Game
         // looked dry).
         // `lavaEffect` / `waterEffect`, when given, draw the lava pools / the water instead of `effect`
         // (the 3D effects' shaders, SurfaceShaders.hpp).
-        void DrawOpaque(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                        Microsoft::Xna::Framework::Graphics::BasicEffect& effect,
+        void DrawOpaque(Render::Device& device,
+                        Render::Material& effect,
                         const TerrainShading* shading = nullptr) const;
-        void DrawTransparent(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                             Microsoft::Xna::Framework::Graphics::BasicEffect& effect,
+        void DrawTransparent(Render::Device& device,
+                             Render::Material& effect,
                              const TerrainShading* shading = nullptr) const;
         // What throws a shadow (the 3D effects' shadow map): every opaque mesh with `solid`, the cutouts
         // with `cutout` (it tests their alpha); both take their camera from the caller.
         // Ultra's geometry pass: the casters of DrawShadowCasters, the meshes with the baked colour drawn
         // with `colored`, the others with `plain`, the cutouts with `cutout`.
-        void DrawGeometryPass(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                              Microsoft::Xna::Framework::Graphics::Effect& colored,
-                              Microsoft::Xna::Framework::Graphics::Effect& plain,
-                              Microsoft::Xna::Framework::Graphics::Effect& cutout) const;
+        void DrawGeometryPass(Render::Device& device,
+                              Render::Paint& colored,
+                              Render::Paint& plain,
+                              Render::Paint& cutout) const;
         // The water's surface alone, with `effect` (Ultra's geometry pass: a mirror there).
-        void DrawWater(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                       Microsoft::Xna::Framework::Graphics::Effect& effect) const;
-        void DrawShadowCasters(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                               Microsoft::Xna::Framework::Graphics::Effect& solid,
-                               Microsoft::Xna::Framework::Graphics::Effect& cutout) const;
+        void DrawWater(Render::Device& device,
+                       Render::Paint& effect) const;
+        void DrawShadowCasters(Render::Device& device,
+                               Render::Paint& solid,
+                               Render::Paint& cutout) const;
         // The lava cells and the lightning cells, and whether the lightning strikes now (the effects'
         // lights).
-        [[nodiscard]] std::vector<Microsoft::Xna::Framework::Vector3> LavaCells() const;
-        [[nodiscard]] std::vector<Microsoft::Xna::Framework::Vector3> BlitzCells() const;
+        [[nodiscard]] std::vector<Math::Vec3> LavaCells() const;
+        [[nodiscard]] std::vector<Math::Vec3> BlitzCells() const;
         [[nodiscard]] bool BlitzShown() const noexcept { return m_blitzStrike >= 0 && m_blitzFrames.count(m_blitzStrike) != 0 && m_blitzFrames.at(m_blitzStrike) != nullptr; }
 
         // Draws the grass-top overlay (icon 107 blocks' real grass texture,
@@ -162,8 +165,8 @@ namespace GalaxyEggbert::Game
         // Caller (GalaxyEggbertGame) owns @p grassEffect and must bind
         // its own grass texture + View/Projection/World before calling.
         // No-op if no icon-107 blocks exist in this World.
-        void DrawGrass(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                       Microsoft::Xna::Framework::Graphics::Effect& grassEffect) const;
+        void DrawGrass(Render::Device& device,
+                       Render::Paint& grassEffect) const;
 
         [[nodiscard]] int BlockCount() const noexcept { return m_blockCount; }
         // Brick edge cells drawn ragged towards the open (Q-011, BrickEdges.hpp).
@@ -174,7 +177,7 @@ namespace GalaxyEggbert::Game
         }
         [[nodiscard]] int WaterBlockCount() const noexcept { return static_cast<int>(m_waterBlocks.size()); }
         [[nodiscard]] int VertexCount() const noexcept;
-        [[nodiscard]] int PrimitiveCount() const noexcept;
+        [[nodiscard]] int TriangleCount() const noexcept;
 
         // World-space centroid of every non-air block across all Y layers —
         // a reliable camera look-at target, since the spawn tile itself may
@@ -205,8 +208,7 @@ namespace GalaxyEggbert::Game
         // metadata edited) or the drawing rules changed (ShowSecret, the models loaded): the caller then
         // builds a new renderer.
         static constexpr int kStaticChunkCells = 32;
-        bool RebuildChangedChunks(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                  const Worlds::World& world, const Worlds::World::BlockChanges& changes,
+        bool RebuildChangedChunks(const Worlds::World& world, const Worlds::World::BlockChanges& changes,
                                   const std::vector<std::uint16_t>& icons, bool drawSecret,
                                   const std::vector<TileCoverage>& coverage);
         // The chunks with something drawn.
@@ -280,15 +282,14 @@ namespace GalaxyEggbert::Game
         // mesh (in parts when it is over a buffer's limit, MeshParts.hpp). Returns nullptr if every block resolved to a
         // hidden frame (e.g. Temp's blank frames) — caller should just clear
         // its renderer pointer in that case rather than upload an empty mesh.
-        [[nodiscard]] std::unique_ptr<GpuMeshParts> RebuildAnimatedRenderer(
-            Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        [[nodiscard]] std::unique_ptr<MeshParts> RebuildAnimatedRenderer(
             const std::vector<AnimBlock>& blocks, int animPhase) const;
 
         // A relief tile's cell: its centre, icon, the faces shown (bit per BoxFace) and per face the
         // overhang sides that lead into air (TerrainRelief.hpp ReliefAirSides).
         struct ReliefCell
         {
-            Microsoft::Xna::Framework::Vector3 center;
+            Math::Vec3 center;
             std::uint16_t icon = 0;
             std::uint8_t faces = 0;
             std::array<std::uint8_t, 6> air{};
@@ -298,34 +299,34 @@ namespace GalaxyEggbert::Game
             // Faces drawn flat near the focus too, with their own texture rectangle: a DirectionalCube's
             // faces that do not wear the tile (the machine panels' plain sides, SingleTexturedSide).
             std::uint8_t flatFaces = 0;
-            std::array<CnaEngine::Graphics::UvRect, 6> flatUv{};
+            std::array<Render::UvRect, 6> flatUv{};
         };
         // A chunk's reliefs: the opaque tiles' (lit) and the clear-texelled tiles' (alpha-tested,
         // drawn with the cutout effect).
         struct ReliefMeshData
         {
-            CnaEngine::Graphics::MeshData lit;
-            CnaEngine::Graphics::MeshData cut;
+            Render::MeshData lit;
+            Render::MeshData cut;
         };
         struct ReliefMeshes
         {
-            std::unique_ptr<GpuMeshParts> lit;
-            std::unique_ptr<GpuMeshParts> cut;
-            [[nodiscard]] int PrimitiveCount() const noexcept
+            std::unique_ptr<MeshParts> lit;
+            std::unique_ptr<MeshParts> cut;
+            [[nodiscard]] int TriangleCount() const noexcept
             {
-                return (lit ? lit->PrimitiveCount() : 0) + (cut ? cut->PrimitiveCount() : 0);
+                return (lit ? lit->TriangleCount() : 0) + (cut ? cut->TriangleCount() : 0);
             }
         };
         struct ReliefChunk
         {
-            Microsoft::Xna::Framework::Vector3 boxMin;
-            Microsoft::Xna::Framework::Vector3 boxMax;
+            Math::Vec3 boxMin;
+            Math::Vec3 boxMax;
             std::vector<ReliefCell> cells;
-            std::unique_ptr<GpuMeshParts> cubes;
-            std::unique_ptr<GpuMeshParts> grassTops; // far: the grass cells' top plates (DrawGrass)
-            std::unique_ptr<GpuMeshParts> cutouts;   // far: the plates, alpha-tested (the cutout pass)
+            std::unique_ptr<MeshParts> cubes;
+            std::unique_ptr<MeshParts> grassTops; // far: the grass cells' top plates (DrawGrass)
+            std::unique_ptr<MeshParts> cutouts;   // far: the plates, alpha-tested (the cutout pass)
             // Ultra: its light from around for its relief (TerrainGi.hpp ReliefChunkGi), from its cubes' bake.
-            std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D> gi;
+            std::unique_ptr<Render::Texture> gi;
             std::unique_ptr<ReliefMeshes> relief;               // built (null: not yet, or released)
             std::future<ReliefMeshData> pending;                 // its relief being built
             std::uint64_t signature = 0;                         // of its cells (AdoptReliefs)
@@ -340,11 +341,11 @@ namespace GalaxyEggbert::Game
         struct StaticChunk
         {
             std::chrono::steady_clock::time_point uploaded{};
-            std::unique_ptr<GpuMeshParts> opaque;
-            std::unique_ptr<GpuMeshParts> transparent;
+            std::unique_ptr<MeshParts> opaque;
+            std::unique_ptr<MeshParts> transparent;
             // Lit by vertex colour (AlphaTestEffect has no lights: BakeTerrainLighting()).
-            std::unique_ptr<GpuMeshParts> cutout;
-            std::unique_ptr<GpuMeshParts> grass;
+            std::unique_ptr<MeshParts> cutout;
+            std::unique_ptr<MeshParts> grass;
             int blocks = 0;
             int ragged = 0;
             double sumX = 0, sumY = 0, sumZ = 0;
@@ -356,17 +357,17 @@ namespace GalaxyEggbert::Game
             struct Relief
             {
                 std::uint32_t key = 0;
-                Microsoft::Xna::Framework::Vector3 boxMin;
-                Microsoft::Xna::Framework::Vector3 boxMax;
+                Math::Vec3 boxMin;
+                Math::Vec3 boxMax;
                 std::vector<ReliefCell> cells;
-                CnaEngine::Graphics::MeshBuilder cubes = MakeLitTexturedMeshBuilder();
-                CnaEngine::Graphics::MeshBuilder grass = MakeLitTexturedMeshBuilder();
-                CnaEngine::Graphics::MeshBuilder cutouts = MakeLitTexturedMeshBuilder();
+                Render::MeshBuilder cubes = MakeLitTexturedMeshBuilder();
+                Render::MeshBuilder grass = MakeLitTexturedMeshBuilder();
+                Render::MeshBuilder cutouts = MakeLitTexturedMeshBuilder();
             };
-            CnaEngine::Graphics::MeshBuilder opaque = MakeLitTexturedMeshBuilder();
-            CnaEngine::Graphics::MeshBuilder transparent = MakeLitTexturedMeshBuilder();
-            CnaEngine::Graphics::MeshBuilder cutout = MakeLitTexturedMeshBuilder();
-            CnaEngine::Graphics::MeshBuilder grass = MakeLitTexturedMeshBuilder();
+            Render::MeshBuilder opaque = MakeLitTexturedMeshBuilder();
+            Render::MeshBuilder transparent = MakeLitTexturedMeshBuilder();
+            Render::MeshBuilder cutout = MakeLitTexturedMeshBuilder();
+            Render::MeshBuilder grass = MakeLitTexturedMeshBuilder();
             std::vector<Relief> reliefs;
             std::vector<AnimBlock> wind, water, lava, blitz, anim;
             std::vector<TerrainModelCell> modelCells;
@@ -377,15 +378,15 @@ namespace GalaxyEggbert::Game
         static ChunkBuild BuildChunk(const ChunkBuildInputs& inputs, int chunkX, int chunkY, int chunkZ);
         // Uploads @p build as chunk @p chunkIndex (its relief chunks, its cells in the lists); @p rebuilt:
         // replacing what the chunk was.
-        void UploadChunk(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, const Worlds::World& world,
+        void UploadChunk(const Worlds::World& world,
                          const std::vector<TileCoverage>& tileCoverage, int chunkIndex, ChunkBuild build, bool rebuilt);
         // After UploadChunk: the lists in the grid's order, the animated meshes made again where they
         // changed, the totals.
-        void FinishChunks(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+        void FinishChunks();
         [[nodiscard]] int ChunkIndex(int cx, int cy, int cz) const noexcept;
         // Draws @p part of every chunk that has one.
         template <typename Part, typename Effect>
-        void DrawChunks(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, Part part, Effect& effect) const
+        void DrawChunks(Render::Device& device, Part part, Effect& effect) const
         {
             for (const auto& chunk : m_staticChunks)
             {
@@ -395,7 +396,7 @@ namespace GalaxyEggbert::Game
                 }
             }
         }
-        [[nodiscard]] bool AnyChunk(std::unique_ptr<GpuMeshParts> StaticChunk::*part) const noexcept
+        [[nodiscard]] bool AnyChunk(std::unique_ptr<MeshParts> StaticChunk::*part) const noexcept
         {
             return std::any_of(m_staticChunks.begin(), m_staticChunks.end(),
                                [part](const StaticChunk& chunk) { return chunk.*part != nullptr; });
@@ -414,30 +415,29 @@ namespace GalaxyEggbert::Game
 
         bool m_ambientOcclusion = false;
         bool m_globalIllumination = false;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::AlphaTestEffect> m_cutoutEffect;
-        std::unique_ptr<GpuMeshParts> m_animRenderer;
-        std::unique_ptr<GpuMeshParts> m_waterRenderer;
+        std::unique_ptr<Render::Material> m_cutoutEffect;
+        std::unique_ptr<MeshParts> m_animRenderer;
+        std::unique_ptr<MeshParts> m_waterRenderer;
         std::vector<AnimBlock> m_animBlocks;
         std::vector<AnimBlock> m_waterBlocks;
         // The lava cells, apart from m_animBlocks: all of them show the same frame (68-72) at a time,
         // so each frame's mesh is built once, when first shown, and kept (Q-008: rebuilding a large
         // pool at every animation step made 105's lava floor ~2.7-6x slower to play).
         std::vector<AnimBlock> m_lavaBlocks;
-        std::unordered_map<int, std::unique_ptr<GpuMeshParts>> m_lavaFrames;
+        std::unordered_map<int, std::unique_ptr<MeshParts>> m_lavaFrames;
         int m_lavaIcon = -1; // the step of the lava cycle shown (each cell its own frame on it, BD-0065)
         // The lightning cells likewise (Q-002): one mesh per strike, each cell its own 3D bolt frame.
         std::vector<AnimBlock> m_blitzBlocks;
-        std::unordered_map<int, std::unique_ptr<GpuMeshParts>> m_blitzFrames;
+        std::unordered_map<int, std::unique_ptr<MeshParts>> m_blitzFrames;
         int m_blitzStrike = -1; // visible strike 0-24, or -1 (no mesh drawn)
         // The wind cells (110-125, OR-0065): the original's streaks move a frame every tick
         // (Decor.cpp:1085-1102, table_decor_ventg/d/h/b[m_time % 4], every cell on the same frame);
         // each of the four frames' meshes built once, when first shown. Each cell is two crossed
         // plates holding the way it blows, so its streaks show from every side.
         std::vector<AnimBlock> m_windBlocks;
-        std::array<std::unique_ptr<GpuMeshParts>, 4> m_windFrames;
+        std::array<std::unique_ptr<MeshParts>, 4> m_windFrames;
         int m_windFrame = -1;
-        [[nodiscard]] std::unique_ptr<GpuMeshParts> BuildWindFrame(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                                                                   int frame) const;
+        [[nodiscard]] std::unique_ptr<MeshParts> BuildWindFrame(int frame) const;
         // Positions with InnerFlatPlate rotation metadata set (plan.md
         // E3D-MIG-149, 2026-07-11 -- see InnerFlatPlateTiles.hpp's
         // kPlateRotationMetadataType comment), collected once here so

@@ -15,7 +15,7 @@
 // The surface (its shader's highlight, shininess, reflection and glow) is the Ultra level's: its
 // roughness, metalness and emission (UltraLogic.hpp SurfaceFromRayDream).
 
-#include <Microsoft/Xna/Framework/Vector3.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
 
 #include <array>
 #include <istream>
@@ -44,7 +44,7 @@ namespace GalaxyEggbert::Game
     struct MaterialLayer
     {
         MaterialPattern pattern = MaterialPattern::None;
-        Microsoft::Xna::Framework::Vector3 colour;
+        Math::Vec3 colour;
         float scale = 3.0f;        // Ray Dream units: the pattern's noise size
         float spacing = 4.0f;      // the veins' or rings' spacing
         float perturbation = 1.0f; // how much the noise bends them
@@ -55,7 +55,7 @@ namespace GalaxyEggbert::Game
     struct ProceduralMaterial
     {
         bool hasColour = false;
-        Microsoft::Xna::Framework::Vector3 colour;
+        Math::Vec3 colour;
         std::array<MaterialLayer, 2> layers{};
         int layerCount = 0;
         MaterialBump bump = MaterialBump::None;
@@ -66,7 +66,7 @@ namespace GalaxyEggbert::Game
         float highlight = 0.5f;  // 0..1
         float shininess = 0.5f;  // 0..1
         float reflection = 0.0f; // 0..1
-        Microsoft::Xna::Framework::Vector3 glow;
+        Math::Vec3 glow;
     };
 
     using ProceduralMaterials = std::unordered_map<std::string, ProceduralMaterial>;
@@ -104,7 +104,7 @@ namespace GalaxyEggbert::Game
                 if (words >> r >> g >> b)
                 {
                     current->hasColour = true;
-                    current->colour = Microsoft::Xna::Framework::Vector3(r, g, b);
+                    current->colour = Math::Vec3(r, g, b);
                 }
             }
             else if (kind == "layer" && current->layerCount < static_cast<int>(current->layers.size()))
@@ -119,7 +119,7 @@ namespace GalaxyEggbert::Game
                                     : pattern == "wood" ? MaterialPattern::Wood
                                     : pattern == "spots" ? MaterialPattern::Spots
                                                          : MaterialPattern::None;
-                    layer.colour = Microsoft::Xna::Framework::Vector3(r, g, b);
+                    layer.colour = Math::Vec3(r, g, b);
                     if (layer.pattern != MaterialPattern::None)
                     {
                         current->layers[static_cast<std::size_t>(current->layerCount++)] = layer;
@@ -132,7 +132,7 @@ namespace GalaxyEggbert::Game
                 if (words >> current->highlight >> current->shininess >> current->reflection >> r >> g >> b)
                 {
                     current->hasSurface = true;
-                    current->glow = Microsoft::Xna::Framework::Vector3(r, g, b);
+                    current->glow = Math::Vec3(r, g, b);
                 }
             }
             else if (kind == "bump")

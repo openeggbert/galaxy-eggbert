@@ -3,31 +3,10 @@
 #include <GalaxyEggbert/Game/Localization.hpp>
 
 #if defined(GALAXY_EGGBERT_NET)
-#include <Microsoft/Xna/Framework/GamerServices/Gamer.hpp>
-#include <Microsoft/Xna/Framework/GamerServices/GamerServicesDispatcher.hpp>
-#include <Microsoft/Xna/Framework/GamerServices/Guide.hpp>
-#include <Microsoft/Xna/Framework/GamerServices/SignedInGamer.hpp>
-#include <Microsoft/Xna/Framework/GamerServices/SignedInGamerCollection.hpp>
-#include <Microsoft/Xna/Framework/Net/AvailableNetworkSession.hpp>
-#include <Microsoft/Xna/Framework/Net/AvailableNetworkSessionCollection.hpp>
-#include <Microsoft/Xna/Framework/Net/GamerJoinedEventArgs.hpp>
-#include <Microsoft/Xna/Framework/Net/GamerLeftEventArgs.hpp>
-#include <Microsoft/Xna/Framework/Net/LocalNetworkGamer.hpp>
-#include <Microsoft/Xna/Framework/Net/NetworkGamer.hpp>
-#include <Microsoft/Xna/Framework/Net/NetworkSession.hpp>
-#include <Microsoft/Xna/Framework/Net/NetworkSessionEndedEventArgs.hpp>
-#include <Microsoft/Xna/Framework/Net/NetworkSessionProperties.hpp>
-#include <Microsoft/Xna/Framework/Net/NetworkSessionState.hpp>
-#include <Microsoft/Xna/Framework/Net/NetworkSessionType.hpp>
-#include <Microsoft/Xna/Framework/Net/SendDataOptions.hpp>
-#include <System/IAsyncResult.hpp>
 #if __has_include(<CNA/GamerServices/Configuration.hpp>)
-#include <CNA/GamerServices/Configuration.hpp>
-#include <Microsoft/Xna/Framework/Input/TextInputEXT.hpp>
 #define GALAXY_EGGBERT_NET_SERVER 1
 #endif
 #if __has_include(<CNA/Net/SystemLinkDiscovery.hpp>)
-#include <CNA/Net/SystemLinkDiscovery.hpp>
 #define GALAXY_EGGBERT_NET_ADDRESS 1
 #endif
 
@@ -40,7 +19,7 @@
 #include <chrono>
 #include <thread>
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     namespace
     {
@@ -70,7 +49,7 @@ namespace GalaxyEggbert::CNA
         }
     }
 
-    NetSession::NetSession(Microsoft::Xna::Framework::Game& game) : game_(game) {}
+    NetSession::NetSession() = default;
 
     NetSession::~NetSession()
     {
@@ -569,9 +548,9 @@ namespace GalaxyEggbert::CNA
 #else
 
 // Without CNA's networking (the web build): no network game, the menu has no Multiplayer.
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
-    NetSession::NetSession(Microsoft::Xna::Framework::Game& game) : game_(game) {}
+    NetSession::NetSession() = default;
     NetSession::~NetSession() = default;
     bool NetSession::Available() noexcept { return false; }
     bool NetSession::SignIn(const std::string&)

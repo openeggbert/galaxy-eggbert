@@ -9,11 +9,12 @@
 
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
 #include <GalaxyEggbert/Def/GamePhase.hpp>
-#include <Microsoft/Xna/Framework/Graphics/BasicEffect.hpp>
-#include <Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp>
-#include <Microsoft/Xna/Framework/Graphics/Texture2D.hpp>
-#include <Microsoft/Xna/Framework/Input/KeyboardState.hpp>
-#include <Microsoft/Xna/Framework/Input/MouseState.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <array>
 #include <cstdint>
@@ -113,7 +114,7 @@ namespace GalaxyEggbert::Game
         // 410x380), win.png/lost.png (real full-screen Win/Lost
         // backgrounds, confirmed exactly 640x480 too), and text.png (own
         // instance, for the real Pause button labels -- see DrawPause()).
-        void LoadContent(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device);
+        void LoadContent();
 
         // Clears in-flight touch/click tracking. Called from
         // GalaxyEggbertGame::SetPhase() alongside its own debounce
@@ -131,7 +132,7 @@ namespace GalaxyEggbert::Game
         const CheatKeyboard& CheatKeys() const noexcept { return cheatKeyboard_; }
         struct TouchPoint;
         [[nodiscard]] bool PlayTouchClaimed(const TouchPoint& touch, int w, int h) const noexcept;
-        void DrawCheatKeyboard(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h);
+        void DrawCheatKeyboard(Render::Device& device, int w, int h);
 
 
         // Additional input derived from the on-screen Play controls, meant
@@ -181,14 +182,14 @@ namespace GalaxyEggbert::Game
         // own unrelated mouse handling (e.g. camera drag-look) whenever
         // this is true, matching the real source's own single-owner touch
         // model (a touch point drives exactly one control at a time).
-        [[nodiscard]] bool UpdatePlay(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] bool UpdatePlay(const Input::MouseState& mouse,
                                       int viewportW, int viewportH, PlayInput& outInput) noexcept;
         // The active persistent cheats in the top-left corner during Play, as Mobile Eggbert's port
         // lists them (InputPad.cpp:1290-1316: pad icon 15 under them at 0.6 opacity, padding 3; each
         // name DrawTextLeft at scale 0.55, a line every 18 px from (5, 5)); nothing when empty.
         // @p top moves the list down by that many reference pixels (Galaxy's own notices, drawn under
         // the training hint's banner while it shows; the cheats keep the original's place).
-        void DrawActiveCheats(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+        void DrawActiveCheats(Render::Device& device, int viewportW,
                               int viewportH, const std::vector<std::string>& names, float top = 0.0f);
         // Words in colour centred on screen points (the "position" cheat's axes' names).
         struct ScreenLabel
@@ -196,17 +197,17 @@ namespace GalaxyEggbert::Game
             float x = 0.0f;
             float y = 0.0f;
             std::string text;
-            Microsoft::Xna::Framework::Vector3 colour;
+            Math::Vec3 colour;
             float scale = .55f;
         };
-        void DrawLabels(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH,
+        void DrawLabels(Render::Device& device, int viewportW, int viewportH,
                         const std::vector<ScreenLabel>& labels);
         // Plain rectangles in one colour (screen pixels, blended at @p alpha): the "perf" cheat's graph.
-        void DrawRects(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH,
-                       const std::vector<QuadBatch::Rect>& rects, const Microsoft::Xna::Framework::Vector3& colour,
+        void DrawRects(Render::Device& device, int viewportW, int viewportH,
+                       const std::vector<QuadBatch::Rect>& rects, const Math::Vec3& colour,
                        float alpha);
         // MODERN debug diagnostics, top-right; touch layouts leave Pause accessible above it.
-        void DrawDebug(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+        void DrawDebug(Render::Device& device, int viewportW,
                        int viewportH, const std::vector<std::string>& lines, bool touchControls);
         // The panel's rectangle for those names (screen pixels), for the test.
         struct CheatListRect
@@ -216,11 +217,11 @@ namespace GalaxyEggbert::Game
         [[nodiscard]] static CheatListRect ActiveCheatsRect(const std::vector<std::string>& names, int viewportH,
                                                             float top = 0.0f) noexcept;
 
-        void DrawPlay(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawPlay(Render::Device& device,
                       int viewportW, int viewportH);
 
         // Galaxy's F1 overlay: black text over a translucent white panel.
-        void DrawControlsHelp(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawControlsHelp(Render::Device& device,
                               int viewportW, int viewportH, bool cheats = false, int page = 0,
                               bool large = false);
 
@@ -294,11 +295,11 @@ namespace GalaxyEggbert::Game
             // edited with xnjttjpo: the world as shipped again.
             bool originalPressed = false;
         };
-        [[nodiscard]] PauseInput UpdatePause(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] PauseInput UpdatePause(const Input::MouseState& mouse,
                                              int viewportW, int viewportH,
                                              bool showBack, bool showRestart, bool showRecord = false,
                                              bool showOriginal = false) noexcept;
-        void DrawPause(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawPause(Render::Device& device,
                        int viewportW, int viewportH, bool showBack, bool showRestart,
                        float phaseTimeSeconds,
                        GalaxyEggbert::Def::GamePhase fadeOutPhase = GalaxyEggbert::Def::GamePhase::None,
@@ -337,7 +338,7 @@ namespace GalaxyEggbert::Game
         // @p listRows >= 0: the list's page of that many files is shown instead of the positions
         // (@p paged: with its arrows).
         // @p keyboard: a name being typed (only its keys answer; a click elsewhere is outsideClick).
-        [[nodiscard]] DemoSlotsInput UpdateDemoSlots(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] DemoSlotsInput UpdateDemoSlots(const Input::MouseState& mouse,
                                                      int viewportW, int viewportH,
                                                      const std::vector<DemoSlotInfo>& slots, int listRows = -1,
                                                      bool paged = false,
@@ -346,7 +347,7 @@ namespace GalaxyEggbert::Game
         // @p listRows: the page of Import's file list, drawn in place of the positions (nullptr: the
         // positions); @p armedRow its row whose bin was clicked once (-1 none); @p pageLabel "p / n"
         // with the arrows (empty: one page).
-        void DrawDemoSlots(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+        void DrawDemoSlots(Render::Device& device, int viewportW,
                            int viewportH, const std::vector<DemoSlotInfo>& slots, const std::string& message,
                            const std::string& title = "Record a demo: choose its position", int activeMode = 0,
                            const std::vector<std::string>* listRows = nullptr, int armedRow = -1,
@@ -372,7 +373,7 @@ namespace GalaxyEggbert::Game
         [[nodiscard]] static std::vector<PanelButton> RecordingButtons(int w, int h, int rows, int selected,
                                                                        bool paged, bool upload);
         [[nodiscard]] static std::string RecordingState(const DemoCollectionEntry& entry);
-        void DrawRecordings(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int w, int h,
+        void DrawRecordings(Render::Device& device, int w, int h,
                             const std::vector<DemoCollectionEntry>& entries, int page, int selected,
                             const std::string& message, bool upload, std::optional<QuadBatch::Rect> focus);
 
@@ -411,9 +412,9 @@ namespace GalaxyEggbert::Game
         // non-Jump button in this class) -- the caller should reset Blupi
         // to spawn and return to Play (see this method's own class-comment
         // paragraph above for why that, not a real Init transition).
-        [[nodiscard]] bool UpdateWinLost(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] bool UpdateWinLost(const Input::MouseState& mouse,
                                          int viewportW, int viewportH) noexcept;
-        void DrawWinLost(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawWinLost(Render::Device& device,
                          int viewportW, int viewportH, bool won, float phaseTimeSeconds);
 
         // PlaySetup/MainSetup screen (plan.md MENU-058..069). PlaySetup is
@@ -514,10 +515,10 @@ namespace GalaxyEggbert::Game
         void SetAccelerometerSupported(bool supported) noexcept { accelSupported_ = supported; }
         [[nodiscard]] std::vector<QuadBatch::Rect> SetupTargets(int viewportW, int viewportH,
                                                               bool showReset, bool accelOn) const;
-        [[nodiscard]] SetupInput UpdateSetup(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] SetupInput UpdateSetup(const Input::MouseState& mouse,
                                              int viewportW, int viewportH, bool showReset,
                                              bool accelOn = false) noexcept;
-        void DrawSetup(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawSetup(Render::Device& device,
                        int viewportW, int viewportH, bool soundsOn, bool jumpRight, bool autoZoom, bool accel,
                        bool showReset, int selectedGamer, int effectsVolume, int musicVolume,
                        int accelSensitivity, float phaseTimeSeconds,
@@ -566,9 +567,9 @@ namespace GalaxyEggbert::Game
             bool menuPressed = false;
             bool continuePressed = false;
         };
-        [[nodiscard]] ResumeInput UpdateResume(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] ResumeInput UpdateResume(const Input::MouseState& mouse,
                                                int viewportW, int viewportH) noexcept;
-        void DrawResume(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawResume(Render::Device& device,
                         int viewportW, int viewportH, float phaseTimeSeconds,
                         GalaxyEggbert::Def::GamePhase fadeOutPhase = GalaxyEggbert::Def::GamePhase::None);
 
@@ -622,11 +623,11 @@ namespace GalaxyEggbert::Game
         // InteractionSystem/BlupiController) and the "is the overlay
         // currently shown" bool (set true when UpdateCheatGesture()
         // returns true, false after DrawCheatMenu() stops being called).
-        [[nodiscard]] bool UpdateCheatGesture(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] bool UpdateCheatGesture(const Input::MouseState& mouse,
                                               int viewportW, int viewportH) noexcept;
-        [[nodiscard]] int UpdateCheatMenu(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] int UpdateCheatMenu(const Input::MouseState& mouse,
                                           int viewportW, int viewportH) noexcept;
-        void DrawCheatMenu(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawCheatMenu(Render::Device& device,
                            int viewportW, int viewportH);
 
         // The original's second cheat entry (`InputPad.cpp:686-860`): a rolling lowercase-letter
@@ -766,10 +767,10 @@ namespace GalaxyEggbert::Game
         // Each result is set for exactly the one call where its word was completed; always empty
         // outside Play.
         [[nodiscard]] TypedCheatResult UpdateTypedGhostCheat(
-            const Microsoft::Xna::Framework::Input::KeyboardState& keyboard, bool isPlayPhase,
+            const Input::KeyboardState& keyboard, bool isPlayPhase,
             int orderedLetter = -1) noexcept;
-        [[nodiscard]] Microsoft::Xna::Framework::Input::KeyboardState FilterGameplayKeyboard(
-            const Microsoft::Xna::Framework::Input::KeyboardState& keyboard) const;
+        [[nodiscard]] Input::KeyboardState FilterGameplayKeyboard(
+            const Input::KeyboardState& keyboard) const;
 
         // Wait phase (plan.md MENU-001..005), verified directly against
         // `Game1.cpp`'s real `Phase::First -> Wait` transition (a
@@ -795,17 +796,17 @@ namespace GalaxyEggbert::Game
         // Non-negative replayProgress fills the gauge directly (0..1); the default keeps Wait's curve.
         // A rewind in play (back, recall, restart; the owner, 2026-11-14): "Loading.." on a white
         // see-through panel in the middle, over the picture that stays up while it replays.
-        void DrawRewindLoading(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+        void DrawRewindLoading(Render::Device& device, int viewportW,
                                int viewportH);
-        void DrawGalaxyLoading(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW,
+        void DrawGalaxyLoading(Render::Device& device, int viewportW,
                                int viewportH, float phaseTimeSeconds, bool overTitleScene = true,
                                float replayProgress = -1.0f);
         // The goodbye on quitting (2026-11-10, the owner: as Speedy Blupi's edition says goodbye,
         // WM_PHASE_BYE): two lines at the top, two at the bottom over the title scene (without it
         // over the logo), until a key, a click, a button or a touch closes the game.
-        void DrawGoodbye(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH,
+        void DrawGoodbye(Render::Device& device, int viewportW, int viewportH,
                          float seconds, bool overTitleScene);
-        void DrawWait(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawWait(Render::Device& device,
                      int viewportW, int viewportH, float phaseTimeSeconds);
 
         // The network game's screens (PanelButton's comment): the panel, a title, its buttons and
@@ -813,10 +814,10 @@ namespace GalaxyEggbert::Game
         // arrows' choice lit. Released over the same button, as the menu's.
         [[nodiscard]] static QuadBatch::Rect PanelRect(float x0, float y0, float x1, float y1, int viewportW,
                                                        int viewportH) noexcept;
-        [[nodiscard]] PanelInput UpdatePanel(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] PanelInput UpdatePanel(const Input::MouseState& mouse,
                                              const std::vector<PanelButton>& buttons,
                                              const ScreenKeyboard* keyboard = nullptr) noexcept;
-        void DrawPanel(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH,
+        void DrawPanel(Render::Device& device, int viewportW, int viewportH,
                        const std::string& title, const std::vector<PanelButton>& buttons,
                        const std::vector<PanelLine>& lines, const ScreenKeyboard* keyboard = nullptr,
                        std::optional<QuadBatch::Rect> focus = std::nullopt);
@@ -904,7 +905,7 @@ namespace GalaxyEggbert::Game
             // Help; it opens the language picker (DrawLanguagePicker).
             bool languagePressed = false;
         };
-        [[nodiscard]] InitInput UpdateInit(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] InitInput UpdateInit(const Input::MouseState& mouse,
                                            int viewportW, int viewportH) noexcept;
         // The language picker (the owner, 2026-11-12): the flags of the game's languages in a grid over
         // the menu or the Setup, each with the language's own name; a press chooses it. Opened by the
@@ -914,9 +915,9 @@ namespace GalaxyEggbert::Game
             int chosen = -1;          // the index (kLanguages) of a flag released over
             bool backPressed = false; // Back, or a click off the panel
         };
-        [[nodiscard]] LanguagePickerInput UpdateLanguagePicker(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] LanguagePickerInput UpdateLanguagePicker(const Input::MouseState& mouse,
                                                                int viewportW, int viewportH) noexcept;
-        void DrawLanguagePicker(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device, int viewportW, int viewportH,
+        void DrawLanguagePicker(Render::Device& device, int viewportW, int viewportH,
                                 std::optional<QuadBatch::Rect> focus = std::nullopt);
         // What the arrows and a gamepad choose among (FocusNavigator): the flags, then Back.
         [[nodiscard]] static std::vector<QuadBatch::Rect> LanguagePickerTargets(int viewportW, int viewportH);
@@ -935,7 +936,7 @@ namespace GalaxyEggbert::Game
             // The player's nickname (SaveData::GetNickname), shown in place of "Player A"; empty: none.
             std::string nickname;
         };
-        void DrawInit(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawInit(Render::Device& device,
                      int viewportW, int viewportH, float phaseTimeSeconds,
                      int selectedGamer, const std::array<InitGamerInfo, 3>& gamers,
                      GalaxyEggbert::Def::GamePhase fadeOutPhase = GalaxyEggbert::Def::GamePhase::None,
@@ -952,9 +953,9 @@ namespace GalaxyEggbert::Game
         // identical, just no longer privately owned by this class.
         using Quad = QuadBatch::Quad;
 
-        void FlushQuads(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                        Microsoft::Xna::Framework::Graphics::BasicEffect& effect,
-                        std::unique_ptr<CnaEngine::Graphics::GpuMesh>& renderer,
+        void FlushQuads(Render::Device& device,
+                        Render::Material& material,
+                        std::unique_ptr<Render::Mesh>& renderer,
                         const std::vector<Quad>& quads, int viewportW, int viewportH,
                         float alpha);
 
@@ -1009,51 +1010,51 @@ namespace GalaxyEggbert::Game
         };
         [[nodiscard]] SetupFadeAnim ComputeSetupFadeAnim(float phaseTimeSeconds, bool exiting) const;
 
-        Microsoft::Xna::Framework::Graphics::Texture2D padTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D pauseBgTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D blupiyoupieTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D winBgTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D lostBgTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D setupBgTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D textTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D waitBgTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D jaugeTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D initBgTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D speedyblupiTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D gearTexture_;
-        Microsoft::Xna::Framework::Graphics::Texture2D buttonTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> padEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> pauseBgEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> blupiyoupieEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> winBgEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> lostBgEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> setupBgEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> textEffect_;
+        Render::Texture padTexture_;
+        Render::Texture pauseBgTexture_;
+        Render::Texture blupiyoupieTexture_;
+        Render::Texture winBgTexture_;
+        Render::Texture lostBgTexture_;
+        Render::Texture setupBgTexture_;
+        Render::Texture textTexture_;
+        Render::Texture waitBgTexture_;
+        Render::Texture jaugeTexture_;
+        Render::Texture initBgTexture_;
+        Render::Texture speedyblupiTexture_;
+        Render::Texture gearTexture_;
+        Render::Texture buttonTexture_;
+        Render::Material padMaterial_;
+        Render::Material pauseBgMaterial_;
+        Render::Material blupiyoupieMaterial_;
+        Render::Material winBgMaterial_;
+        Render::Material lostBgMaterial_;
+        Render::Material setupBgMaterial_;
+        Render::Material textMaterial_;
         // The glyphs white (text.png's are black), for words in colour (DrawLabels); made on first use.
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D> whiteTextTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> whiteTextEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> waitBgEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> jaugeEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> initBgEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> speedyblupiEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> gearEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> buttonEffect_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> helpPanelEffect_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> padRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> padPressedRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> pauseBgRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> blupiyoupieRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> winBgRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> lostBgRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> setupBgRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> textRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> waitBgRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> jaugeRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> initBgRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> speedyblupiRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> gearRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> buttonRenderer_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> helpPanelRenderer_;
+        Render::Texture whiteTextTexture_;
+        Render::Material whiteTextMaterial_;
+        Render::Material waitBgMaterial_;
+        Render::Material jaugeMaterial_;
+        Render::Material initBgMaterial_;
+        Render::Material speedyblupiMaterial_;
+        Render::Material gearMaterial_;
+        Render::Material buttonMaterial_;
+        Render::Material helpPanelMaterial_;
+        std::unique_ptr<Render::Mesh> padRenderer_;
+        std::unique_ptr<Render::Mesh> padPressedRenderer_;
+        std::unique_ptr<Render::Mesh> pauseBgRenderer_;
+        std::unique_ptr<Render::Mesh> blupiyoupieRenderer_;
+        std::unique_ptr<Render::Mesh> winBgRenderer_;
+        std::unique_ptr<Render::Mesh> lostBgRenderer_;
+        std::unique_ptr<Render::Mesh> setupBgRenderer_;
+        std::unique_ptr<Render::Mesh> textRenderer_;
+        std::unique_ptr<Render::Mesh> waitBgRenderer_;
+        std::unique_ptr<Render::Mesh> jaugeRenderer_;
+        std::unique_ptr<Render::Mesh> initBgRenderer_;
+        std::unique_ptr<Render::Mesh> speedyblupiRenderer_;
+        std::unique_ptr<Render::Mesh> gearRenderer_;
+        std::unique_ptr<Render::Mesh> buttonRenderer_;
+        std::unique_ptr<Render::Mesh> helpPanelRenderer_;
         bool loaded_ = false;
 
         // Edge-trigger press tracking: which logical button (if any) the
@@ -1075,9 +1076,9 @@ namespace GalaxyEggbert::Game
         bool multiplayerShown_ = false;
         // The flags of the languages (Content/icons/flags.png, tools/make_flags.py), for the menu's
         // language button; without the file the button shows the language's code.
-        Microsoft::Xna::Framework::Graphics::Texture2D flagsTexture_;
-        std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> flagsEffect_;
-        std::unique_ptr<CnaEngine::Graphics::GpuMesh> flagsRenderer_;
+        Render::Texture flagsTexture_;
+        Render::Material flagsMaterial_;
+        std::unique_ptr<Render::Mesh> flagsRenderer_;
         bool flagsLoaded_ = false;
         // The language picker's press in progress (a flag's index, kPickerBack, kPickerOutside; -1 none).
         int pickerActive_ = -1;

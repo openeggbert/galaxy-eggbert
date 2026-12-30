@@ -7,11 +7,11 @@ namespace GalaxyEggbert::Game
 {
     namespace
     {
-        using CnaEngine::Graphics::BoxFace;
+        using Render::BoxFace;
     }
 
-    void ConfigureInnerPillarBoxFaces(int icon, const CnaEngine::Graphics::UvRect& tileUv,
-                                      CnaEngine::Graphics::BoxFaces& outFaces)
+    void ConfigureInnerPillarBoxFaces(int icon, const Render::UvRect& tileUv,
+                                      Render::BoxFaces& outFaces)
     {
         if (icon == 76)
         {
@@ -37,7 +37,7 @@ namespace GalaxyEggbert::Game
             // tile's columns 26-37; outside it the tile is transparent, so every face samples
             // the shaft only.
             const float du = tileUv.u1 - tileUv.u0;
-            const CnaEngine::Graphics::UvRect shaft{tileUv.u0 + du * (26.0f / 64.0f), tileUv.v0,
+            const Render::UvRect shaft{tileUv.u0 + du * (26.0f / 64.0f), tileUv.v0,
                                                     tileUv.u0 + du * (38.0f / 64.0f), tileUv.v1};
             for (auto& face : outFaces)
             {

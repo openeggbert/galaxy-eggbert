@@ -36,22 +36,11 @@
 #include <GalaxyEggbert/Game/ObjectVerticalPlacement.hpp>
 #include <GalaxyEggbert/Game/TerrainLighting.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
-#include <Microsoft/Xna/Framework/Graphics/RasterizerState.hpp>
-#include <Microsoft/Xna/Framework/Color.hpp>
-#include <Microsoft/Xna/Framework/Input/GamePad.hpp>
-#include <Microsoft/Xna/Framework/Input/Keyboard.hpp>
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
-#include <Microsoft/Xna/Framework/Input/Touch/TouchPanel.hpp>
-#include <Microsoft/Xna/Framework/Rectangle.hpp>
-#include <Microsoft/Xna/Framework/Graphics/ModelMeshPart.hpp>
-#include <Microsoft/Xna/Framework/Graphics/PrimitiveType.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
 
-#include <Microsoft/Xna/Framework/Graphics/SamplerState.hpp>
 
 #include <algorithm>
-#include <Microsoft/Xna/Framework/BoundingFrustum.hpp>
-#include <Microsoft/Xna/Framework/BoundingSphere.hpp>
-#include <Microsoft/Xna/Framework/ContainmentType.hpp>
 #include <chrono>
 #include <unordered_set>
 #include <cmath>
@@ -77,12 +66,12 @@
 
 #include "GameHelpers.hpp"
 
-namespace GalaxyEggbert::CNA
+namespace GalaxyEggbert::App
 {
     using namespace GalaxyEggbert::Game;
-    using namespace GalaxyEggbert::CNA::detail;
+    using namespace GalaxyEggbert::App::detail;
 
-    void GalaxyEggbertGame::Update(Microsoft::Xna::Framework::GameTime& gameTime)
+    void GalaxyEggbertGame::Update(double elapsedSeconds)
     {
         // GALAXY_PERF: an update over 20 ms reported with its phase (the stutter that is left). The `perf`
         // cheat's graph adds the updates' time up to the next drawn frame (perfUpdateMs_).
@@ -105,7 +94,6 @@ namespace GalaxyEggbert::CNA
                 }
             }
         } perfUpdateTimer{*this};
-        Game::Update(gameTime);
         if (!frameRateApplied_)
         {
             // The Setup's frame rate, once the capture and replay modes are known (the first pass).
@@ -126,7 +114,7 @@ namespace GalaxyEggbert::CNA
         if (replayingResume_)
         {
             ReplayBatch();
-            if (replayingResume_ && !ResumeLoadingShown()) SuppressDraw();
+            if (replayingResume_ && !ResumeLoadingShown()) drawSuppressed_ = true;
             return;
         }
         // A rewind waits for the frame that shows "Loading.." over the picture (ArmRewind), a few
@@ -147,7 +135,7 @@ namespace GalaxyEggbert::CNA
         if (frameRateInterpolating_)
         {
             constexpr double kTick = 1.0 / 60.0;
-            tickClock_ += gameTime.getElapsedGameTimeProperty().getTotalSecondsProperty();
+            tickClock_ += elapsedSeconds;
             if (tickClock_ < kTick)
             {
                 drawAlpha_ = static_cast<float>(tickClock_ / kTick);
@@ -157,7 +145,7 @@ namespace GalaxyEggbert::CNA
             ++interpolatedTicks_;
             previousEye_ = camera_.Position();
             previousTarget_ = cameraTarget_;
-            previousBlupi_ = Microsoft::Xna::Framework::Vector3(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ());
+            previousBlupi_ = Math::Vec3(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ());
             const auto& objects = worldRuntime_.GetMobileObjects();
             previousObjects_.resize(objects.size());
             for (std::size_t i = 0; i < objects.size(); ++i)
@@ -272,7 +260,7 @@ namespace GalaxyEggbert::CNA
             // nothing in play: one frame in 30.
             if (autoplayTick_ % 30 != 0 && !autoplayShotPending_)
             {
-                SuppressDraw();
+                drawSuppressed_ = true;
             }
         }
         // replay's visible part: the recorded ticks, one an update at the game's pace, live input
@@ -286,12 +274,12 @@ namespace GalaxyEggbert::CNA
         CaptureInput();
         if (demoRecording_)
         {
-            using Microsoft::Xna::Framework::Input::Keys;
+            using Input::Key;
             // Escape (a gamepad's Start) ends a developer's recording before it would pause (the
             // player's pauses, which ends it); the F-keys (camera, fullscreen, help, game speed) and
             // Tab (slow) are left out of both.
             if (!demoRecordByPlayer_ &&
-                std::binary_search(tickInput_.keys.begin(), tickInput_.keys.end(), static_cast<int>(Keys::Escape)))
+                std::binary_search(tickInput_.keys.begin(), tickInput_.keys.end(), static_cast<int>(Key::Escape)))
             {
                 FinishDemoRecording();
                 Exit();
@@ -299,9 +287,9 @@ namespace GalaxyEggbert::CNA
             }
             // F2 stays: the `step` cheat's key is play, recorded and replayed as the letters are.
             tickInput_.keys.erase(std::remove_if(tickInput_.keys.begin(), tickInput_.keys.end(), [](int key) {
-                return key == static_cast<int>(Keys::Tab) ||
-                       (key >= static_cast<int>(Keys::F1) && key <= static_cast<int>(Keys::F24) &&
-                        key != static_cast<int>(Keys::F2));
+                return key == static_cast<int>(Key::Tab) ||
+                       (key >= static_cast<int>(Key::F1) && key <= static_cast<int>(Key::F24) &&
+                        key != static_cast<int>(Key::F2));
             }), tickInput_.keys.end());
         }
         // The "Save the recording" panel (replays 3/3): nothing ticks until it is closed.
@@ -389,9 +377,8 @@ namespace GalaxyEggbert::CNA
         const auto suspendCheatKeyboard = [&] {
             std::vector<GalaxyEggbert::Game::CheatKeyboard::Pointer> pointers;
             if (tickInput_.buttons & 1u) pointers.push_back({-2,float(tickInput_.mouseX),float(tickInput_.mouseY)});
-            using Microsoft::Xna::Framework::Input::Touch::TouchLocationState;
             for (const auto& t : tickInput_.touches)
-                if (t.state == int(TouchLocationState::Pressed) || t.state == int(TouchLocationState::Moved))
+                if (t.state == int(TouchState::Pressed) || t.state == int(TouchState::Moved))
                     pointers.push_back({t.id,t.x,t.y});
             inputPad_.CheatKeys().Update(false,tickInput_.viewportWidth,tickInput_.viewportHeight,
                                          CurrentKeyboardState(),pointers);
@@ -402,12 +389,11 @@ namespace GalaxyEggbert::CNA
             suspendCheatKeyboard();
         const auto helpKeys = CurrentKeyboardState();
         auto helpMouse=CurrentMouseState();
-        bool helpPointerDown=helpMouse.getLeftButtonProperty()==Microsoft::Xna::Framework::Input::ButtonState::Pressed;
-        float helpX=helpMouse.getXProperty(),helpY=helpMouse.getYProperty();
+        bool helpPointerDown=helpMouse.left;
+        float helpX=helpMouse.x,helpY=helpMouse.y;
         for (const auto& touch : tickInput_.touches)
         {
-            using Microsoft::Xna::Framework::Input::Touch::TouchLocationState;
-            if (touch.state==int(TouchLocationState::Pressed) || touch.state==int(TouchLocationState::Moved))
+            if (touch.state==int(TouchState::Pressed) || touch.state==int(TouchState::Moved))
             {
                 helpPointerDown=true;helpX=touch.x;helpY=touch.y;break;
             }
@@ -431,29 +417,28 @@ namespace GalaxyEggbert::CNA
             suspendCheatKeyboard();
             inputPad_.ResetTouchState();
             mouseLookActive_ = false;
-            pauseKeyWasDown_ = helpKeys.IsKeyDown(Microsoft::Xna::Framework::Input::Keys::Escape);
-            menuConfirmWasDown_ = helpKeys.IsKeyDown(Microsoft::Xna::Framework::Input::Keys::Enter);
+            pauseKeyWasDown_ = helpKeys.IsDown(Input::Key::Escape);
+            menuConfirmWasDown_ = helpKeys.IsDown(Input::Key::Enter);
             return;
         }
         // The `warp` cheat's panel: the game holds while it is open, as for the help, and it is driven
         // by this recorded tick's input (WarpPanel.hpp); a choice loads that world (WarpTo()).
         if (warpPanel_.IsOpen())
         {
-            using Microsoft::Xna::Framework::Input::Keys;
+            using Input::Key;
             GalaxyEggbert::Game::WarpPanel::Input in;
-            in.up = helpKeys.IsKeyDown(Keys::Up);
-            in.down = helpKeys.IsKeyDown(Keys::Down);
-            in.left = helpKeys.IsKeyDown(Keys::Left);
-            in.right = helpKeys.IsKeyDown(Keys::Right);
-            in.confirm = helpKeys.IsKeyDown(Keys::Enter);
-            in.cancel = helpKeys.IsKeyDown(Keys::Escape) || helpKeys.IsKeyDown(Keys::Space);
+            in.up = helpKeys.IsDown(Key::Up);
+            in.down = helpKeys.IsDown(Key::Down);
+            in.left = helpKeys.IsDown(Key::Left);
+            in.right = helpKeys.IsDown(Key::Right);
+            in.confirm = helpKeys.IsDown(Key::Enter);
+            in.cancel = helpKeys.IsDown(Key::Escape) || helpKeys.IsDown(Key::Space);
             in.pointerDown = helpPointerDown;
             in.x = helpX;
             in.y = helpY;
             for (const auto& touch : tickInput_.touches)
             {
-                using Microsoft::Xna::Framework::Input::Touch::TouchLocationState;
-                if (touch.state == int(TouchLocationState::Released) && !helpPointerDown)
+                if (touch.state == int(TouchState::Released) && !helpPointerDown)
                 {
                     in.x = touch.x; // a finger let go: where it was
                     in.y = touch.y;
@@ -464,8 +449,8 @@ namespace GalaxyEggbert::CNA
             suspendCheatKeyboard();
             inputPad_.ResetTouchState();
             mouseLookActive_ = false;
-            pauseKeyWasDown_ = helpKeys.IsKeyDown(Keys::Escape);
-            menuConfirmWasDown_ = helpKeys.IsKeyDown(Keys::Enter);
+            pauseKeyWasDown_ = helpKeys.IsDown(Key::Escape);
+            menuConfirmWasDown_ = helpKeys.IsDown(Key::Enter);
             if (chosen.chosen >= 0) WarpTo(chosen.chosen);
             return;
         }
@@ -572,8 +557,8 @@ namespace GalaxyEggbert::CNA
             const auto keys = inputPad_.FilterGameplayKeyboard(inputPad_.CheatKeys().FilterGameplay(CurrentKeyboardState()));
             const auto directions = GalaxyEggbert::Game::ReadPlayDirections(keys);
             UpdateTickCamera(dt, 0.0f, keys, inputPadClaimedMouse,
-                keys.IsKeyDown(Microsoft::Xna::Framework::Input::Keys::LeftShift) || padPlayInput.crouchHeld,
-                keys.IsKeyDown(Microsoft::Xna::Framework::Input::Keys::RightShift),
+                keys.IsDown(Input::Key::LeftShift) || padPlayInput.crouchHeld,
+                keys.IsDown(Input::Key::RightShift),
                 std::clamp(directions.move + padPlayInput.moveInput, -1.0f, 1.0f),
                 std::clamp(directions.turn + padPlayInput.turnInput, -1.0f, 1.0f));
             return;
@@ -590,7 +575,7 @@ namespace GalaxyEggbert::CNA
             const auto keys = inputPad_.FilterGameplayKeyboard(inputPad_.CheatKeys().FilterGameplay(CurrentKeyboardState()));
             const auto directions = GalaxyEggbert::Game::ReadPlayDirections(keys);
             UpdateTickCamera(dt, 0.0f, keys, inputPadClaimedMouse,
-                keys.IsKeyDown(Microsoft::Xna::Framework::Input::Keys::LeftShift) || padPlayInput.crouchHeld, padPlayInput.jumpHeld,
+                keys.IsDown(Input::Key::LeftShift) || padPlayInput.crouchHeld, padPlayInput.jumpHeld,
                 std::clamp(directions.move + padPlayInput.moveInput, -1.0f, 1.0f),
                 std::clamp(directions.turn + padPlayInput.turnInput, -1.0f, 1.0f));
             return;
@@ -645,38 +630,34 @@ namespace GalaxyEggbert::CNA
         const int n = static_cast<int>(world.blocksPerAxis());
         for (const auto& cell : terrainRenderer_->BlitzCells())
         {
-            const int gx = static_cast<int>(std::lround(cell.X)) + WorldRuntime::kWorldCenterX;
-            const int gy = static_cast<int>(std::lround(cell.Y)) + 1;
-            const int gz = static_cast<int>(std::lround(cell.Z)) + WorldRuntime::kWorldCenterZ;
+            const int gx = static_cast<int>(std::lround(cell.x)) + WorldRuntime::kWorldCenterX;
+            const int gy = static_cast<int>(std::lround(cell.y)) + 1;
+            const int gz = static_cast<int>(std::lround(cell.z)) + WorldRuntime::kWorldCenterZ;
             if (gx < 0 || gy < 0 || gz < 0 || gx >= n || gy >= n || gz >= n ||
                 world.getBlock(static_cast<std::uint16_t>(gx), static_cast<std::uint16_t>(gy), static_cast<std::uint16_t>(gz))
                         .type() != GalaxyEggbert::BlockTypes::BlitzEmitter)
             {
                 continue;
             }
-            sound_.PlayAt(GalaxyEggbert::Def::SoundChannel::SoundChannel69, cell.X, cell.Y, cell.Z);
+            sound_.PlayAt(GalaxyEggbert::Def::SoundChannel::SoundChannel69, cell.x, cell.y, cell.z);
         }
     }
 
     bool GalaxyEggbertGame::UpdateTickScreens(float dt, InputPad::PlayInput& padPlayInput, bool& inputPadClaimedMouse)
     {
-        using Microsoft::Xna::Framework::Input::ButtonState;
-        using Microsoft::Xna::Framework::Input::Keys;
+        using Input::Key;
         auto phaseKeys = CurrentKeyboardState();
-        const bool fullscreenDown = phaseKeys.IsKeyDown(Keys::F11);
+        const bool fullscreenDown = phaseKeys.IsDown(Key::F11);
         if (fullscreenDown && !fullscreenKeyWasDown_) ToggleFullscreen();
         fullscreenKeyWasDown_ = fullscreenDown;
-        const bool confirmDown = phaseKeys.IsKeyDown(Keys::Enter);
+        const bool confirmDown = phaseKeys.IsDown(Key::Enter);
         const bool menuConfirmPressed = confirmDown && !menuConfirmWasDown_;
         menuConfirmWasDown_ = confirmDown;
-        auto viewport = getGraphicsDeviceProperty().getViewportProperty();
-        viewport.setWidthProperty(tickInput_.viewportWidth);
-        viewport.setHeightProperty(tickInput_.viewportHeight);
 
         auto phaseMouse = CurrentMouseState();
         GalaxyEggbert::Game::GamepadFrame pad = SuppressLiveInput() || ReplayRunning() || menuInputLatched_
                                                     ? GalaxyEggbert::Game::GamepadFrame{}
-                                                    : ReadGamepadFrame();
+                                                    : input_.Gamepad();
         // The arrows and A on the demo positions, the galaxy screen and the world screen (2026-11-10,
         // FocusNavigator.hpp): the arrows (the keyboard's; the gamepad's d-pad, which in Pause comes
         // as the arrows) choose a button, A or Enter presses it. In the editor and the menu the
@@ -703,12 +684,12 @@ namespace GalaxyEggbert::CNA
             unsigned now = 0;
             const auto bit = [&now](bool on, unsigned b) { if (on) now |= b; };
             const bool dpad = padCursor || nicknameUp || pickerUp || setupUp;
-            bit(phaseKeys.IsKeyDown(Keys::Up) || (dpad && pad.dpadUp), 1u);
-            bit(phaseKeys.IsKeyDown(Keys::Down) || (dpad && pad.dpadDown), 2u);
-            bit(phaseKeys.IsKeyDown(Keys::Left) || (dpad && pad.dpadLeft), 4u);
-            bit(phaseKeys.IsKeyDown(Keys::Right) || (dpad && pad.dpadRight), 8u);
+            bit(phaseKeys.IsDown(Key::Up) || (dpad && pad.dpadUp), 1u);
+            bit(phaseKeys.IsDown(Key::Down) || (dpad && pad.dpadDown), 2u);
+            bit(phaseKeys.IsDown(Key::Left) || (dpad && pad.dpadLeft), 4u);
+            bit(phaseKeys.IsDown(Key::Right) || (dpad && pad.dpadRight), 8u);
             // Enter while a name is typed keeps the name (the typed keys), it does not press a key.
-            bit(pad.a || (!naming && phaseKeys.IsKeyDown(Keys::Enter)), 16u);
+            bit(pad.a || (!naming && phaseKeys.IsDown(Key::Enter)), 16u);
             const unsigned pressed = now & ~focusKeysWas_;
             focusKeysWas_ = now;
             GalaxyEggbert::Game::FocusNavigator::Input in;
@@ -756,35 +737,34 @@ namespace GalaxyEggbert::CNA
         if (phase_ == GalaxyEggbert::Def::GamePhase::Editor)
             worldEditor_.SetBrowserFocus(editorBrowsing ? focusHighlight_ : std::nullopt);
         // The mouse a screen with a choice sees: at the chosen button, pressed for a confirm.
-        const auto focusMouse = [&focus](const Microsoft::Xna::Framework::Input::MouseState& real) {
-            using namespace Microsoft::Xna::Framework::Input;
+        const auto focusMouse = [&focus](const Input::MouseState& real) {
+            using namespace Input;
             if (!focus.active) return real;
-            return MouseState(static_cast<int>(focus.x), static_cast<int>(focus.y), real.getScrollWheelValueProperty(),
-                              focus.pressed ? ButtonState::Pressed : ButtonState::Released, ButtonState::Released,
-                              ButtonState::Released, ButtonState::Released, ButtonState::Released);
+            return MouseState(static_cast<int>(focus.x), static_cast<int>(focus.y), real.wheel,
+                              focus.pressed, false,
+                              false, false, false);
         };
         GalaxyEggbert::Editor::WorldEditor::Navigation editorNavigation;
         if (phase_ == GalaxyEggbert::Def::GamePhase::Editor || phase_ == GalaxyEggbert::Def::GamePhase::Init)
         {
             const bool editing = phase_ == GalaxyEggbert::Def::GamePhase::Editor && !worldEditor_.IsBrowsing();
             std::vector<InputPad::TouchPoint> touches;
-            using Microsoft::Xna::Framework::Input::Touch::TouchLocationState;
             for (const auto& t : tickInput_.touches)
             {
-                const auto state = static_cast<TouchLocationState>(t.state);
-                if (state != TouchLocationState::Invalid)
-                    touches.push_back({t.id,t.x,t.y,state == TouchLocationState::Pressed,state == TouchLocationState::Released});
+                const auto state = static_cast<TouchState>(t.state);
+                if (state != TouchState::Invalid)
+                    touches.push_back({t.id,t.x,t.y,state == TouchState::Pressed,state == TouchState::Released});
             }
             auto device = editorDevices_.Update(phaseKeys, phaseMouse, pad,
                 touches, tickInput_.touchControlsEnabled, editing,
                 editing && worldEditor_.Palette().IsPopupOpen(),
-                viewport.getWidthProperty(), viewport.getHeightProperty(), dt,
+                tickInput_.viewportWidth, tickInput_.viewportHeight, dt,
                 [&](int x,int y) {
-                    using namespace Microsoft::Xna::Framework::Input;
+                    using namespace Input;
                     return editing && worldEditor_.Palette().IsPointerOverControl(
-                        MouseState(x,y,0,ButtonState::Released,ButtonState::Released,ButtonState::Released,
-                            ButtonState::Released,ButtonState::Released),
-                        viewport.getWidthProperty(),viewport.getHeightProperty());
+                        MouseState(x,y,0,false,false,false,
+                            false,false),
+                        tickInput_.viewportWidth,tickInput_.viewportHeight);
                 });
             phaseKeys = device.keyboard;
             phaseMouse = focusMouse(device.mouse);
@@ -799,7 +779,7 @@ namespace GalaxyEggbert::CNA
         bool mouseBackPressed = false;
         if (phase_ == GalaxyEggbert::Def::GamePhase::Play)
         {
-            if (UpdateScreenPlay(phaseKeys, viewport, padPlayInput, inputPadClaimedMouse, mousePausePressed))
+            if (UpdateScreenPlay(phaseKeys, padPlayInput, inputPadClaimedMouse, mousePausePressed))
             {
                 return true;
             }
@@ -817,23 +797,23 @@ namespace GalaxyEggbert::CNA
             const bool showRestart = mission != 1 && mission % 10 != 0 && !NetMatchActive();
             if (demoSlotsShown_)
             {
-                UpdateDemoSlotsScreen(focusMouse(mouse), viewport.getWidthProperty(), viewport.getHeightProperty());
+                UpdateDemoSlotsScreen(focusMouse(mouse), tickInput_.viewportWidth, tickInput_.viewportHeight);
             }
             else if (NetTypingInMatch())
             {
                 // A chat line over the network game's pause, the screen's keyboard (Q-022).
-                NetUpdateMatchKeyboard(focusMouse(mouse), viewport.getWidthProperty(), viewport.getHeightProperty());
+                NetUpdateMatchKeyboard(focusMouse(mouse), tickInput_.viewportWidth, tickInput_.viewportHeight);
             }
             else
             {
                 // In a network game the slot of "Original" is "Message": a chat line (Q-022; touch
                 // screens have no Enter).
                 const auto pauseInput = inputPad_.UpdatePause(
-                    mouse, viewport.getWidthProperty(), viewport.getHeightProperty(), showBack, showRestart,
+                    mouse, tickInput_.viewportWidth, tickInput_.viewportHeight, showBack, showRestart,
                     CanRecordDemo(), CanRevertWorld() || NetMatchActive());
                 if (pauseInput.originalPressed && NetMatchActive())
                 {
-                    NetStartPauseTyping(viewport.getWidthProperty(), viewport.getHeightProperty());
+                    NetStartPauseTyping(tickInput_.viewportWidth, tickInput_.viewportHeight);
                 }
                 else if (pauseInput.originalPressed)
                 {
@@ -861,18 +841,18 @@ namespace GalaxyEggbert::CNA
             // own class comment) is the only distinction made here.
             const bool isMainSetup = phase_ == GalaxyEggbert::Def::GamePhase::MainSetup;
             const auto mouse = CurrentMouseState();
-            const bool escapePressed = phaseKeys.IsKeyDown(Keys::Escape) && !pauseKeyWasDown_;
+            const bool escapePressed = phaseKeys.IsDown(Key::Escape) && !pauseKeyWasDown_;
             // While the nickname is typed only its panel answers; the Escape that closes it stays in Setup.
             const bool nicknameWasEditing = nicknameEditing_ || languagePicking_;
             if (nicknameEditing_) UpdateNicknameEditing(focusMouse(mouse), escapePressed);
             else if (languagePicking_) UpdateLanguagePicker(focusMouse(mouse), escapePressed);
             const auto setupInput = nicknameWasEditing ? InputPad::SetupInput{}
-                                                       : inputPad_.UpdateSetup(focusMouse(mouse), viewport.getWidthProperty(),
-                                                                               viewport.getHeightProperty(), isMainSetup,
+                                                       : inputPad_.UpdateSetup(focusMouse(mouse), tickInput_.viewportWidth,
+                                                                               tickInput_.viewportHeight, isMainSetup,
                                                                                saveData_.GetAccelActive());
             if (setupInput.nicknamePressed && isMainSetup)
             {
-                StartNicknameEditing(viewport.getWidthProperty(), viewport.getHeightProperty());
+                StartNicknameEditing(tickInput_.viewportWidth, tickInput_.viewportHeight);
             }
             if (setupInput.languagePressed)
             {
@@ -1021,14 +1001,14 @@ namespace GalaxyEggbert::CNA
                     Exit();
                 }
                 goodbyeInputWas_ = now;
-                pauseKeyWasDown_ = phaseKeys.IsKeyDown(Keys::Escape);
+                pauseKeyWasDown_ = phaseKeys.IsDown(Key::Escape);
                 return true;
             }
             if (NetScreenShown())
             {
                 // The network game's screens (GalaxyEggbertGameNet.cpp): Escape goes back a step.
-                const bool escape = phaseKeys.IsKeyDown(Keys::Escape);
-                UpdateNetScreen(mouse, viewport.getWidthProperty(), viewport.getHeightProperty(),
+                const bool escape = phaseKeys.IsDown(Key::Escape);
+                UpdateNetScreen(mouse, tickInput_.viewportWidth, tickInput_.viewportHeight,
                                 escape && !pauseKeyWasDown_);
                 pauseKeyWasDown_ = escape;
                 return true;
@@ -1036,8 +1016,8 @@ namespace GalaxyEggbert::CNA
             if (demoSlotsShown_)
             {
                 // The demo positions from the menu's Demos button: Escape closes them, not the game.
-                UpdateDemoSlotsScreen(mouse, viewport.getWidthProperty(), viewport.getHeightProperty());
-                const bool escape = phaseKeys.IsKeyDown(Keys::Escape);
+                UpdateDemoSlotsScreen(mouse, tickInput_.viewportWidth, tickInput_.viewportHeight);
+                const bool escape = phaseKeys.IsDown(Key::Escape);
                 if (escape && !pauseKeyWasDown_)
                 {
                     CancelDemoSlotsStep();
@@ -1048,13 +1028,13 @@ namespace GalaxyEggbert::CNA
             if (languagePicking_)
             {
                 // The language picker over the menu: only it answers; Escape closes it, not the game.
-                const bool escape = phaseKeys.IsKeyDown(Keys::Escape);
+                const bool escape = phaseKeys.IsDown(Key::Escape);
                 UpdateLanguagePicker(mouse, escape && !pauseKeyWasDown_);
                 pauseKeyWasDown_ = escape;
                 return true;
             }
             auto initInput = inputPad_.UpdateInit(
-                mouse, viewport.getWidthProperty(), viewport.getHeightProperty());
+                mouse, tickInput_.viewportWidth, tickInput_.viewportHeight);
             if (initInput.multiplayerPressed)
             {
                 OpenMultiplayer();
@@ -1092,8 +1072,8 @@ namespace GalaxyEggbert::CNA
             // Enter (a gamepad's A, GamepadInput.hpp) plays as the Play button does: the menu
             // without a pointer (owner 2026-11-02: gamepads).
             {
-                const bool enterDown = phaseKeys.IsKeyDown(
-                    Microsoft::Xna::Framework::Input::Keys::Enter);
+                const bool enterDown = phaseKeys.IsDown(
+                    Input::Key::Enter);
                 if (enterDown && !initEnterWasDown_)
                 {
                     initInput.playPressed = true;
@@ -1147,7 +1127,7 @@ namespace GalaxyEggbert::CNA
                 worldEditor_.ShowSlots();
                 SetPhase(GalaxyEggbert::Def::GamePhase::Editor, /*bypassFade=*/true);
             }
-            else if (phaseKeys.IsKeyDown(Keys::Escape) && !pauseKeyWasDown_)
+            else if (phaseKeys.IsDown(Key::Escape) && !pauseKeyWasDown_)
             {
                 // Real hardware Back-button behavior from Init is
                 // Exit() (`Game1.cpp`'s real gamepad-Back handler).
@@ -1172,7 +1152,7 @@ namespace GalaxyEggbert::CNA
             // buttons' behavior once already in the phase.
             const auto mouse = CurrentMouseState();
             const auto resumeInput = inputPad_.UpdateResume(
-                mouse, viewport.getWidthProperty(), viewport.getHeightProperty());
+                mouse, tickInput_.viewportWidth, tickInput_.viewportHeight);
             if (resumeInput.continuePressed || menuConfirmPressed)
             {
                 // Game1.cpp:255-270, Decor.cpp:11146-11300: continue the saved moment.
@@ -1187,7 +1167,7 @@ namespace GalaxyEggbert::CNA
                 SetPhase(GalaxyEggbert::Def::GamePhase::Play, /*bypassFade=*/true);
             }
             else if (resumeInput.menuPressed ||
-                     (phaseKeys.IsKeyDown(Keys::Escape) && !pauseKeyWasDown_))
+                     (phaseKeys.IsDown(Key::Escape) && !pauseKeyWasDown_))
             {
                 // Real ResumeMenu/Back -> Init -- now wired
                 // (2026-07-13, now that Init exists; was previously
@@ -1213,8 +1193,8 @@ namespace GalaxyEggbert::CNA
                     if (worldEditor_.WantsText()) worldEditor_.TypeKey(typed, shift);
                 browserTypedKeys_.clear();
                 const auto request = worldEditor_.UpdateBrowsing(
-                    mouse, viewport.getWidthProperty(), viewport.getHeightProperty(),
-                    phaseKeys.IsKeyDown(Keys::Escape));
+                    mouse, tickInput_.viewportWidth, tickInput_.viewportHeight,
+                    phaseKeys.IsDown(Key::Escape));
                 if (request.galaxyImported)
                 {
                     // Another galaxy in place of the player's: its doors and checkpoint start over.
@@ -1253,7 +1233,7 @@ namespace GalaxyEggbert::CNA
             else
             {
                 worldEditor_.Update(phaseKeys, mouse, dt,
-                                     viewport.getWidthProperty(), viewport.getHeightProperty(), camera_,
+                                     tickInput_.viewportWidth, tickInput_.viewportHeight, camera_,
                                      worldRuntime_.GetWorldMutable(), editorNavigation);
                 cameraTarget_ = worldEditor_.CameraTarget();
                 // blupi_recon decblock.cpp MoveStep calls MoveObjectStep even in BUILD.
@@ -1262,7 +1242,7 @@ namespace GalaxyEggbert::CNA
                 if (terrainRenderer_)
                 {
                     if (!replayingResume_)
-            terrainRenderer_->Update(getGraphicsDeviceProperty(), worldRuntime_.GetAnimPhase(), BlupiFocusRaw());
+            terrainRenderer_->Update(worldRuntime_.GetAnimPhase(), BlupiFocusRaw());
                 }
                 if (worldEditor_.ConsumeNeedsPresentationRebuild())
                 {
@@ -1288,7 +1268,7 @@ namespace GalaxyEggbert::CNA
         // (see phase_'s own class-comment) -- Escape is this engine's
         // own keyboard binding, OR'd with the on-screen PlayPause
         // button click (edge-triggered already, see UpdatePlay()).
-        const bool pausePressed = phaseKeys.IsKeyDown(Keys::Escape) || mousePausePressed;
+        const bool pausePressed = phaseKeys.IsDown(Key::Escape) || mousePausePressed;
         if (pausePressed && !pauseKeyWasDown_)
         {
             if (phase_ == GalaxyEggbert::Def::GamePhase::Play)
@@ -1388,18 +1368,18 @@ namespace GalaxyEggbert::CNA
             // for the mouse path.
             const auto mouse = CurrentMouseState();
             const bool mouseReturnPressed = inputPad_.UpdateWinLost(
-                mouse, viewport.getWidthProperty(), viewport.getHeightProperty());
-            const bool returnPressed = phaseKeys.IsKeyDown(Keys::Space) || confirmDown || mouseReturnPressed;
+                mouse, tickInput_.viewportWidth, tickInput_.viewportHeight);
+            const bool returnPressed = phaseKeys.IsDown(Key::Space) || confirmDown || mouseReturnPressed;
             // The spectator (Galaxy's, Q-022): knocked out, left / right (the d-pad, a touch at the
             // screen's left or right edge) watch the others still playing; Space back to the results.
             bool watchedThisFrame = false;
             if (phase_ == GalaxyEggbert::Def::GamePhase::Lost && NetMatchActive())
             {
-                const bool left = phaseKeys.IsKeyDown(Keys::Left) || pad.dpadLeft;
-                const bool right = phaseKeys.IsKeyDown(Keys::Right) || pad.dpadRight;
+                const bool left = phaseKeys.IsDown(Key::Left) || pad.dpadLeft;
+                const bool right = phaseKeys.IsDown(Key::Right) || pad.dpadRight;
                 int touchSide = 0;
-                const float w = static_cast<float>(viewport.getWidthProperty());
-                const float h = static_cast<float>(viewport.getHeightProperty());
+                const float w = static_cast<float>(tickInput_.viewportWidth);
+                const float h = static_cast<float>(tickInput_.viewportHeight);
                 for (const auto& touch : tickInput_.touches)
                     if (touch.y > 0.3f * h) touchSide = touch.x < 0.2f * w ? -1 : touch.x > 0.8f * w ? 1 : touchSide;
                 const bool touchDown = touchSide != 0;
@@ -1504,7 +1484,7 @@ namespace GalaxyEggbert::CNA
                                             bool inputPadClaimedMouse)
     {
         if (!replayingResume_)
-            terrainRenderer_->Update(getGraphicsDeviceProperty(), worldRuntime_.GetAnimPhase(), BlupiFocusRaw());
+            terrainRenderer_->Update(worldRuntime_.GetAnimPhase(), BlupiFocusRaw());
 
         // Tank controls (2026-07-05, matching mobile-eggbert's control
         // feel): Left/Right turn, Up/Down
@@ -1515,7 +1495,7 @@ namespace GalaxyEggbert::CNA
         // here but not wired to anything yet, since there is no
         // interactive-object system in GalaxyEggbertCNA yet. LShift
         // crouches and RShift looks up; RCtrl backs up (2026-11-02).
-        using Microsoft::Xna::Framework::Input::Keys;
+        using Input::Key;
         const auto keys = inputPad_.FilterGameplayKeyboard(inputPad_.CheatKeys().FilterGameplay(CurrentKeyboardState()));
         const auto directions = GalaxyEggbert::Game::ReadPlayDirections(keys);
         float turnInput = directions.turn;
@@ -1527,7 +1507,7 @@ namespace GalaxyEggbert::CNA
         turnInput = std::clamp(turnInput + padPlayInput.turnInput, -1.0f, 1.0f);
         moveInput = std::clamp(moveInput + padPlayInput.moveInput, -1.0f, 1.0f);
         turnInput = std::clamp(turnInput + AccelTurnInput(), -1.0f, 1.0f);
-        bool jumpPressed = keys.IsKeyDown(Keys::LeftControl) || padPlayInput.jumpHeld;
+        bool jumpPressed = keys.IsDown(Key::LeftControl) || padPlayInput.jumpHeld;
         // INFRA-002's behavioral-trace scripted input (plan.md §7) --
         // walk forward down the tested corridor for the whole capture,
         // with one jump partway through, so real movement/collision/
@@ -1539,7 +1519,7 @@ namespace GalaxyEggbert::CNA
             moveInput = 1.0f;
             jumpPressed = goldenTraceTick_ >= 40 && goldenTraceTick_ < 46;
         }
-        const bool crouchHeld = keys.IsKeyDown(Keys::LeftShift) || padPlayInput.crouchHeld;
+        const bool crouchHeld = keys.IsDown(Key::LeftShift) || padPlayInput.crouchHeld;
         // Holding a crate (crouching, one right in front) is the one time he backs up: Down
         // pulls it (the original's Pop) instead of turning him round.
         const bool interactsWithWorld = blupi_.CanInteractWithWorld();
@@ -1588,8 +1568,8 @@ namespace GalaxyEggbert::CNA
         // What the player asks of a crate (UpdateCratePush() below).
         const float crateMoveInput = moveInput;
         const auto& lastCratePush = interaction_.LastCratePush();
-        const bool actionPressed = keys.IsKeyDown(Keys::Space) || padPlayInput.actionPressed;
-        const bool lookUpHeld = keys.IsKeyDown(Keys::RightShift);
+        const bool actionPressed = keys.IsDown(Key::Space) || padPlayInput.actionPressed;
+        const bool lookUpHeld = keys.IsDown(Key::RightShift);
         const bool wasOnGround = blupi_.IsOnGround();
         const bool wasEcrased = blupi_.IsEcrased();
         const bool wasTeleporting = blupi_.IsTeleporting();
@@ -2027,7 +2007,7 @@ namespace GalaxyEggbert::CNA
         // Original reference: blupi_recon/src/event.cpp VK_SPACE/VK_SHIFT -> KEY_FIRE,
         // decblupi.cpp:901 helicopter and :1387 tank; Mobile Decor.cpp:3694/4317.
         // Tank shoots ahead; the helicopter drops downward only while airborne, off a lift.
-        const bool firePressed = keys.IsKeyDown(Keys::F) || padPlayInput.fireHeld;
+        const bool firePressed = keys.IsDown(Key::F) || padPlayInput.fireHeld;
         const bool inHelicopter = blupi_.GetVehicleMode() == BlupiController::VehicleMode::Helicopter;
         const bool canFire = blupi_.GetVehicleMode() == BlupiController::VehicleMode::Tank ||
                              (inHelicopter && !blupi_.IsOnGround() && !interaction_.IsRidingLift());
@@ -2220,13 +2200,10 @@ namespace GalaxyEggbert::CNA
         const auto triggerDeathAscend = [this](GalaxyEggbert::Game::InteractionSystem::VoyageKind kind,
                                                 float offsetY, int icon, float deathX, float deathY, float deathZ)
         {
-            auto viewport = getGraphicsDeviceProperty().getViewportProperty();
-            viewport.setWidthProperty(tickInput_.viewportWidth);
-            viewport.setHeightProperty(tickInput_.viewportHeight);
             float hudX = 0.0f, hudY = 0.0f;
-            if (Hud::ProjectWorldToHudSpace(Microsoft::Xna::Framework::Vector3(deathX, deathY, deathZ),
+            if (Hud::ProjectWorldToHudSpace(Math::Vec3(deathX, deathY, deathZ),
                                                camera_.View(), camera_.Projection(),
-                                               viewport.getWidthProperty(), viewport.getHeightProperty(), hudX,
+                                               tickInput_.viewportWidth, tickInput_.viewportHeight, hudX,
                                                hudY))
             {
                 interaction_.BeginVoyage(worldRuntime_, kind, icon, false, hudX, hudY, hudX, hudY - offsetY,
@@ -2557,8 +2534,8 @@ namespace GalaxyEggbert::CNA
                 if (blupi_.TriggerBye())
                 {
                     byePendingTarget_ = target;
-                    const float dx = camera_.Position().X - blupi_.GetX();
-                    const float dz = camera_.Position().Z - blupi_.GetZ();
+                    const float dx = camera_.Position().x - blupi_.GetX();
+                    const float dz = camera_.Position().z - blupi_.GetZ();
                     blupi_.SetYaw(std::atan2(dx, -dz));
                     sound_.Play(GalaxyEggbert::Def::SoundChannel::SoundChannel32);
                 }
@@ -2993,20 +2970,19 @@ namespace GalaxyEggbert::CNA
 
     // UpdateTickWorld's end: the camera (its mode, the chase, the look round) and his animation's clip and time.
     // True when the tick ends here.
-    bool GalaxyEggbertGame::UpdateTickCamera(float dt, float simDt, const Microsoft::Xna::Framework::Input::KeyboardState& keys,
+    bool GalaxyEggbertGame::UpdateTickCamera(float dt, float simDt, const Input::KeyboardState& keys,
                                              bool inputPadClaimedMouse, bool crouchHeld, bool lookUpHeld, float moveInput,
                                              float turnInput)
     {
-        using Microsoft::Xna::Framework::Input::Keys;
+        using Input::Key;
         if (cheatFreecam_)
         {
             // Recorded tick input only; the ordinary frame interpolation interpolates this pose.
             const auto mouse = CurrentMouseState();
-            int x = mouse.getXProperty(), y = mouse.getYProperty();
-            bool held = mouse.getLeftButtonProperty() == Microsoft::Xna::Framework::Input::ButtonState::Pressed;
-            using Microsoft::Xna::Framework::Input::Touch::TouchLocationState;
+            int x = mouse.x, y = mouse.y;
+            bool held = mouse.left;
             for (const auto& touch : tickInput_.touches)
-                if (touch.state == int(TouchLocationState::Pressed) || touch.state == int(TouchLocationState::Moved))
+                if (touch.state == int(TouchState::Pressed) || touch.state == int(TouchState::Moved))
                 { x = int(touch.x); y = int(touch.y); held = true; break; }
             held = held && !inputPadClaimedMouse;
             if (held && mouseLookActive_)
@@ -3017,12 +2993,12 @@ namespace GalaxyEggbert::CNA
             mouseLookActive_ = held;
             lastMouseX_ = x; lastMouseY_ = y;
             freecamYaw_ += turnInput * 2.0f * dt;
-            using Microsoft::Xna::Framework::Vector3;
-            const Vector3 forward(std::sin(freecamYaw_) * std::cos(freecamPitch_), std::sin(freecamPitch_),
+            using Math::Vec3;
+            const Vec3 forward(std::sin(freecamYaw_) * std::cos(freecamPitch_), std::sin(freecamPitch_),
                                   -std::cos(freecamYaw_) * std::cos(freecamPitch_));
-            const bool up = keys.IsKeyDown(Keys::LeftControl) || lookUpHeld;
-            const Vector3 motion = forward * moveInput + Vector3(0.0f, float(up) - float(crouchHeld), 0.0f);
-            const float length = motion.Length();
+            const bool up = keys.IsDown(Key::LeftControl) || lookUpHeld;
+            const Vec3 motion = forward * moveInput + Vec3(0.0f, float(up) - float(crouchHeld), 0.0f);
+            const float length = Math::Length(motion);
             const auto eye = camera_.Position() + motion * (6.0f * dt / std::max(1.0f, length));
             cameraTarget_ = eye + forward;
             camera_.SetLookAt(eye, cameraTarget_);
@@ -3035,7 +3011,7 @@ namespace GalaxyEggbert::CNA
         // third-person if a model loaded successfully
         // (blupiModelLoaded_) -- otherwise silently stays first-person,
         // there being nothing to show in third-person.
-        const bool cameraModeKeyDown = keys.IsKeyDown(Keys::F3);
+        const bool cameraModeKeyDown = keys.IsDown(Key::F3);
         if (cameraModeKeyDown && !cameraModeKeyWasDown_ && blupiModelLoaded_)
         {
             cameraMode_ = (cameraMode_ == CameraMode::FirstPerson)
@@ -3060,12 +3036,11 @@ namespace GalaxyEggbert::CNA
         // it, dragging the on-screen D-pad would also spin the camera,
         // since both features read the same left-mouse-button state.
         {
-            using Microsoft::Xna::Framework::Input::ButtonState;
             const auto mouse = CurrentMouseState();
-            const int mouseX = mouse.getXProperty();
-            const int mouseY = mouse.getYProperty();
+            const int mouseX = mouse.x;
+            const int mouseY = mouse.y;
             const bool lookHeld =
-                mouse.getLeftButtonProperty() == ButtonState::Pressed && !inputPadClaimedMouse;
+                mouse.left && !inputPadClaimedMouse;
             if (lookHeld && mouseLookActive_)
             {
                 constexpr float kLookRadiansPerPixel = 0.008f;
@@ -3103,8 +3078,8 @@ namespace GalaxyEggbert::CNA
 
         const float yaw = blupi_.GetYaw() + lookYawOffset_;
 
-        Microsoft::Xna::Framework::Vector3 rawEye;
-        Microsoft::Xna::Framework::Vector3 rawTarget;
+        Math::Vec3 rawEye;
+        Math::Vec3 rawTarget;
 
         if (cameraMode_ == CameraMode::FirstPerson)
         {
@@ -3122,15 +3097,15 @@ namespace GalaxyEggbert::CNA
             constexpr float kLookUpTilt = 2.5f;
             const float eyeHeight = crouchHeld ? kCrouchEyeHeight : kEyeHeight;
             const float lookYOffset = lookVertical_ * kLookUpTilt;
-            rawEye = Microsoft::Xna::Framework::Vector3(blupi_.GetX(), blupi_.GetY() + eyeHeight, blupi_.GetZ());
+            rawEye = Math::Vec3(blupi_.GetX(), blupi_.GetY() + eyeHeight, blupi_.GetZ());
             chaseCamera_.Reset(blupi_.GetYaw()); // third person starts behind him
             // Mouse-look pitch: positive offset (drag down) tilts the
             // view down, standard non-inverted feel. Yaw offset is
             // already folded into `yaw` above.
-            rawTarget = Microsoft::Xna::Framework::Vector3(
-                rawEye.X + std::sin(yaw) * kLookDistance,
-                rawEye.Y + lookYOffset - std::sin(lookPitchOffset_) * kLookDistance,
-                rawEye.Z - std::cos(yaw) * kLookDistance);
+            rawTarget = Math::Vec3(
+                rawEye.x + std::sin(yaw) * kLookDistance,
+                rawEye.y + lookYOffset - std::sin(lookPitchOffset_) * kLookDistance,
+                rawEye.z - std::cos(yaw) * kLookDistance);
         }
         else
         {
@@ -3153,7 +3128,7 @@ namespace GalaxyEggbert::CNA
             // and raises it toward a bird's-eye view as it goes out (0.25 rad a step).
             const float elevation = std::clamp(
                 kBaseElevation + lookPitchOffset_ + 0.25f * static_cast<float>(cheatZoomStep_), -1.2f, 1.45f);
-            rawTarget = Microsoft::Xna::Framework::Vector3(
+            rawTarget = Math::Vec3(
                 blupi_.GetX(), blupi_.GetY() + kChaseLookHeight, blupi_.GetZ());
             // Jumping under a low ceiling (a three-high tunnel) lifts the look point into the
             // block above him, and a camera marched out from inside a block stays in it,
@@ -3161,7 +3136,7 @@ namespace GalaxyEggbert::CNA
             // look from just under that block instead.
             if (BlocksCamera(worldRuntime_.GetWorld(), rawTarget))
             {
-                rawTarget.Y = std::max(blupi_.GetY() + 0.2f, std::round(rawTarget.Y) - 0.5f - 0.15f);
+                rawTarget.y = std::max(blupi_.GetY() + 0.2f, std::round(rawTarget.y) - 0.5f - 0.15f);
             }
 
             // Orbit (ChaseCameraYaw, the real-Blupi plan's phase E, user
@@ -3175,7 +3150,7 @@ namespace GalaxyEggbert::CNA
                 constexpr float kOpenFraction = 0.6f;
                 const auto sideOpen = [&](float orbitYaw)
                 {
-                    const Microsoft::Xna::Framework::Vector3 direction(-std::sin(orbitYaw), 0.0f,
+                    const Math::Vec3 direction(-std::sin(orbitYaw), 0.0f,
                                                                        std::cos(orbitYaw));
                     return RaymarchWallDistance(worldRuntime_.GetWorld(), rawTarget, direction, kChaseDistance) >=
                            kChaseDistance * kOpenFraction;
@@ -3192,7 +3167,7 @@ namespace GalaxyEggbert::CNA
             const float orbitYaw = chaseCamera_.GetYaw() + lookYawOffset_;
             const auto chaseOffset = [&](float e)
             {
-                return Microsoft::Xna::Framework::Vector3(-std::sin(orbitYaw) * kChaseDistance * std::cos(e),
+                return Math::Vec3(-std::sin(orbitYaw) * kChaseDistance * std::cos(e),
                                                           kChaseDistance * std::sin(e),
                                                           std::cos(orbitYaw) * kChaseDistance * std::cos(e));
             };
@@ -3204,15 +3179,15 @@ namespace GalaxyEggbert::CNA
             // only his middle left the edge over his legs, 2026-11-04).
             // His feet are half a block under his position (the model is drawn there,
             // kPlaceholderModelYOffset): a hand over them.
-            const Microsoft::Xna::Framework::Vector3 bodyMiddle(blupi_.GetX(), blupi_.GetY() - 0.35f,
+            const Math::Vec3 bodyMiddle(blupi_.GetX(), blupi_.GetY() - 0.35f,
                                                                 blupi_.GetZ());
             const auto roomAt = [&](float e)
             {
                 const auto offset = chaseOffset(e);
                 const float room = RaymarchWallDistance(worldRuntime_.GetWorld(), rawTarget,
                                                         offset * (1.0f / kChaseDistance), kChaseDistance);
-                const Microsoft::Xna::Framework::Vector3 toEye = rawTarget + offset - bodyMiddle;
-                const float length = toEye.Length();
+                const Math::Vec3 toEye = rawTarget + offset - bodyMiddle;
+                const float length = Math::Length(toEye);
                 if (length < 0.001f || BlocksCamera(worldRuntime_.GetWorld(), bodyMiddle))
                 {
                     return room;
@@ -3234,14 +3209,14 @@ namespace GalaxyEggbert::CNA
                                                      std::min(chaseElevation, kLookMinElevation),
                                                      std::max(chaseElevation, kLookMaxElevation));
             const float lookRoom = lookedElevation != chaseElevation ? roomAt(lookedElevation) : kChaseDistance;
-            Microsoft::Xna::Framework::Vector3 desiredOffset = chaseOffset(lookedElevation);
+            Math::Vec3 desiredOffset = chaseOffset(lookedElevation);
 
             // Wall collision (plan.md CAM-005, found 2026-07-17): pull
             // the eye in along the same direction if a solid block
             // sits between Blupi and the desired chase position, so
             // the camera never clips through a wall/tunnel ceiling to
             // end up looking back in from outside.
-            const float desiredDistance = desiredOffset.Length();
+            const float desiredDistance = Math::Length(desiredOffset);
             float safeDistance = desiredDistance;
             if (desiredDistance > 0.001f)
             {
@@ -3258,13 +3233,13 @@ namespace GalaxyEggbert::CNA
             if (desiredDistance > 0.001f && safeDistance < kTooClose)
             {
                 float bestRoom = safeDistance;
-                Microsoft::Xna::Framework::Vector3 bestOffset = desiredOffset;
+                Math::Vec3 bestOffset = desiredOffset;
                 for (const float yawOffset : {0.0f, 0.7f, -0.7f, 1.4f, -1.4f, 2.2f, -2.2f, 3.14159265f})
                 {
                     for (const float e : {lookedElevation, 0.7f, 1.1f})
                     {
                         const float y = orbitYaw + yawOffset;
-                        const Microsoft::Xna::Framework::Vector3 offset(
+                        const Math::Vec3 offset(
                             -std::sin(y) * kChaseDistance * std::cos(e), kChaseDistance * std::sin(e),
                             std::cos(y) * kChaseDistance * std::cos(e));
                         const float room = RaymarchWallDistance(worldRuntime_.GetWorld(), rawTarget,
@@ -3279,7 +3254,7 @@ namespace GalaxyEggbert::CNA
                 constexpr float kClearlyMore = 0.5f;
                 if (bestRoom > safeDistance + kClearlyMore)
                 {
-                    desiredOffset = bestOffset * (desiredDistance / bestOffset.Length());
+                    desiredOffset = bestOffset * (desiredDistance / Math::Length(bestOffset));
                     safeDistance = std::min(bestRoom, desiredDistance);
                 }
             }
@@ -3291,7 +3266,7 @@ namespace GalaxyEggbert::CNA
             rawEye = rawTarget + desiredOffset * (desiredDistance > 0.001f ? safeDistance / desiredDistance : 1.0f);
             // Pulled in close (a wall behind him, a low passage), the look point drops toward his
             // middle, so he stays in the picture (ChaseCameraYaw.hpp ChaseLookHeight).
-            rawTarget.Y = std::min(rawTarget.Y,
+            rawTarget.y = std::min(rawTarget.y,
                                    blupi_.GetY() + GalaxyEggbert::Game::ChaseLookHeight(safeDistance));
         }
 
@@ -3314,17 +3289,17 @@ namespace GalaxyEggbert::CNA
         else
         {
             const float alpha = 1.0f - std::exp(-kCameraDampingPerSecond * dt);
-            cameraEyeSmoothed_ = Microsoft::Xna::Framework::Vector3::Lerp(cameraEyeSmoothed_, rawEye, alpha);
-            cameraTargetSmoothed_ = Microsoft::Xna::Framework::Vector3::Lerp(cameraTargetSmoothed_, rawTarget, alpha);
+            cameraEyeSmoothed_ = Math::Lerp(cameraEyeSmoothed_, rawEye, alpha);
+            cameraTargetSmoothed_ = Math::Lerp(cameraTargetSmoothed_, rawTarget, alpha);
             // Up and down it follows within a short lag: dropping a few cells (a ledge, a shaft)
             // he fell out of the picture's bottom before the damped camera came down after him
             // (second play pass of 2026-11-03: 092, 121, 122). The look point keeps within
             // kMaxLookLag of his own, the eye moved with it so the view keeps its slope.
             constexpr float kMaxLookLag = 0.35f;
-            const float lag = cameraTargetSmoothed_.Y - rawTarget.Y;
+            const float lag = cameraTargetSmoothed_.y - rawTarget.y;
             const float excess = lag > kMaxLookLag ? lag - kMaxLookLag : lag < -kMaxLookLag ? lag + kMaxLookLag : 0.0f;
-            cameraTargetSmoothed_.Y -= excess;
-            cameraEyeSmoothed_.Y -= excess;
+            cameraTargetSmoothed_.y -= excess;
+            cameraEyeSmoothed_.y -= excess;
         }
         // The smoothed eye trails the raw one, which the wall check placed: swinging round a
         // corner or a pillar it cut through what the raw eye went round, showing a wall from
@@ -3333,8 +3308,8 @@ namespace GalaxyEggbert::CNA
         // to him, as the raw eye is.
         if (cameraMode_ == CameraMode::ThirdPersonModel)
         {
-            const Microsoft::Xna::Framework::Vector3 toEye = cameraEyeSmoothed_ - cameraTargetSmoothed_;
-            const float eyeDistance = toEye.Length();
+            const Math::Vec3 toEye = cameraEyeSmoothed_ - cameraTargetSmoothed_;
+            const float eyeDistance = Math::Length(toEye);
             if (eyeDistance > 0.06f)
             {
                 const float safe = RaymarchWallDistance(worldRuntime_.GetWorld(), cameraTargetSmoothed_,
@@ -3361,15 +3336,15 @@ namespace GalaxyEggbert::CNA
             cameraShake_.Update(dt);
         }
         constexpr float kShakePixelsToWorldUnits = 1.0f / 64.0f;
-        const Microsoft::Xna::Framework::Vector3 shakeOffset(
+        const Math::Vec3 shakeOffset(
             cameraShake_.GetOffsetX() * kShakePixelsToWorldUnits,
             -cameraShake_.GetOffsetY() * kShakePixelsToWorldUnits, // real +Y is screen-down; this engine's +Y is up
             0.0f);
         // An eye on its target (the chase camera pulled all the way in
         // against a wall) has no view direction; the camera keeps the
         // last frame's view instead.
-        const Microsoft::Xna::Framework::Vector3 eye = cameraEyeSmoothed_ + shakeOffset;
-        const Microsoft::Xna::Framework::Vector3 target = cameraTargetSmoothed_ + shakeOffset;
+        const Math::Vec3 eye = cameraEyeSmoothed_ + shakeOffset;
+        const Math::Vec3 target = cameraTargetSmoothed_ + shakeOffset;
         if (eye != target)
         {
             camera_.SetLookAt(eye, target);
@@ -3388,7 +3363,7 @@ namespace GalaxyEggbert::CNA
             std::string clipName = blupiModelIsReal_
                 ? BlupiClipName(blupi_)
                 : BlupiAnimStateToPlaceholderClipName(blupi_.GetAnimState());
-            if (blupiModelIsReal_ && blupiModel_->Clips.find(clipName) == blupiModel_->Clips.end())
+            if (blupiModelIsReal_ && blupiModel_->Clips().find(clipName) == blupiModel_->Clips().end())
             {
                 clipName = MissingClipFallback(blupi_);
             }
@@ -3537,8 +3512,8 @@ namespace GalaxyEggbert::CNA
             if (blupi_.TriggerOneShotAnim(BlupiController::AnimState::Win, BlupiController::kWinDuration))
             {
                 winCheerActive_ = true;
-                const float dx = camera_.Position().X - blupi_.GetX();
-                const float dz = camera_.Position().Z - blupi_.GetZ();
+                const float dx = camera_.Position().x - blupi_.GetX();
+                const float dz = camera_.Position().z - blupi_.GetZ();
                 blupi_.SetYaw(std::atan2(dx, -dz));
             }
         }
@@ -3668,41 +3643,38 @@ namespace GalaxyEggbert::CNA
 
     // UpdateTickScreens in play: the on-screen pad, the mouse look and drag, the zoom, the cheats' keys.
     // True when the tick ends here.
-    bool GalaxyEggbertGame::UpdateScreenPlay(Microsoft::Xna::Framework::Input::KeyboardState& phaseKeys,
-                                            const Microsoft::Xna::Framework::Graphics::Viewport& viewport,
+    bool GalaxyEggbertGame::UpdateScreenPlay(Input::KeyboardState& phaseKeys,
                                             GalaxyEggbert::Game::InputPad::PlayInput& padPlayInput, bool& inputPadClaimedMouse,
                                             bool& mousePausePressed)
     {
-        using Microsoft::Xna::Framework::Input::ButtonState;
-        using Microsoft::Xna::Framework::Input::Keys;
+        using Input::Key;
             // The accelerometer steering him (its readings arriving): Forward and Back for the stick.
             // GALAXY_ACCEL_PAD=1 shows them without a sensor (a desktop's look at them).
             static const bool accelPadShown = [] { const char* v = std::getenv("GALAXY_ACCEL_PAD"); return v && *v == '1'; }();
             inputPad_.SetAccelerometerMode(accelPadShown ||
-                                           (accel_ != nullptr && accel_->getIsDataValidProperty() && !demoActive_ && !ReplayRunning()));
+                                           (accelStarted_ && input_.Acceleration() && !demoActive_ && !ReplayRunning()));
             inputPad_.SetVehicleFireEnabled(blupi_.GetVehicleMode()==BlupiController::VehicleMode::Tank ||
                 blupi_.GetVehicleMode()==BlupiController::VehicleMode::Helicopter);
             // Several fingers at once (owner 2026-11-02: touch devices). While fingers are on
             // the screen, and a few frames after, the mouse is left out: the platform also
             // turns a touch into mouse events, which would press Action twice.
             std::vector<GalaxyEggbert::Game::InputPad::TouchPoint> touches;
-            using Microsoft::Xna::Framework::Input::Touch::TouchLocationState;
             for (const auto& t : tickInput_.touches)
             {
-                const auto state = static_cast<TouchLocationState>(t.state);
-                if (state == TouchLocationState::Invalid) continue;
-                touches.push_back({t.id, t.x, t.y, state == TouchLocationState::Pressed,
-                                   state == TouchLocationState::Released});
+                const auto state = static_cast<TouchState>(t.state);
+                if (state == TouchState::Invalid) continue;
+                touches.push_back({t.id, t.x, t.y, state == TouchState::Pressed,
+                                   state == TouchState::Released});
             }
             touchQuietFrames_ = touches.empty() ? std::max(0, touchQuietFrames_ - 1) : 15;
-            const auto mouse = touchQuietFrames_ > 0 ? Microsoft::Xna::Framework::Input::MouseState{}
+            const auto mouse = touchQuietFrames_ > 0 ? Input::MouseState{}
                                                      : CurrentMouseState();
             // Invisible desktop controls must not claim clicks intended for the camera.
             const bool keyboardWasOpen = inputPad_.CheatKeys().Visible();
             if (tickInput_.touchControlsEnabled && !keyboardWasOpen)
             {
                 inputPadClaimedMouse = inputPad_.UpdatePlay(
-                    mouse, viewport.getWidthProperty(), viewport.getHeightProperty(), padPlayInput);
+                    mouse, tickInput_.viewportWidth, tickInput_.viewportHeight, padPlayInput);
             }
             else
             {
@@ -3711,8 +3683,8 @@ namespace GalaxyEggbert::CNA
             const bool playMouseClaimed = inputPadClaimedMouse;
             {
                 GalaxyEggbert::Game::InputPad::PlayInput touchInput;
-                if (!keyboardWasOpen && inputPad_.UpdatePlayTouches(touches, viewport.getWidthProperty(),
-                                                viewport.getHeightProperty(), touchInput))
+                if (!keyboardWasOpen && inputPad_.UpdatePlayTouches(touches, tickInput_.viewportWidth,
+                                                tickInput_.viewportHeight, touchInput))
                 {
                     inputPadClaimedMouse = true;
                 }
@@ -3726,16 +3698,16 @@ namespace GalaxyEggbert::CNA
                 padPlayInput.crouchHeld = padPlayInput.crouchHeld || touchInput.crouchHeld;
             }
             std::vector<GalaxyEggbert::Game::CheatKeyboard::Pointer> cheatPointers;
-            if (mouse.getLeftButtonProperty() == ButtonState::Pressed)
-                cheatPointers.push_back({-2,float(mouse.getXProperty()),float(mouse.getYProperty()),playMouseClaimed});
+            if (mouse.left)
+                cheatPointers.push_back({-2,float(mouse.x),float(mouse.y),playMouseClaimed});
             for (const auto& t : touches)
                 if (!t.released) cheatPointers.push_back({t.id,t.x,t.y,
-                    !keyboardWasOpen && inputPad_.PlayTouchClaimed(t,viewport.getWidthProperty(),viewport.getHeightProperty())});
+                    !keyboardWasOpen && inputPad_.PlayTouchClaimed(t,tickInput_.viewportWidth,tickInput_.viewportHeight)});
             const auto virtualKey = inputPad_.CheatKeys().Update(
                 GalaxyEggbert::Game::kCheatsEnabled && !inputPad_.IsCheatEntryLockedForRun() &&
                 !cheatMenuShown_ && !controlsHelp_.shown && !demoActive_ && !editorPlayTestActive_ &&
                 !NetTypingInMatch() && !NetRemotePaused() && fadeOutPhase_ == GalaxyEggbert::Def::GamePhase::None,
-                viewport.getWidthProperty(),viewport.getHeightProperty(),phaseKeys,cheatPointers);
+                tickInput_.viewportWidth,tickInput_.viewportHeight,phaseKeys,cheatPointers);
             if (virtualKey.capture)
             {
                 padPlayInput = {};
@@ -3746,11 +3718,11 @@ namespace GalaxyEggbert::CNA
             }
             // The `step` cheat's key, F2 or the cheats' keyboard's F2 (one tick a tap), as recorded: the
             // gate decides whether this tick's world steps (UpdateTick()).
-            stepRunsTick_ = stepGate_.Update(phaseKeys.IsKeyDown(Keys::F2) || virtualKey.key == Keys::F2);
+            stepRunsTick_ = stepGate_.Update(phaseKeys.IsDown(Key::F2) || virtualKey.key == Key::F2);
             // The keyboard's F1 and F3 act here: their physical keys are read elsewhere in the tick (F1
             // at its start by ControlsHelp, F3 with the camera in UpdateTickCamera), after or before
             // this key exists. F1 opens the controls' help and ends the tick as the typed `help` does.
-            if (virtualKey.key == Keys::F1)
+            if (virtualKey.key == Key::F1)
             {
                 inputPad_.CheatKeys().Close();
                 controlsHelp_.OpenControls();
@@ -3758,15 +3730,13 @@ namespace GalaxyEggbert::CNA
                 mouseLookActive_ = false;
                 return true;
             }
-            if (virtualKey.key == Keys::F3 && blupiModelLoaded_)
+            if (virtualKey.key == Key::F3 && blupiModelLoaded_)
             {
                 cameraMode_ = cameraMode_ == CameraMode::FirstPerson ? CameraMode::ThirdPersonModel
                                                                      : CameraMode::FirstPerson;
             }
-            auto cheatKeys = phaseKeys.GetPressedKeys();
-            std::unordered_set<Keys> combined(cheatKeys.begin(),cheatKeys.end());
-            if (virtualKey.key != Keys::None) combined.insert(virtualKey.key);
-            const auto virtualPhaseKeys = Microsoft::Xna::Framework::Input::KeyboardState(combined);
+            Input::KeyboardState virtualPhaseKeys = phaseKeys;
+            if (virtualKey.key != Key::None) virtualPhaseKeys.Press(virtualKey.key);
             const int orderedLetter = inputPad_.CheatKeys().OrderedLetter(tickInput_.cheatLetter,virtualKey.key,phaseKeys);
             mousePausePressed = padPlayInput.pausePressed;
 
@@ -3779,7 +3749,7 @@ namespace GalaxyEggbert::CNA
             // input-sharing caveat.
             if (!cheatPhoto_ && !virtualKey.capture && !cheatMenuShown_)
             {
-                if (inputPad_.UpdateCheatGesture(mouse, viewport.getWidthProperty(), viewport.getHeightProperty()))
+                if (inputPad_.UpdateCheatGesture(mouse, tickInput_.viewportWidth, tickInput_.viewportHeight))
                 {
                     cheatMenuShown_ = true;
                 }
@@ -3787,7 +3757,7 @@ namespace GalaxyEggbert::CNA
             else if (!cheatPhoto_ && !virtualKey.capture)
             {
                 const int cheatPressed = inputPad_.UpdateCheatMenu(
-                    mouse, viewport.getWidthProperty(), viewport.getHeightProperty());
+                    mouse, tickInput_.viewportWidth, tickInput_.viewportHeight);
                 if (cheatPressed != 0)
                 {
                     cheatMenuShown_ = false;
@@ -3903,13 +3873,13 @@ namespace GalaxyEggbert::CNA
             {
                 gameSpeed_ = GalaxyEggbert::Def::GameSpeed::Normal;
             }
-            const bool f5Down = virtualPhaseKeys.IsKeyDown(Keys::F5);
+            const bool f5Down = virtualPhaseKeys.IsDown(Key::F5);
             if (f5Down && !f5KeyWasDown_)
             {
                 gameSpeed_ = GalaxyEggbert::Def::GameSpeed::Normal;
             }
             f5KeyWasDown_ = f5Down;
-            const bool f6Down = virtualPhaseKeys.IsKeyDown(Keys::F6);
+            const bool f6Down = virtualPhaseKeys.IsDown(Key::F6);
             if (f6Down && !f6KeyWasDown_)
             {
                 gameSpeed_ = GalaxyEggbert::Def::GameSpeed::Fast;
@@ -3919,7 +3889,7 @@ namespace GalaxyEggbert::CNA
             // Not F9 (0.1.2 had it there): CNA's Game::PollEvents takes F9 itself, simulating a lost
             // graphics context (on the web lost until F10, its restore), UB-013; F2 and F4 are the
             // free ones.
-            const bool f4Down = virtualPhaseKeys.IsKeyDown(Keys::F4);
+            const bool f4Down = virtualPhaseKeys.IsDown(Key::F4);
             if (f4Down && !f4KeyWasDown_)
             {
                 gameSpeed_ = GalaxyEggbert::Def::GameSpeed::OneAndHalf;
@@ -3927,13 +3897,13 @@ namespace GalaxyEggbert::CNA
             f4KeyWasDown_ = f4Down;
             if (quickCheatEnabled_)
             {
-                const bool f7Down = virtualPhaseKeys.IsKeyDown(Keys::F7);
+                const bool f7Down = virtualPhaseKeys.IsDown(Key::F7);
                 if (f7Down && !f7KeyWasDown_)
                 {
                     gameSpeed_ = GalaxyEggbert::Def::GameSpeed::Faster;
                 }
                 f7KeyWasDown_ = f7Down;
-                const bool f8Down = virtualPhaseKeys.IsKeyDown(Keys::F8);
+                const bool f8Down = virtualPhaseKeys.IsDown(Key::F8);
                 if (f8Down && !f8KeyWasDown_)
                 {
                     gameSpeed_ = GalaxyEggbert::Def::GameSpeed::Fastest;
@@ -3942,7 +3912,7 @@ namespace GalaxyEggbert::CNA
             }
             // Tab: the original's toggles Slow<->Normal (InputPad.cpp:657-676); Galaxy's steps 0.5, 0.25,
             // 0.125 and back to normal (the owner, 2026-11-09).
-            const bool tabDown = virtualPhaseKeys.IsKeyDown(Keys::Tab);
+            const bool tabDown = virtualPhaseKeys.IsDown(Key::Tab);
             if (tabDown && !tabKeyWasDown_)
             {
                 gameSpeed_ = GalaxyEggbert::Def::NextSlowSpeed(gameSpeed_);
@@ -3952,7 +3922,7 @@ namespace GalaxyEggbert::CNA
             // overlay (InputPad.cpp:678-683), alongside the existing
             // 10-tap gesture above (layered, not exclusive -- same
             // idiom as the typed-cheat methods).
-            const bool f12Down = virtualPhaseKeys.IsKeyDown(Keys::F12);
+            const bool f12Down = virtualPhaseKeys.IsDown(Key::F12);
             // Photo hides this menu too; opening it invisibly would trap the cheat keyboard.
             if (!cheatPhoto_ && GalaxyEggbert::Game::kCheatsEnabled && !inputPad_.IsCheatEntryLocked() && f12Down && !f12KeyWasDown_)
             {
@@ -3975,7 +3945,7 @@ namespace GalaxyEggbert::CNA
         nicknameKeyboard_.Begin(nicknameDraft_);
     }
 
-    void GalaxyEggbertGame::UpdateNicknameEditing(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+    void GalaxyEggbertGame::UpdateNicknameEditing(const Input::MouseState& mouse,
                                                   bool escapePressed)
     {
         using GalaxyEggbert::Game::ScreenKeyboard;

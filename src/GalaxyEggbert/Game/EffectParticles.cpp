@@ -7,9 +7,9 @@ namespace GalaxyEggbert::Game
 {
     namespace
     {
-        using Microsoft::Xna::Framework::Color;
-        using Microsoft::Xna::Framework::Vector2;
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Color;
+        using Math::Vec2;
+        using Math::Vec3;
         using GalaxyEggbert::Def::ObjectType;
 
         // A fixed hash of (object, tick, piece, channel) to [0, 1): the same particles every run.
@@ -27,18 +27,18 @@ namespace GalaxyEggbert::Game
         float Between(float a, float b, float t) noexcept { return a + (b - a) * t; }
 
         // A direction on the unit sphere from two random numbers.
-        Vector3 Direction(float u, float v) noexcept
+        Vec3 Direction(float u, float v) noexcept
         {
             const float z = u * 2.0f - 1.0f;
             const float r = std::sqrt(std::max(0.0f, 1.0f - z * z));
             const float a = v * 6.28318530718f;
-            return Vector3(r * std::cos(a), z, r * std::sin(a));
+            return Vec3(r * std::cos(a), z, r * std::sin(a));
         }
 
         Color Fade(const Color& tint, float alpha) noexcept
         {
-            return Color(static_cast<int>(tint.getRProperty()), static_cast<int>(tint.getGProperty()),
-                         static_cast<int>(tint.getBProperty()),
+            return Color(static_cast<int>(tint.r), static_cast<int>(tint.g),
+                         static_cast<int>(tint.b),
                          static_cast<int>(std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f)));
         }
     }
@@ -108,7 +108,7 @@ namespace GalaxyEggbert::Game
             {
                 if (m_objectsFrozen && p.sourceObject >= 0) continue;
                 p.velocity = p.velocity * p.drag;
-                p.velocity.Y -= p.gravity;
+                p.velocity.y -= p.gravity;
                 p.position += p.velocity;
                 p.size = std::max(0.02f, p.size + p.growth);
                 p.rotation += p.spin;
@@ -120,8 +120,8 @@ namespace GalaxyEggbert::Game
         }
     }
 
-    void EffectParticles::Feed(int objectIndex, ParticleKind kind, SceneSheet sheet, const CnaEngine::Graphics::UvRect& uv,
-                               const Vector3& center)
+    void EffectParticles::Feed(int objectIndex, ParticleKind kind, SceneSheet sheet, const Render::UvRect& uv,
+                               const Vec3& center)
     {
         if (m_objectsFrozen)
         {
@@ -146,7 +146,7 @@ namespace GalaxyEggbert::Game
                 for (int step = 0; step < back; ++step)
                 {
                     p.velocity = p.velocity * p.drag;
-                    p.velocity.Y -= p.gravity;
+                    p.velocity.y -= p.gravity;
                     p.position += p.velocity;
                     p.size = std::max(0.02f, p.size + p.growth);
                     p.rotation += p.spin;
@@ -156,8 +156,8 @@ namespace GalaxyEggbert::Game
         }
     }
 
-    void EffectParticles::Burst(ParticleKind kind, int seed, SceneSheet sheet, const CnaEngine::Graphics::UvRect& uv,
-                                const Vector3& center, int count, const Color& tint)
+    void EffectParticles::Burst(ParticleKind kind, int seed, SceneSheet sheet, const Render::UvRect& uv,
+                                const Vec3& center, int count, const Color& tint)
     {
         if (m_stepped > 0 && count > 0)
         {
@@ -176,7 +176,7 @@ namespace GalaxyEggbert::Game
     }
 
     void EffectParticles::Emit(int objectIndex, int tick, ParticleKind kind, SceneSheet sheet,
-                               const CnaEngine::Graphics::UvRect& uv, const Vector3& center, int burst, const Color& tint)
+                               const Render::UvRect& uv, const Vec3& center, int burst, const Color& tint)
     {
         if (m_particles.size() >= kMaxParticles)
         {
@@ -204,7 +204,7 @@ namespace GalaxyEggbert::Game
             p.sheet = sheet;
             p.uv = uv;
             p.tint = tint;
-            const Vector3 direction = Direction(random(piece, 0), random(piece, 1));
+            const Vec3 direction = Direction(random(piece, 0), random(piece, 1));
             p.rotation = random(piece, 2) * 6.28318530718f;
             p.spin = Between(-0.12f, 0.12f, random(piece, 3));
             switch (kind)
@@ -213,7 +213,7 @@ namespace GalaxyEggbert::Game
                     // Pieces of the blast thrown out in every direction, slowing, rising a little as hot
                     // air does, growing as they burn out.
                     p.position = center + direction * Between(0.05f, 0.2f, random(piece, 4));
-                    p.velocity = direction * Between(0.025f, 0.06f, random(piece, 5)) + Vector3(0.0f, 0.01f, 0.0f);
+                    p.velocity = direction * Between(0.025f, 0.06f, random(piece, 5)) + Vec3(0.0f, 0.01f, 0.0f);
                     p.drag = 0.92f;
                     p.gravity = -0.001f;
                     p.size = Between(0.28f, 0.46f, random(piece, 6));
@@ -222,8 +222,8 @@ namespace GalaxyEggbert::Game
                     break;
                 case ParticleKind::Splash:
                     // Drops thrown up and out, falling back.
-                    p.position = center + Vector3(direction.X * 0.25f, -0.2f, direction.Z * 0.25f);
-                    p.velocity = Vector3(direction.X * 0.035f, Between(0.07f, 0.13f, random(piece, 5)), direction.Z * 0.035f);
+                    p.position = center + Vec3(direction.x * 0.25f, -0.2f, direction.z * 0.25f);
+                    p.velocity = Vec3(direction.x * 0.035f, Between(0.07f, 0.13f, random(piece, 5)), direction.z * 0.035f);
                     p.drag = 0.985f;
                     p.gravity = 0.0085f;
                     p.size = Between(0.32f, 0.5f, random(piece, 6));
@@ -233,7 +233,7 @@ namespace GalaxyEggbert::Game
                 case ParticleKind::Sparkle:
                     // Sparks drifting off and up from the sparkle, twinkling smaller.
                     p.position = center + direction * 0.15f;
-                    p.velocity = direction * 0.02f + Vector3(0.0f, 0.01f, 0.0f);
+                    p.velocity = direction * 0.02f + Vec3(0.0f, 0.01f, 0.0f);
                     p.drag = 0.95f;
                     p.gravity = -0.0004f;
                     p.size = Between(0.22f, 0.36f, random(piece, 6));
@@ -242,10 +242,10 @@ namespace GalaxyEggbert::Game
                     break;
                 case ParticleKind::Dust:
                     // Kicked up round his feet, spreading low and slowing, swelling as it thins.
-                    p.position = center + Vector3(direction.X * 0.25f, 0.05f, direction.Z * 0.25f);
-                    p.velocity = Vector3(direction.X * Between(0.018f, 0.04f, random(piece, 5)),
+                    p.position = center + Vec3(direction.x * 0.25f, 0.05f, direction.z * 0.25f);
+                    p.velocity = Vec3(direction.x * Between(0.018f, 0.04f, random(piece, 5)),
                                          Between(0.006f, 0.02f, random(piece, 4)),
-                                         direction.Z * Between(0.018f, 0.04f, random(piece, 5)));
+                                         direction.z * Between(0.018f, 0.04f, random(piece, 5)));
                     p.drag = 0.9f;
                     p.gravity = -0.0004f;
                     p.size = Between(0.5f, 0.75f, random(piece, 6));
@@ -254,8 +254,8 @@ namespace GalaxyEggbert::Game
                     break;
                 case ParticleKind::Bubble:
                     // Rising faster as it goes, wobbling a little.
-                    p.position = center + Vector3(direction.X * 0.12f, 0.0f, direction.Z * 0.12f);
-                    p.velocity = Vector3(direction.X * 0.006f, Between(0.018f, 0.03f, random(piece, 5)), direction.Z * 0.006f);
+                    p.position = center + Vec3(direction.x * 0.12f, 0.0f, direction.z * 0.12f);
+                    p.velocity = Vec3(direction.x * 0.006f, Between(0.018f, 0.03f, random(piece, 5)), direction.z * 0.006f);
                     p.drag = 1.0f;
                     p.gravity = -0.0006f;
                     p.size = Between(0.5f, 0.75f, random(piece, 6));
@@ -265,9 +265,9 @@ namespace GalaxyEggbert::Game
                     break;
                 case ParticleKind::Ember:
                     // Off the lava's top, rising and drifting, burning out.
-                    p.position = center + Vector3(Between(-0.45f, 0.45f, random(piece, 4)), 0.0f,
+                    p.position = center + Vec3(Between(-0.45f, 0.45f, random(piece, 4)), 0.0f,
                                                   Between(-0.45f, 0.45f, random(piece, 8)));
-                    p.velocity = Vector3(direction.X * 0.008f, Between(0.02f, 0.04f, random(piece, 5)), direction.Z * 0.008f);
+                    p.velocity = Vec3(direction.x * 0.008f, Between(0.02f, 0.04f, random(piece, 5)), direction.z * 0.008f);
                     p.drag = 0.985f;
                     p.gravity = -0.0002f;
                     p.size = Between(0.45f, 0.65f, random(piece, 6));
@@ -293,7 +293,7 @@ namespace GalaxyEggbert::Game
         }
     }
 
-    void EffectParticles::Append(std::vector<SceneBillboardBatch>& batches, const Vector3& right, const Vector3& up,
+    void EffectParticles::Append(std::vector<SceneBillboardBatch>& batches, const Vec3& right, const Vec3& up,
                                  float lag) const
     {
         for (const auto& p : m_particles)
@@ -312,7 +312,7 @@ namespace GalaxyEggbert::Game
             const float particleLag = m_objectsFrozen && p.sourceObject >= 0 ? 0.0f : lag;
             quad.center = p.position - p.velocity * particleLag;
             const float size = std::max(0.01f, p.size - p.growth * particleLag);
-            quad.size = Vector2(size, size);
+            quad.size = Vec2(size, size);
             quad.right = right;
             quad.up = up;
             quad.uv = p.uv;

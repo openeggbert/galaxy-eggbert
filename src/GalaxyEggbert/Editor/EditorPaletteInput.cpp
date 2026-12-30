@@ -1,6 +1,6 @@
 #include "EditorPaletteInput.hpp"
 
-#include <Microsoft/Xna/Framework/Input/ButtonState.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
 
 namespace GalaxyEggbert::Editor
 {
@@ -55,24 +55,23 @@ namespace GalaxyEggbert::Editor
     }
 
     bool EditorPaletteInput::IsOverControl(
-        const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        const Input::MouseState& mouse,
         const EditorPaletteLayout& layout, const State& state,
         int viewportWidth, int viewportHeight) const noexcept
     {
         return HitTest(
-                   static_cast<float>(mouse.getXProperty()), static_cast<float>(mouse.getYProperty()),
+                   static_cast<float>(mouse.x), static_cast<float>(mouse.y),
                    layout, state, viewportWidth, viewportHeight).hit != HitKind::None;
     }
 
     EditorPaletteInput::Result EditorPaletteInput::Update(
-        const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        const Input::MouseState& mouse,
         const EditorPaletteLayout& layout, const State& state,
         int viewportWidth, int viewportHeight)
     {
-        using Microsoft::Xna::Framework::Input::ButtonState;
-        const bool mouseDown = mouse.getLeftButtonProperty() == ButtonState::Pressed;
-        const float x = static_cast<float>(mouse.getXProperty());
-        const float y = static_cast<float>(mouse.getYProperty());
+        const bool mouseDown = mouse.left;
+        const float x = static_cast<float>(mouse.x);
+        const float y = static_cast<float>(mouse.y);
 
         if (mouseDown && !mouseWasDown_)
         {

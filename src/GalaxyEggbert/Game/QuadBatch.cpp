@@ -1,6 +1,10 @@
 #include "QuadBatch.hpp"
 
-#include <Microsoft/Xna/Framework/Matrix.hpp>
+#include <GalaxyEggbert/Math/Matrix.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 
 #include <cmath>
 
@@ -11,7 +15,7 @@ namespace GalaxyEggbert::Game::QuadBatch
         return x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1;
     }
 
-    void AppendQuadUv(CnaEngine::Graphics::MeshBuilder& mesh,
+    void AppendQuadUv(Render::MeshBuilder& mesh,
                       float x0, float y0, float x1, float y1,
                       float u0, float v0, float u1, float v1)
     {
@@ -22,7 +26,7 @@ namespace GalaxyEggbert::Game::QuadBatch
         mesh.AddQuad(c0, c1, c2, c3);
     }
 
-    void AppendRotatedQuadUv(CnaEngine::Graphics::MeshBuilder& mesh,
+    void AppendRotatedQuadUv(Render::MeshBuilder& mesh,
                              float centerX, float centerY, float halfW, float halfH,
                              float rotationDegrees,
                              float u0, float v0, float u1, float v1)
@@ -48,9 +52,9 @@ namespace GalaxyEggbert::Game::QuadBatch
         mesh.AddQuad(c0, c1, c2, c3);
     }
 
-    void FlushQuads(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                    Microsoft::Xna::Framework::Graphics::BasicEffect& effect,
-                    std::unique_ptr<CnaEngine::Graphics::GpuMesh>& renderer,
+    void FlushQuads(Render::Device& device,
+                    Render::Material& material,
+                    std::unique_ptr<Render::Mesh>& renderer,
                     const std::vector<Quad>& quads, int viewportW, int viewportH,
                     float alpha)
     {
@@ -68,25 +72,24 @@ namespace GalaxyEggbert::Game::QuadBatch
                 AppendQuadUv(mesh, q.x0, q.y0, q.x1, q.y1, q.u0, q.v0, q.u1, q.v1);
         }
 
-        effect.World = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-        effect.View = Microsoft::Xna::Framework::Matrix::getIdentityProperty();
-        effect.Projection = Microsoft::Xna::Framework::Matrix::CreateOrthographicOffCenter(
+        material.world = Math::Mat4::Identity();
+        material.view = Math::Mat4::Identity();
+        material.projection = Math::OrthographicOffCenter(
             0.0f, static_cast<float>(viewportW), static_cast<float>(viewportH), 0.0f, 0.0f, 1.0f);
-        effect.setAlphaProperty(alpha);
-        // BasicEffect premultiplies its colour by Alpha, as XNA's stock effects do, while every
-        // overlay here blends NonPremultiplied over straight-alpha PNGs: the colour was scaled by
-        // alpha twice, so the menu's 0.3 panels came out a dark veil where the original's
+        material.alpha = alpha;
+        // A Material multiplies its colour by its alpha, while every overlay here is drawn with
+        // Blend::Alpha over straight-alpha PNGs: the colour was scaled by alpha twice, so the menu's 0.3 panels came out a dark veil where the original's
         // (premultiplied SpriteBatch) are a light one (2026-10-26, plan §10). Dividing the
         // diffuse colour by alpha leaves the texture's own colour, scaled once by the blend.
-        const auto diffuse = effect.getDiffuseColorProperty();
+        const auto diffuse = material.diffuse;
         if (alpha > 0.0f && alpha < 1.0f)
         {
-            effect.setDiffuseColorProperty(diffuse * (1.0f / alpha));
+            material.diffuse = diffuse * (1.0f / alpha);
         }
 
-        renderer = UploadTexturedMesh(device, mesh.Mesh());
-        renderer->Draw(device, effect);
-        effect.setAlphaProperty(1.0f);
-        effect.setDiffuseColorProperty(diffuse);
+        renderer = UploadTexturedMesh(mesh.Mesh());
+        renderer->Draw(device, material);
+        material.alpha = 1.0f;
+        material.diffuse = diffuse;
     }
 }

@@ -12,16 +12,16 @@
 #include "ObjectPathRenderer.hpp"
 #include "EditorVariants.hpp"
 
-#include <CnaEngine/Graphics/Camera.hpp>
-#include <CnaEngine/Graphics/DebugDraw.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/Camera.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
 #include <GalaxyEggbert/MoveObjectRecord.hpp>
 #include <GalaxyEggbert/Worlds/Block.hpp>
 #include <GalaxyEggbert/Worlds/World.hpp>
-#include <Microsoft/Xna/Framework/Graphics/GraphicsDevice.hpp>
 
 #include <random>
-#include <Microsoft/Xna/Framework/Input/Keyboard.hpp>
-#include <Microsoft/Xna/Framework/Input/Mouse.hpp>
 
 #include <cstdint>
 #include <filesystem>
@@ -96,7 +96,7 @@ namespace GalaxyEggbert::Editor
             browserScreen_.SetFocusHighlight(galaxyView_ ? std::nullopt : rect);
         }
         [[nodiscard]] bool InGalaxyView() const noexcept { return galaxyView_; }
-        void TypeKey(Microsoft::Xna::Framework::Input::Keys key, bool shift) { galaxyScreen_.TypeKey(key, shift); }
+        void TypeKey(Input::Key key, bool shift) { galaxyScreen_.TypeKey(key, shift); }
         [[nodiscard]] bool ShowsGalaxy() const noexcept { return galaxyView_; }
         void ShowSlots() noexcept { galaxyView_ = false; }
 
@@ -136,11 +136,11 @@ namespace GalaxyEggbert::Editor
 
         // Drives the browser screen while IsBrowsing() is true -- no World
         // needed (there isn't one loaded yet).
-        [[nodiscard]] BrowserRequest UpdateBrowsing(const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        [[nodiscard]] BrowserRequest UpdateBrowsing(const Input::MouseState& mouse,
                                                     int viewportWidth, int viewportHeight,
                                                     bool backPressed = false);
 
-        void DrawBrowsing(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        void DrawBrowsing(Render::Device& device,
                           int viewportWidth, int viewportHeight);
 
         // Called once the caller has actually loaded/created the requested
@@ -210,10 +210,10 @@ namespace GalaxyEggbert::Editor
         // Palette presses are consumed before world editing. The visible
         // Stop sign returns to the browser, with a second press required
         // while unsaved changes exist; the dice saves and starts play-test.
-        void Update(const Microsoft::Xna::Framework::Input::KeyboardState& keyboard,
-                    const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        void Update(const Input::KeyboardState& keyboard,
+                    const Input::MouseState& mouse,
                     float dt, int viewportWidth, int viewportHeight,
-                    CnaEngine::Graphics::Camera& camera,
+                    Render::Camera& camera,
                     Worlds::World& world, const Navigation& navigation = {});
 
         // True exactly once, right after an Update() call that placed or
@@ -228,7 +228,7 @@ namespace GalaxyEggbert::Editor
         // The point the last Update() aimed the camera at (one unit ahead of
         // it): the camera's view is XNA's CreateLookAt of its position and
         // this point.
-        [[nodiscard]] const Microsoft::Xna::Framework::Vector3& CameraTarget() const noexcept
+        [[nodiscard]] const Math::Vec3& CameraTarget() const noexcept
         {
             return cameraTarget_;
         }
@@ -236,18 +236,22 @@ namespace GalaxyEggbert::Editor
         // What the editor draws in the world, depth-tested against it: the objects' path ends (the 1 and
         // 2 cubes), the cell under the cursor or the box, the red selection's box. Drawn with the world,
         // into its target (with the 3D effects the world goes into one of its own, its depth there).
-        void DrawWorldOverlays(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                               const CnaEngine::Graphics::Camera& camera, const Worlds::World& world);
+        void DrawWorldOverlays(Render::Device& device,
+                               const Render::Camera& camera, const Worlds::World& world);
         // Its status lines and palette, over the finished frame; the world's axes' names.
-        void Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                  const CnaEngine::Graphics::Camera& camera,
+        void Draw(Render::Device& device,
+                  const Render::Camera& camera,
                   int viewportWidth, int viewportHeight, const Worlds::World& world);
 
+        // The view turns with the mouse (its right button held): the game captures it meanwhile
+        // (InputDevices::CaptureMouse).
+        [[nodiscard]] bool LooksWithMouse() const noexcept { return mouseLookHeldLastFrame_; }
+
     private:
-        void DrawWorldAxes(Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
-                           const CnaEngine::Graphics::Camera& camera, const Worlds::World& world);
+        void DrawWorldAxes(Render::Device& device,
+                           const Render::Camera& camera, const Worlds::World& world);
         [[nodiscard]] std::vector<EditorPaletteRenderer::State::ViewLabel> AxisLabels(
-            const CnaEngine::Graphics::Camera& camera, int viewportWidth, int viewportHeight,
+            const Render::Camera& camera, int viewportWidth, int viewportHeight,
             const Worlds::World& world) const;
 
         struct FrameInput
@@ -281,24 +285,24 @@ namespace GalaxyEggbert::Editor
             bool stopHeld = false;
         };
 
-        [[nodiscard]] Microsoft::Xna::Framework::Vector3 UpdateCamera(
-            const Microsoft::Xna::Framework::Input::KeyboardState& keyboard,
-            const Microsoft::Xna::Framework::Input::MouseState& mouse,
-            float dt, CnaEngine::Graphics::Camera& camera, const Navigation& navigation);
+        [[nodiscard]] Math::Vec3 UpdateCamera(
+            const Input::KeyboardState& keyboard,
+            const Input::MouseState& mouse,
+            float dt, Render::Camera& camera, const Navigation& navigation);
         [[nodiscard]] bool UpdatePlacementOffset(
-            const Microsoft::Xna::Framework::Input::KeyboardState& keyboard,
+            const Input::KeyboardState& keyboard,
             EditorPalette::Action paletteAction);
         // The ray through the cursor (the mouse, or the touch point: SDL turns a touch into mouse
         // events). While the right button turns the view the cursor is captured, so the centre aims.
-        [[nodiscard]] Microsoft::Xna::Framework::Vector3 AimDirection(
-            const Microsoft::Xna::Framework::Vector3& forward,
-            const Microsoft::Xna::Framework::Input::MouseState& mouse,
-            int viewportWidth, int viewportHeight, const CnaEngine::Graphics::Camera& camera) const;
-        void AimAt(const Worlds::World& world, const Microsoft::Xna::Framework::Vector3& direction);
+        [[nodiscard]] Math::Vec3 AimDirection(
+            const Math::Vec3& forward,
+            const Input::MouseState& mouse,
+            int viewportWidth, int viewportHeight, const Render::Camera& camera) const;
+        void AimAt(const Worlds::World& world, const Math::Vec3& direction);
         void UpdatePlacementPreview(const Worlds::World& world);
         [[nodiscard]] FrameInput ReadFrameInput(
-            const Microsoft::Xna::Framework::Input::KeyboardState& keyboard,
-            const Microsoft::Xna::Framework::Input::MouseState& mouse,
+            const Input::KeyboardState& keyboard,
+            const Input::MouseState& mouse,
             EditorPalette::UpdateResult paletteResult) const;
         void UpdateBoxPreview(const Worlds::World& world);
         [[nodiscard]] bool HandlePlacement(const FrameInput& input, Worlds::World& world);
@@ -342,7 +346,7 @@ namespace GalaxyEggbert::Editor
         // The status lines over the view: the pending end's prompt, the keys (H).
         [[nodiscard]] std::vector<std::string> StatusLines() const;
         [[nodiscard]] bool HandleObjectEditing(
-            const FrameInput& input, CnaEngine::Graphics::Camera& camera,
+            const FrameInput& input, Render::Camera& camera,
             int viewportWidth, int viewportHeight, Worlds::World& world);
         void RemoveObjectWithHistory(
             Worlds::World& world, const MoveObjectRecord& record,
@@ -354,7 +358,7 @@ namespace GalaxyEggbert::Editor
         float camX_ = 50.0f;
         float camY_ = 15.0f;
         float camZ_ = 50.0f;
-        Microsoft::Xna::Framework::Vector3 cameraTarget_{0.0f, 0.0f, 0.0f};
+        Math::Vec3 cameraTarget_{0.0f, 0.0f, 0.0f};
         float yaw_ = 0.0f;   // radians; matches BlupiController's own convention:
                              // forward = (sin(yaw), -cos(yaw)) in the XZ plane, yaw 0 = facing -Z.
         float pitch_ = -0.35f; // radians, negative = looking down toward the terrain
@@ -433,7 +437,7 @@ namespace GalaxyEggbert::Editor
         EditCommandStack commandStack_;
         EditorPalette palette_;
         ObjectPathRenderer pathEndpoints_;
-        CnaEngine::Graphics::DebugDraw worldAxes_; // the world's bounds, X red, Y green, Z blue
+        Render::Lines worldAxes_; // the world's bounds, X red, Y green, Z blue
         VariantCycler variants_; // the original's variant families (ED-0001)
         VariantCycler bigDecorVariants_{BigDecorVariantFamilies()}; // ED-0006
         // The auto-tiler's dice (AutoTile.hpp: the original's random twins of a variant).

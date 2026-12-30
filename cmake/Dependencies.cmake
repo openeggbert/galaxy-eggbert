@@ -1,0 +1,58 @@
+# The libraries the game is built with, all of them Git submodules pinned to a release
+# (docs/provenance/DEPENDENCIES.md has their versions and licences):
+#
+#   third_party/meta-gl     meta-gl::meta-gl          the OpenGL functions, loaded and typed
+#   third_party/SDL         SDL3::SDL3                window, input, files, sound device
+#   third_party/SDL_mixer   SDL3_mixer::SDL3_mixer    decoding and mixing the sounds and the music
+
+foreach(_ge_submodule meta-gl SDL SDL_mixer)
+    if(GALAXY_EGGBERT_SYSTEM_SDL AND NOT _ge_submodule STREQUAL "meta-gl")
+        continue()
+    endif()
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/${_ge_submodule}/CMakeLists.txt")
+        message(FATAL_ERROR "third_party/${_ge_submodule} is empty. Fetch the submodules first:\n"
+                            "  git submodule update --init")
+    endif()
+endforeach()
+
+add_subdirectory(third_party/meta-gl EXCLUDE_FROM_ALL SYSTEM)
+
+if(GALAXY_EGGBERT_SYSTEM_SDL)
+    find_package(SDL3 3.4 REQUIRED CONFIG)
+    find_package(SDL3_mixer 3.2 REQUIRED CONFIG)
+    return()
+endif()
+
+# SDL inside the game's own file, so that nothing has to be found when it starts. Android is the
+# exception: SDL's Java side loads libSDL3.so by its name.
+if(ANDROID)
+    set(SDL_SHARED ON CACHE BOOL "" FORCE)
+    set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+else()
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+endif()
+set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
+add_subdirectory(third_party/SDL EXCLUDE_FROM_ALL SYSTEM)
+
+# The game's sounds are WAV and its music is Ogg Vorbis: only those two decoders, both of which
+# SDL_mixer has in its own sources.
+set(SDLMIXER_VENDORED ON CACHE BOOL "" FORCE)
+set(SDLMIXER_DEPS_SHARED OFF CACHE BOOL "" FORCE)
+set(SDLMIXER_TESTS OFF CACHE BOOL "" FORCE)
+set(SDLMIXER_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(SDLMIXER_INSTALL OFF CACHE BOOL "" FORCE)
+set(SDLMIXER_WAVE ON CACHE BOOL "" FORCE)
+set(SDLMIXER_VORBIS_STB ON CACHE BOOL "" FORCE)
+foreach(_ge_unused AIFF VOC AU FLAC FLAC_LIBFLAC FLAC_DRFLAC GME MOD MOD_XMP MP3 MP3_DRMP3
+                   MP3_MPG123 MIDI MIDI_TIMIDITY MIDI_FLUIDSYNTH OPUS VORBIS_VORBISFILE
+                   VORBIS_TREMOR WAVPACK)
+    set(SDLMIXER_${_ge_unused} OFF CACHE BOOL "" FORCE)
+endforeach()
+set(_ge_shared_libraries "${BUILD_SHARED_LIBS}")
+set(BUILD_SHARED_LIBS OFF)
+add_subdirectory(third_party/SDL_mixer EXCLUDE_FROM_ALL SYSTEM)
+set(BUILD_SHARED_LIBS "${_ge_shared_libraries}")

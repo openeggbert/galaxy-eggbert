@@ -2,16 +2,11 @@
 
 #include <GalaxyEggbert/Editor/CustomWorldStorage.hpp>
 #include <GalaxyEggbert/Game/UserFolder.hpp>
-
-#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
-#include <Microsoft/Xna/Framework/Storage/StorageDevice.hpp>
-#endif
-
-// On Android the Java side starts the game through SDL_main: CNA's entry point header renames
-// main() to it (empty on the other platforms).
-#include <CNA/Platform/Entrypoint.hpp>
+#include <GalaxyEggbert/Platform/PlayerFolder.hpp>
 
 #if defined(__ANDROID__)
+// On Android the Java side starts the game through SDL_main: this header renames main() to it.
+#include <SDL3/SDL_main.h>
 #include "AndroidAssets.hpp"
 #endif
 
@@ -28,8 +23,7 @@ namespace
     int RunGame(int argc, char** argv);
 
     // The player's folder (UserFolder.hpp): `--user DIR`, else GALAXY_USER_DIR (the test scripts:
-    // their run folder), else the system's per-user folder, CNA's StorageDevice root for
-    // "Galaxy Eggbert". A player of an earlier build keeps the files it kept in the working folder:
+    // their run folder), else the system's per-user folder (Platform::PlayerFolder). A player of an earlier build keeps the files it kept in the working folder:
     // they are copied over the first time (nothing is moved or overwritten). The web keeps /save,
     // Android its private storage (the working folder).
     void ChooseUserFolder(int argc, char** argv)
@@ -53,17 +47,7 @@ namespace
         }
         else
         {
-            try
-            {
-                Microsoft::Xna::Framework::Storage::StorageDevice::SetAppNameEXT("Galaxy Eggbert");
-                folder = fs::path(Microsoft::Xna::Framework::Storage::StorageDevice::GetStorageRootEXT());
-            }
-            catch (const std::exception& failure)
-            {
-                std::cerr << "GalaxyEggbertCNA: no per-user folder (" << failure.what()
-                          << "), keeping the player's files in the working folder." << std::endl;
-                return;
-            }
+            folder = GalaxyEggbert::Platform::PlayerFolder("Galaxy Eggbert");
         }
         folder = folder.lexically_normal();
         fs::create_directories(folder, error);
@@ -112,8 +96,8 @@ namespace
 int RunGame(int argc, char** argv)
 {
 #if defined(__ANDROID__)
-    GalaxyEggbert::CNA::RedirectStdioToLogcat();
-    if (!GalaxyEggbert::CNA::PrepareAndroidAssets())
+    GalaxyEggbert::App::RedirectStdioToLogcat();
+    if (!GalaxyEggbert::App::PrepareAndroidAssets())
     {
         return 1;
     }
@@ -127,7 +111,7 @@ int RunGame(int argc, char** argv)
                   << GalaxyEggbert::Editor::CampaignEditsDir().generic_string() << ")." << std::endl;
 #endif
     ChooseUserFolder(argc, argv);
-    auto* game = new GalaxyEggbert::CNA::GalaxyEggbertGame();
+    auto* game = new GalaxyEggbert::App::GalaxyEggbertGame();
     // Main-menu demos (DemoReplay.hpp): `--record-demo <file>` with `--mission N` (optionally
     // `--autoplay <script>`, `--demo-ticks N`, `--demo-title <text>`) records one, `--verify-demo
     // <file>` replays one and compares its end (tools/record_demo.sh, tools/verify_demos.sh).

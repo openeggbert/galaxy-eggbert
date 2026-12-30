@@ -1,13 +1,11 @@
 #include <GalaxyEggbert/Game/PostProcess.hpp>
 
-#include <GalaxyEggbert/Game/SurfaceShaders.hpp>
-
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/DepthStencilState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/RasterizerState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/SamplerState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/Viewport.hpp>
-#include <Microsoft/Xna/Framework/Rectangle.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/ScreenLayout.hpp>
+#include <GalaxyEggbert/Render/ScreenPass.hpp>
+#include <GalaxyEggbert/Render/Shader.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <iostream>
 
@@ -15,18 +13,16 @@ namespace GalaxyEggbert::Game
 {
     namespace
     {
-        namespace Graphics = Microsoft::Xna::Framework::Graphics;
 
-        // SpriteBatch's vertices (CNA's sprite layout); the quad's corners map the source whole.
+        // Render::DrawScreenPass's vertices; the quad's corners map the source whole.
         const char* const kPostVertexSource = R"(
 layout(location = 0) in vec3 aPos;
-layout(location = 1) in vec2 aTexCoord;
-layout(location = 2) in vec4 aColor;
-uniform mat4 projection;
+layout(location = 3) in vec2 aTexCoord;
+uniform mat4 Projection;
 out vec2 TexCoord;
 void main()
 {
-    gl_Position = projection * vec4(aPos, 1.0);
+    gl_Position = Projection * vec4(aPos, 1.0);
     TexCoord = aTexCoord;
 }
 )";
@@ -132,7 +128,7 @@ void main()
         return kFxaaFragmentSource;
     }
 
-    bool PostProcess::Prepare(Graphics::GraphicsDevice& device, int width, int height)
+    bool PostProcess::Prepare(int width, int height)
     {
         if (m_failed)
         {
@@ -140,17 +136,16 @@ void main()
         }
         if (!m_composite)
         {
-            m_brightPass = CompileShaderEffect(device, "the glow's bright pass", kPostVertexSource, kBrightFragment);
-            m_blurPass = CompileShaderEffect(device, "the glow's blur", kPostVertexSource, kBlurFragment);
-            m_composite = CompileShaderEffect(device, "the glow's composite", kPostVertexSource, kCompositeFragment);
-            m_fxaa = CompileShaderEffect(device, "the edge smoothing (FXAA)", kPostVertexSource, kFxaaFragmentSource);
+            m_brightPass = Render::Shader::Compile("the glow's bright pass", kPostVertexSource, kBrightFragment);
+            m_blurPass = Render::Shader::Compile("the glow's blur", kPostVertexSource, kBlurFragment);
+            m_composite = Render::Shader::Compile("the glow's composite", kPostVertexSource, kCompositeFragment);
+            m_fxaa = Render::Shader::Compile("the edge smoothing (FXAA)", kPostVertexSource, kFxaaFragmentSource);
             if (!m_brightPass || !m_blurPass || !m_composite || !m_fxaa)
             {
                 m_failed = true;
                 return false;
             }
-            m_composite->SetUniformInt("uBloom", 1);
-            m_batch = std::make_unique<Graphics::SpriteBatch>(device);
+            m_composite->SetInt("uBloom", 1);
         }
         if (width != m_width || height != m_height || !m_scene)
         {
@@ -160,17 +155,17 @@ void main()
                 m_bright.reset();
                 m_blur.reset();
                 m_graded.reset();
-                m_scene = std::make_unique<Graphics::RenderTarget2D>(device, width, height, false, Graphics::SurfaceFormat::Color,
-                                                                     Graphics::DepthFormat::Depth24Stencil8);
+                m_scene = std::make_unique<Render::RenderTarget>(width, height, Render::ColorFormat::Rgba8,
+                                                                 Render::DepthFormat::Depth24Stencil8);
                 // The glow at a quarter of the size (a sixteenth of the pixels): blurred anyway.
                 const int halfW = std::max(1, width / 4);
                 const int halfH = std::max(1, height / 4);
-                m_bright = std::make_unique<Graphics::RenderTarget2D>(device, halfW, halfH, false, Graphics::SurfaceFormat::Color,
-                                                                      Graphics::DepthFormat::None);
-                m_blur = std::make_unique<Graphics::RenderTarget2D>(device, halfW, halfH, false, Graphics::SurfaceFormat::Color,
-                                                                    Graphics::DepthFormat::None);
-                m_graded = std::make_unique<Graphics::RenderTarget2D>(device, width, height, false,
-                                                                      Graphics::SurfaceFormat::Color, Graphics::DepthFormat::None);
+                m_bright = std::make_unique<Render::RenderTarget>(halfW, halfH, Render::ColorFormat::Rgba8,
+                                                                 Render::DepthFormat::None);
+                m_blur = std::make_unique<Render::RenderTarget>(halfW, halfH, Render::ColorFormat::Rgba8,
+                                                                 Render::DepthFormat::None);
+                m_graded = std::make_unique<Render::RenderTarget>(width, height, Render::ColorFormat::Rgba8,
+                                                                 Render::DepthFormat::None);
                 m_width = width;
                 m_height = height;
             }
@@ -184,67 +179,45 @@ void main()
         return true;
     }
 
-    bool PostProcess::Begin(Graphics::GraphicsDevice& device, const Microsoft::Xna::Framework::Color& clear, int width,
-                            int height)
+    bool PostProcess::Begin(Render::Device& device, const Math::Color& clear, int width, int height)
     {
-        const auto viewport = device.getViewportProperty();
-        m_screenWidth = viewport.getWidthProperty();
-        m_screenHeight = viewport.getHeightProperty();
         if (width <= 0 || height <= 0)
         {
-            width = m_screenWidth;
-            height = m_screenHeight;
+            width = Render::kScreenWidth;
+            height = Render::kScreenHeight;
         }
-        if (m_screenWidth <= 0 || m_screenHeight <= 0 || width <= 0 || height <= 0 || !Prepare(device, width, height))
+        if (!Prepare(width, height))
         {
             return false;
         }
-        device.SetRenderTarget(m_scene.get());
+        device.SetTarget(m_scene.get());
         device.Clear(clear);
         return true;
     }
 
-    void PostProcess::Pass(Graphics::GraphicsDevice& device, Graphics::RenderTarget2D* target, Graphics::Texture2D& source,
-                           Graphics::ShaderEffect& effect, int width, int height)
+    void PostProcess::End(Render::Device& device, bool glow)
     {
-        device.SetRenderTarget(target);
-        m_batch->Begin(Graphics::SpriteSortMode::Immediate, &Graphics::BlendState::Opaque, &Graphics::SamplerState::LinearClamp,
-                       &Graphics::DepthStencilState::None, &Graphics::RasterizerState::CullNone, &effect);
-        m_batch->Draw(source, Microsoft::Xna::Framework::Rectangle(0, 0, width, height),
-                      Microsoft::Xna::Framework::Rectangle(0, 0, source.getWidthProperty(), source.getHeightProperty()),
-                      Microsoft::Xna::Framework::Color::White);
-        m_batch->End();
-    }
+        using Render::DrawScreenPass;
+        constexpr auto kSmooth = Render::Sampler::LinearClamp;
 
-    void PostProcess::End(Graphics::GraphicsDevice& device, bool glow)
-    {
-        // The device's states as the world left them, for what is drawn after (the HUD).
-        const Graphics::BlendState blend = device.getBlendStateProperty();
-        const Graphics::DepthStencilState depth = device.getDepthStencilStateProperty();
-        const Graphics::RasterizerState raster = device.getRasterizerStateProperty();
-        const Graphics::SamplerState sampler = device.getSamplerStatesProperty()[0];
-
-        Graphics::RenderTarget2D* smoothed = m_scene.get();
+        const Render::RenderTarget* smoothed = m_scene.get();
         if (glow)
         {
-            const int halfW = m_bright->getWidthProperty();
-            const int halfH = m_bright->getHeightProperty();
-            Pass(device, m_bright.get(), *m_scene, *m_brightPass, halfW, halfH);
-            m_blurPass->SetUniformVec2("uStep", 1.0f / static_cast<float>(halfW), 0.0f);
-            Pass(device, m_blur.get(), *m_bright, *m_blurPass, halfW, halfH);
-            m_blurPass->SetUniformVec2("uStep", 0.0f, 1.0f / static_cast<float>(halfH));
-            Pass(device, m_bright.get(), *m_blur, *m_blurPass, halfW, halfH);
-            m_composite->SetTexture(1, *m_bright);
-            Pass(device, m_graded.get(), *m_scene, *m_composite, m_width, m_height);
+            device.SetTarget(m_bright.get());
+            DrawScreenPass(device, *m_brightPass, m_scene->Color(), kSmooth);
+            m_blurPass->SetVec2("uStep", 1.0f / static_cast<float>(m_bright->Width()), 0.0f);
+            device.SetTarget(m_blur.get());
+            DrawScreenPass(device, *m_blurPass, m_bright->Color(), kSmooth);
+            m_blurPass->SetVec2("uStep", 0.0f, 1.0f / static_cast<float>(m_bright->Height()));
+            device.SetTarget(m_bright.get());
+            DrawScreenPass(device, *m_blurPass, m_blur->Color(), kSmooth);
+            m_composite->SetTexture(device, 1, m_bright->Color());
+            device.SetTarget(m_graded.get());
+            DrawScreenPass(device, *m_composite, m_scene->Color(), kSmooth);
             smoothed = m_graded.get();
         }
-        device.SetRenderTarget(nullptr);
-        m_fxaa->SetUniformVec2("uTexel", 1.0f / static_cast<float>(m_width), 1.0f / static_cast<float>(m_height));
-        Pass(device, nullptr, *smoothed, *m_fxaa, m_screenWidth, m_screenHeight);
-
-        device.setBlendStateProperty(blend);
-        device.setDepthStencilStateProperty(depth);
-        device.setRasterizerStateProperty(raster);
-        device.getSamplerStatesProperty()[0] = sampler;
+        m_fxaa->SetVec2("uTexel", 1.0f / static_cast<float>(m_width), 1.0f / static_cast<float>(m_height));
+        device.SetTarget(nullptr);
+        DrawScreenPass(device, *m_fxaa, smoothed->Color(), kSmooth);
     }
 }

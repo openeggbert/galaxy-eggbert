@@ -19,7 +19,7 @@ namespace
     using GalaxyEggbert::Game::SelectSceneLights;
     using GalaxyEggbert::Worlds::Block;
     using GalaxyEggbert::Worlds::World;
-    using Microsoft::Xna::Framework::Vector3;
+    using GalaxyEggbert::Math::Vec3;
 
     int failures = 0;
 
@@ -50,9 +50,9 @@ namespace
     }
 
     // The top face of the cell (x, y, z) as four corner vertices facing +Y.
-    CnaEngine::Graphics::MeshData TopFace(float x, float y, float z)
+    GalaxyEggbert::Render::MeshData TopFace(float x, float y, float z)
     {
-        CnaEngine::Graphics::MeshData mesh;
+        GalaxyEggbert::Render::MeshData mesh;
         for (const float dx : {-0.5f, 0.5f})
         {
             for (const float dz : {-0.5f, 0.5f})
@@ -64,9 +64,9 @@ namespace
         return mesh;
     }
 
-    float Grey(const CnaEngine::Graphics::MeshData& mesh, std::size_t i)
+    float Grey(const GalaxyEggbert::Render::MeshData& mesh, std::size_t i)
     {
-        return static_cast<float>(mesh.colors[i].getRProperty()) / 255.0f;
+        return static_cast<float>(mesh.colors[i].r) / 255.0f;
     }
 }
 
@@ -91,34 +91,34 @@ int main()
     Check(!GroundBelow(world, 60.0f, 6.0f, 8.0f, 0, 0), "no ground outside the world");
 
     const auto standing = PlaceShadow(world, 8.0f, 5.5f, 8.0f, 0.34f, 0.55f, true, 0, 0);
-    Check(standing && Near(standing->center.X, 8.0f) && Near(standing->center.Y, 5.5f) &&
+    Check(standing && Near(standing->center.x, 8.0f) && Near(standing->center.y, 5.5f) &&
               Near(standing->strength, 0.55f) && Near(standing->radius, 0.34f) && standing->model,
           "standing on it: the shadow under his feet, whole and as wide as he is");
 
     const auto jumping = PlaceShadow(world, 8.0f, 8.5f, 8.0f, 0.34f, 0.55f, false, 0, 0);
     const auto& light = GalaxyEggbert::Game::kTerrainLight;
-    Check(jumping && Near(jumping->center.X, 8.0f + light.directionX / -light.directionY * 3.0f) &&
-              Near(jumping->center.Z, 8.0f + light.directionZ / -light.directionY * 3.0f) &&
-              Near(jumping->center.Y, 5.5f),
+    Check(jumping && Near(jumping->center.x, 8.0f + light.directionX / -light.directionY * 3.0f) &&
+              Near(jumping->center.z, 8.0f + light.directionZ / -light.directionY * 3.0f) &&
+              Near(jumping->center.y, 5.5f),
           "three blocks up: the shadow thrown along the sun's way onto the floor");
     Check(jumping && jumping->strength < standing->strength && jumping->radius > standing->radius,
           "higher: paler and wider");
     Check(!PlaceShadow(world, 8.0f, 16.0f, 8.0f, 0.34f, 0.55f, false, 0, 0), "ten blocks up and more: none");
 
     // --- Lights ---------------------------------------------------------------------------------------
-    const Vector3 target(0.0f, 0.0f, 0.0f);
+    const Vec3 target(0.0f, 0.0f, 0.0f);
     std::vector<ScenePointLight> blasts;
     for (const float x : {1.0f, 1.5f, 2.0f, 9.0f})
     {
-        const Vector3 at(x, 0.0f, 0.0f);
+        const Vec3 at(x, 0.0f, 0.0f);
         if (!NearAnyLight(blasts, at, 3.0f))
         {
-            blasts.push_back(ScenePointLight{at, Vector3(1.0f, 0.6f, 0.3f), 4.5f});
+            blasts.push_back(ScenePointLight{at, Vec3(1.0f, 0.6f, 0.3f), 4.5f});
         }
     }
     Check(blasts.size() == 2, "a blast of three objects together is one light, one apart its own");
 
-    std::vector<Vector3> lava;
+    std::vector<Vec3> lava;
     for (int x = 0; x < 12; ++x)
     {
         lava.emplace_back(static_cast<float>(x), 0.0f, 0.0f);
@@ -130,22 +130,22 @@ int main()
     {
         for (std::size_t j = i + 1; j < chosen.size(); ++j)
         {
-            spaced = spaced && std::fabs(chosen[i].X - chosen[j].X) >= 3.0f;
+            spaced = spaced && std::fabs(chosen[i].x - chosen[j].x) >= 3.0f;
         }
     }
-    Check(chosen.size() == 4 && spaced && Near(chosen[0].X, 0.0f), "four lava lights, the nearest first, three blocks apart");
+    Check(chosen.size() == 4 && spaced && Near(chosen[0].x, 0.0f), "four lava lights, the nearest first, three blocks apart");
 
     std::vector<ScenePointLight> weak;
     for (int i = 0; i < 10; ++i)
     {
-        weak.push_back(ScenePointLight{Vector3(static_cast<float>(i), 0.0f, 0.0f), Vector3(1.0f, 0.4f, 0.1f), 3.5f});
+        weak.push_back(ScenePointLight{Vec3(static_cast<float>(i), 0.0f, 0.0f), Vec3(1.0f, 0.4f, 0.1f), 3.5f});
     }
-    weak.push_back(ScenePointLight{Vector3(50.0f, 0.0f, 0.0f), Vector3(1.0f, 1.0f, 1.0f), 3.0f});
-    std::vector<ScenePointLight> strong{ScenePointLight{Vector3(20.0f, 0.0f, 0.0f), Vector3(1.0f, 1.0f, 1.0f), 6.0f}};
+    weak.push_back(ScenePointLight{Vec3(50.0f, 0.0f, 0.0f), Vec3(1.0f, 1.0f, 1.0f), 3.0f});
+    std::vector<ScenePointLight> strong{ScenePointLight{Vec3(20.0f, 0.0f, 0.0f), Vec3(1.0f, 1.0f, 1.0f), 6.0f}};
     const auto lights = SelectSceneLights(target, strong, weak, 8);
-    Check(lights.size() == 8 && Near(lights[0].position.X, 20.0f) && Near(lights[1].position.X, 0.0f),
+    Check(lights.size() == 8 && Near(lights[0].position.x, 20.0f) && Near(lights[1].position.x, 0.0f),
           "eight lights: the strong one first, then the nearest weak ones");
-    Check(std::none_of(lights.begin(), lights.end(), [](const ScenePointLight& l) { return l.position.X > 30.0f; }),
+    Check(std::none_of(lights.begin(), lights.end(), [](const ScenePointLight& l) { return l.position.x > 30.0f; }),
           "none beyond 30 blocks");
 
     // --- Ambient occlusion ----------------------------------------------------------------------------
@@ -169,7 +169,7 @@ int main()
     Check(Near(Grey(corner, 3), 0.56f, 0.01f) && Grey(corner, 3) < Grey(corner, 2), "shut in by three cells: 0.56");
 
     // A vertex off the grid (a plate, a relief) is left white.
-    CnaEngine::Graphics::MeshData plate;
+    GalaxyEggbert::Render::MeshData plate;
     plate.positions.emplace_back(8.3f, 5.5f, 8.1f);
     plate.normals.emplace_back(0.0f, 1.0f, 0.0f);
     BakeAmbientOcclusion(plate, room, coverage, 0, 0);
@@ -189,7 +189,7 @@ int main()
         "nonsense line\n");
     const auto materials = GalaxyEggbert::Game::ReadProceduralMaterials(text);
     const auto* palm = GalaxyEggbert::Game::FindPartMaterial(materials, "bd_plante1a_rd_be5f1e");
-    Check(palm != nullptr && palm->hasColour && Near(palm->colour.X, 0.766f), "a part finds its material by its colour suffix");
+    Check(palm != nullptr && palm->hasColour && Near(palm->colour.x, 0.766f), "a part finds its material by its colour suffix");
     Check(palm != nullptr && palm->layerCount == 2 &&
               palm->layers[0].pattern == GalaxyEggbert::Game::MaterialPattern::Marble &&
               palm->layers[1].pattern == GalaxyEggbert::Game::MaterialPattern::Wood && palm->layers[1].axis == 1,

@@ -80,7 +80,7 @@ namespace GalaxyEggbert::Editor
     }
 
     bool EditorPalette::IsPointerOverControl(
-        const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        const Input::MouseState& mouse,
         int viewportWidth, int viewportHeight) const
     {
         const EditorPaletteInput::State inputState{
@@ -92,7 +92,7 @@ namespace GalaxyEggbert::Editor
     }
 
     EditorPalette::UpdateResult EditorPalette::Update(
-        const Microsoft::Xna::Framework::Input::MouseState& mouse,
+        const Input::MouseState& mouse,
         int viewportWidth, int viewportHeight, float elapsedSeconds)
     {
         notYetImplementedSeconds_ = std::max(
@@ -237,7 +237,7 @@ namespace GalaxyEggbert::Editor
     }
 
     void EditorPalette::Draw(
-        Microsoft::Xna::Framework::Graphics::GraphicsDevice& device,
+        Render::Device& device,
         int viewportWidth, int viewportHeight, bool stopConfirmArmed,
         bool hasPlacementPreview,
         int placementX, int placementY, int placementZ,

@@ -1,55 +1,55 @@
 #include "EditorDeviceControls.hpp"
-#include <GalaxyEggbert/Game/TextureScale.hpp>
+#include <GalaxyEggbert/Game/ScaledTexture.hpp>
 
 #include <GalaxyEggbert/Game/Localization.hpp>
 #include <GalaxyEggbert/Game/TextMetrics.hpp>
-#include <Microsoft/Xna/Framework/Graphics/BasicEffect.hpp>
-#include <Microsoft/Xna/Framework/Graphics/BlendState.hpp>
-#include <Microsoft/Xna/Framework/Graphics/Texture2D.hpp>
-#include <Microsoft/Xna/Framework/Input/Keys.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
+#include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/Material.hpp>
+#include <GalaxyEggbert/Render/Mesh.hpp>
+#include <GalaxyEggbert/Render/Texture.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <unordered_set>
 
 namespace GalaxyEggbert::Editor
 {
 namespace
 {
-using Keys = Microsoft::Xna::Framework::Input::Keys;
+using Input::Key;
 using Tool = EditorDeviceControls::Tool;
 using Rect = EditorDeviceControls::Rect;
 constexpr int kTools = 100, kMove = 101, kUp = 102, kDown = 103;
 struct Entry
 {
     const char *name;
-    Keys key;
+    Key key;
 };
-constexpr std::array<Entry, int(Tool::Count)> kEntries{{{Game::TrMark("Save"), Keys::Enter},
-                                                        {Game::TrMark("Undo"), Keys::U},
-                                                        {Game::TrMark("Redo"), Keys::R},
-                                                        {Game::TrMark("Select 3D"), Keys::None},
-                                                        {Game::TrMark("Cancel"), Keys::Escape},
-                                                        {Game::TrMark("Remove"), Keys::Back},
-                                                        {Game::TrMark("Turn"), Keys::O},
-                                                        {Game::TrMark("Variant"), Keys::V},
-                                                        {Game::TrMark("Pick object"), Keys::G},
-                                                        {Game::TrMark("Set end"), Keys::T},
-                                                        {Game::TrMark("Next field"), Keys::Tab},
-                                                        {Game::TrMark("Value +"), Keys::OemPlus},
-                                                        {Game::TrMark("Value -"), Keys::OemMinus},
-                                                        {Game::TrMark("Delete obj"), Keys::Delete},
-                                                        {Game::TrMark("Copy box"), Keys::C},
-                                                        {Game::TrMark("Paste"), Keys::P},
-                                                        {Game::TrMark("Turn copy"), Keys::Q},
-                                                        {Game::TrMark("Mirror"), Keys::X},
-                                                        {Game::TrMark("Box fill"), Keys::F},
-                                                        {Game::TrMark("Keep"), Keys::None},
-                                                        {Game::TrMark("Reset XYZ"), Keys::NumPad5},
-                                                        {Game::TrMark("Music"), Keys::M},
-                                                        {Game::TrMark("Help"), Keys::H},
-                                                        {Game::TrMark("Stop"), Keys::F10}}};
+constexpr std::array<Entry, int(Tool::Count)> kEntries{{{Game::TrMark("Save"), Key::Enter},
+                                                        {Game::TrMark("Undo"), Key::U},
+                                                        {Game::TrMark("Redo"), Key::R},
+                                                        {Game::TrMark("Select 3D"), Key::None},
+                                                        {Game::TrMark("Cancel"), Key::Escape},
+                                                        {Game::TrMark("Remove"), Key::Backspace},
+                                                        {Game::TrMark("Turn"), Key::O},
+                                                        {Game::TrMark("Variant"), Key::V},
+                                                        {Game::TrMark("Pick object"), Key::G},
+                                                        {Game::TrMark("Set end"), Key::T},
+                                                        {Game::TrMark("Next field"), Key::Tab},
+                                                        {Game::TrMark("Value +"), Key::Equals},
+                                                        {Game::TrMark("Value -"), Key::Minus},
+                                                        {Game::TrMark("Delete obj"), Key::Delete},
+                                                        {Game::TrMark("Copy box"), Key::C},
+                                                        {Game::TrMark("Paste"), Key::P},
+                                                        {Game::TrMark("Turn copy"), Key::Q},
+                                                        {Game::TrMark("Mirror"), Key::X},
+                                                        {Game::TrMark("Box fill"), Key::F},
+                                                        {Game::TrMark("Keep"), Key::None},
+                                                        {Game::TrMark("Reset XYZ"), Key::NumPad5},
+                                                        {Game::TrMark("Music"), Key::M},
+                                                        {Game::TrMark("Help"), Key::H},
+                                                        {Game::TrMark("Stop"), Key::F10}}};
 float Scale(int h)
 {
     return std::clamp(float(h) / 480.0f, 0.65f, 1.75f);
@@ -66,9 +66,9 @@ bool Inside(float x, float y, Rect r)
 
 struct EditorDeviceControls::Rendering
 {
-    std::unique_ptr<Microsoft::Xna::Framework::Graphics::BasicEffect> flat, text;
-    std::unique_ptr<Microsoft::Xna::Framework::Graphics::Texture2D> font;
-    std::unique_ptr<CnaEngine::Graphics::GpuMesh> panels, labels, active, cursor;
+    Render::Material flat, text;
+    Render::Texture font;
+    std::unique_ptr<Render::Mesh> panels, labels, active, cursor;
 };
 EditorDeviceControls::EditorDeviceControls() : rendering_(std::make_unique<Rendering>())
 {
@@ -126,12 +126,12 @@ int EditorDeviceControls::HitControl(float x, float y, int w, int h) const
 }
 
 EditorDeviceControls::Result EditorDeviceControls::Update(
-    const Microsoft::Xna::Framework::Input::KeyboardState &keyboard,
-    const Microsoft::Xna::Framework::Input::MouseState &mouse, const GalaxyEggbert::Game::GamepadFrame &pad,
+    const Input::KeyboardState &keyboard,
+    const Input::MouseState &mouse, const GalaxyEggbert::Game::GamepadFrame &pad,
     const std::vector<GalaxyEggbert::Game::InputPad::TouchPoint> &contacts, bool touchCapable, bool editing,
     bool paletteOpen, int w, int h, float dt, const std::function<bool(int, int)> &overPalette)
 {
-    using namespace Microsoft::Xna::Framework::Input;
+    using namespace Input;
     if (!initialized_ || editing != editing_)
     {
         editing_ = editing;
@@ -170,12 +170,11 @@ EditorDeviceControls::Result EditorDeviceControls::Update(
     padConnected_ = pad.connected;
     if (paletteOpen_)
         toolsOpen_ = false;
-    const auto pressed = keyboard.GetPressedKeys();
-    std::unordered_set<Keys> keys(pressed.begin(), pressed.end());
+    KeyboardState keys = keyboard;
     Result result;
     result.mouse = mouse;
     auto &nav = result.navigation;
-    if (keyboard.IsKeyDown(Keys::Escape))
+    if (keyboard.IsDown(Key::Escape))
         selecting_ = false;
     const auto fire = [&](int control) {
         if (control == kTools)
@@ -191,11 +190,11 @@ EditorDeviceControls::Result EditorDeviceControls::Update(
         else if (tool == Tool::Keep)
             keep_ = !keep_;
         else
-            keys.insert(kEntries[control].key);
+            keys.Press(kEntries[control].key);
         if (tool == Tool::Cancel || (tool == Tool::Select && !selecting_))
         {
             selecting_ = false;
-            keys.insert(Keys::Escape);
+            keys.Press(Key::Escape);
         }
     };
     const auto move = [&](int control, float x, float y) {
@@ -215,8 +214,8 @@ EditorDeviceControls::Result EditorDeviceControls::Update(
     };
     quietFrames_ = touches.empty() ? std::max(0, quietFrames_ - 1) : 15;
     bool uiDown = false, touchUiFrame = false, consumeMouse = false;
-    bool left = mouse.getLeftButtonProperty() == ButtonState::Pressed;
-    int mx = mouse.getXProperty(), my = mouse.getYProperty();
+    bool left = mouse.left;
+    int mx = mouse.x, my = mouse.y;
     if ((!pad.connected || pointerMode_) && HitControl(float(mx), float(my), w, h) >= 0)
         nav.keepAim = true;
     if (quietFrames_ == 0 && editing_)
@@ -338,10 +337,10 @@ EditorDeviceControls::Result EditorDeviceControls::Update(
         {
             // The mouse goes on working with a gamepad plugged in (2026-11-10): moving it takes the
             // pad's cursor there, and its button clicks as A does.
-            if (mouse.getXProperty() != realMouseX_ || mouse.getYProperty() != realMouseY_)
+            if (mouse.x != realMouseX_ || mouse.y != realMouseY_)
             {
-                cursorX_ = static_cast<float>(mouse.getXProperty());
-                cursorY_ = static_cast<float>(mouse.getYProperty());
+                cursorX_ = static_cast<float>(mouse.x);
+                cursorY_ = static_cast<float>(mouse.y);
             }
             const float dx = Axis(std::abs(pad.rightX) > .18f ? pad.rightX : pad.leftX) +
                              float(pad.dpadRight) - float(pad.dpadLeft);
@@ -369,7 +368,7 @@ EditorDeviceControls::Result EditorDeviceControls::Update(
             }
             mx = int(cursorX_);
             my = int(cursorY_);
-            left = (a || mouse.getLeftButtonProperty() == ButtonState::Pressed) && !consumeMouse;
+            left = (a || mouse.left) && !consumeMouse;
         }
         else
         {
@@ -384,42 +383,42 @@ EditorDeviceControls::Result EditorDeviceControls::Update(
             my = h / 2;
             left = false;
             if (a)
-                keys.insert(Keys::Space);
+                keys.Press(Key::Space);
             if (pad.x)
-                keys.insert(Keys::Back);
+                keys.Press(Key::Backspace);
             if (pad.dpadLeft)
-                keys.insert(Keys::NumPad4);
+                keys.Press(Key::NumPad4);
             if (pad.dpadRight)
-                keys.insert(Keys::NumPad6);
+                keys.Press(Key::NumPad6);
             if (pad.dpadUp)
-                keys.insert(Keys::NumPad8);
+                keys.Press(Key::NumPad8);
             if (pad.dpadDown)
-                keys.insert(Keys::NumPad2);
+                keys.Press(Key::NumPad2);
             if (pad.leftShoulder)
-                keys.insert(Keys::NumPad7);
+                keys.Press(Key::NumPad7);
             if (pad.rightShoulder)
-                keys.insert(Keys::NumPad9);
+                keys.Press(Key::NumPad9);
         }
         if (pad.b)
         {
-            keys.insert(Keys::Escape);
+            keys.Press(Key::Escape);
             selecting_ = false;
         }
         if (pad.start)
-            keys.insert(Keys::Enter);
+            keys.Press(Key::Enter);
         if (pad.back && !backWasDown_)
-            keys.insert(editing_ ? Keys::F10 : Keys::Escape);
+            keys.Press(editing_ ? Key::F10 : Key::Escape);
         padAWasDown_ = a;
     }
     yWasDown_ = pad.y;
     backWasDown_ = pad.back;
-    realMouseX_ = mouse.getXProperty();
-    realMouseY_ = mouse.getYProperty();
+    realMouseX_ = mouse.x;
+    realMouseY_ = mouse.y;
     if (selecting_)
-        keys.insert(Keys::LeftShift);
+        keys.Press(Key::LeftShift);
     nav.selecting = selecting_;
     if (keep_)
-        keys.insert(Keys::RightAlt);
+        keys.Press(Key::RightAlt);
     if (touchUiFrame)
     {
         mx = int(cursorX_);
@@ -436,39 +435,29 @@ EditorDeviceControls::Result EditorDeviceControls::Update(
     if (consumeMouse)
         left = false;
     result.mouse =
-        MouseState(mx, my, mouse.getScrollWheelValueProperty(),
-                   left ? ButtonState::Pressed : ButtonState::Released, mouse.getMiddleButtonProperty(),
-                   mouse.getRightButtonProperty(), mouse.getXButton1Property(), mouse.getXButton2Property());
-    result.keyboard = KeyboardState(keys);
+        MouseState(mx, my, mouse.wheel,
+                   left, mouse.middle,
+                   mouse.right, mouse.side1, mouse.side2);
+    result.keyboard = keys;
     return result;
 }
 
-void EditorDeviceControls::Draw(Microsoft::Xna::Framework::Graphics::GraphicsDevice &device, int w, int h)
+void EditorDeviceControls::Draw(Render::Device &device, int w, int h)
 {
     if (!initialized_ || (!editing_ && !padConnected_))
         return;
-    using namespace Microsoft::Xna::Framework::Graphics;
+    using namespace Render;
     using GalaxyEggbert::Game::QuadBatch::FlushQuads;
     using GalaxyEggbert::Game::QuadBatch::Quad;
-    if (!rendering_->flat)
+    if (rendering_->font.Empty())
     {
-        rendering_->flat = std::make_unique<BasicEffect>(device);
-        rendering_->flat->VertexColorEnabled = false;
-        rendering_->flat->setTextureEnabledProperty(false);
-        {
-            int scale = 1;
-            rendering_->font = std::make_unique<Texture2D>(Game::ScaledContentPath("Content/icons/text.png", &scale), device);
-            Game::SetTextureScale(rendering_->font.get(), scale);
-        }
-        rendering_->text = std::make_unique<BasicEffect>(device);
-        rendering_->text->VertexColorEnabled = false;
-        rendering_->text->setTextureEnabledProperty(true);
-        rendering_->text->setTextureProperty(rendering_->font.get());
+        Game::LoadScaledTexture(rendering_->font, "Content/icons/text.png");
+        rendering_->text.texture = &rendering_->font;
     }
     std::vector<Quad> panels, active, labels, cursor;
-    const float s = Scale(h), tw = Game::LogicalWidth(*rendering_->font),
-                th = Game::LogicalHeight(*rendering_->font);
-    const int textTextureScale = Game::TextureScaleOf(rendering_->font.get());
+    const float s = Scale(h), tw = Game::LogicalWidth(rendering_->font),
+                th = Game::LogicalHeight(rendering_->font);
+    const int textTextureScale = Game::TextureScaleOf(&rendering_->font);
     const auto label = [&](std::string_view text, Rect r, float font = .43f) {
         // Smaller when a translation is wider than its button.
         const float width = GalaxyEggbert::Game::TextMetrics::Width(text) * s;
@@ -517,14 +506,14 @@ void EditorDeviceControls::Draw(Microsoft::Xna::Framework::Graphics::GraphicsDev
         cursor.push_back({cursorX_ - 8 * s, cursorY_ - s, cursorX_ + 8 * s, cursorY_ + s, 0, 0, 1, 1});
         cursor.push_back({cursorX_ - s, cursorY_ - 8 * s, cursorX_ + s, cursorY_ + 8 * s, 0, 0, 1, 1});
     }
-    device.setBlendStateProperty(BlendState::NonPremultiplied);
-    rendering_->flat->setDiffuseColorProperty({.80f, .90f, .98f});
-    FlushQuads(device, *rendering_->flat, rendering_->panels, panels, w, h, .88f);
-    rendering_->flat->setDiffuseColorProperty({1, .81f, .25f});
-    FlushQuads(device, *rendering_->flat, rendering_->active, active, w, h, .95f);
-    FlushQuads(device, *rendering_->flat, rendering_->cursor, cursor, w, h, 1);
-    rendering_->text->setDiffuseColorProperty({0, 0, 0});
-    FlushQuads(device, *rendering_->text, rendering_->labels, labels, w, h, 1);
-    device.setBlendStateProperty(BlendState::Opaque);
+    device.state.blend = Blend::Alpha;
+    rendering_->flat.diffuse = {.80f, .90f, .98f};
+    FlushQuads(device, rendering_->flat, rendering_->panels, panels, w, h, .88f);
+    rendering_->flat.diffuse = {1, .81f, .25f};
+    FlushQuads(device, rendering_->flat, rendering_->active, active, w, h, .95f);
+    FlushQuads(device, rendering_->flat, rendering_->cursor, cursor, w, h, 1);
+    rendering_->text.diffuse = {0, 0, 0};
+    FlushQuads(device, rendering_->text, rendering_->labels, labels, w, h, 1);
+    device.state.blend = Blend::Opaque;
 }
 } // namespace GalaxyEggbert::Editor

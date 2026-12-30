@@ -2,7 +2,7 @@
 
 #include "PlateRotationMetadata.hpp"
 
-#include <CnaEngine/Graphics/MeshBuilder.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 
 namespace GalaxyEggbert::Game
 {
@@ -38,5 +38,5 @@ namespace GalaxyEggbert::Game
     // mechanism a caller uses to look up @p rotated for a given block).
     // Only meaningful when BlockDefinitionRegistry selected
     // BlockRenderMode::InnerFlatPlate.
-    CnaEngine::Graphics::PlateAxis GetInnerFlatPlateAxis(int icon, bool rotated);
+    Render::PlateAxis GetInnerFlatPlateAxis(int icon, bool rotated);
 }

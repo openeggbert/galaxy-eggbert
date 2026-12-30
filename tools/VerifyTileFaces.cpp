@@ -24,8 +24,8 @@
 
 int main()
 {
-    using CnaEngine::Graphics::BoxFace;
-    using CnaEngine::Graphics::BoxFaces;
+    using GalaxyEggbert::Render::BoxFace;
+    using GalaxyEggbert::Render::BoxFaces;
     using GalaxyEggbert::Game::ConfigureDirectionalCubeFaces;
 
     bool allOk = true;
@@ -133,43 +133,43 @@ int main()
     // Plates read upright and unmirrored from both sides (D48, fixed in cna-engine `2a93b7e`): on
     // every triangle, seen from its front, the region's top (v0) is at the top and u grows to the
     // viewer's right.
-    const auto plateReadsRight = [](const CnaEngine::Graphics::MeshData& mesh)
+    const auto plateReadsRight = [](const GalaxyEggbert::Render::MeshData& mesh)
     {
-        using Microsoft::Xna::Framework::Vector3;
+        using GalaxyEggbert::Math::Vec3;
         for (std::size_t t = 0; t + 2 < mesh.indices.size(); t += 3)
         {
             const std::uint32_t idx[3] = {mesh.indices[t], mesh.indices[t + 1], mesh.indices[t + 2]};
-            const Vector3& a = mesh.positions[idx[0]];
+            const Vec3& a = mesh.positions[idx[0]];
             // Clockwise seen from the front: the front normal is cross(c - a, b - a).
-            const Vector3 front = Vector3::Normalize(
-                Vector3::Cross(mesh.positions[idx[2]] - a, mesh.positions[idx[1]] - a));
-            const Vector3 viewerRight = Vector3::Cross(-front, Vector3::UnitY);
+            const Vec3 front = GalaxyEggbert::Math::Normalize(
+                GalaxyEggbert::Math::Cross(mesh.positions[idx[2]] - a, mesh.positions[idx[1]] - a));
+            const Vec3 viewerRight = GalaxyEggbert::Math::Cross(-front, Vec3(0.0f, 1.0f, 0.0f));
             for (int i = 0; i < 3; ++i)
             {
                 for (int j = 0; j < 3; ++j)
                 {
-                    const Vector3 d = mesh.positions[idx[j]] - mesh.positions[idx[i]];
-                    const auto& uvI = mesh.texCoords0[idx[i]];
-                    const auto& uvJ = mesh.texCoords0[idx[j]];
-                    if (d.Y > 0.01f && !(uvJ.Y < uvI.Y)) return false;
-                    if (Vector3::Dot(d, viewerRight) > 0.01f && !(uvJ.X > uvI.X)) return false;
+                    const Vec3 d = mesh.positions[idx[j]] - mesh.positions[idx[i]];
+                    const auto& uvI = mesh.texCoords[idx[i]];
+                    const auto& uvJ = mesh.texCoords[idx[j]];
+                    if (d.y > 0.01f && !(uvJ.y < uvI.y)) return false;
+                    if (GalaxyEggbert::Math::Dot(d, viewerRight) > 0.01f && !(uvJ.x > uvI.x)) return false;
                 }
             }
         }
         return true;
     };
-    const CnaEngine::Graphics::UvRect region{0.25f, 0.5f, 0.375f, 0.625f};
-    for (const auto axis : {CnaEngine::Graphics::PlateAxis::Z, CnaEngine::Graphics::PlateAxis::X})
+    const GalaxyEggbert::Render::UvRect region{0.25f, 0.5f, 0.375f, 0.625f};
+    for (const auto axis : {GalaxyEggbert::Render::PlateAxis::Z, GalaxyEggbert::Render::PlateAxis::X})
     {
         auto mesh = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
-        mesh.AddPlate(Microsoft::Xna::Framework::Vector3(3, 4, 5), 0.75f, 0.9f, axis, region);
-        check(plateReadsRight(mesh.Mesh()), axis == CnaEngine::Graphics::PlateAxis::Z
+        mesh.AddPlate(GalaxyEggbert::Math::Vec3(3, 4, 5), 0.75f, 0.9f, axis, region);
+        check(plateReadsRight(mesh.Mesh()), axis == GalaxyEggbert::Render::PlateAxis::Z
                                                 ? "a Z plate (a sign) reads upright and unmirrored from +Z and -Z"
                                                 : "an X plate (a turned sign) reads upright and unmirrored from +X and -X");
     }
     {
         auto mesh = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
-        mesh.AddCrossedPlates(Microsoft::Xna::Framework::Vector3(3, 4, 5), 0.8f, 1.0f, 3, region);
+        mesh.AddCrossedPlates(GalaxyEggbert::Math::Vec3(3, 4, 5), 0.8f, 1.0f, 3, region);
         check(plateReadsRight(mesh.Mesh()), "a crossed-plate sprite's three planes read upright and unmirrored");
     }
 
@@ -179,15 +179,15 @@ int main()
         auto mesh = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
         for (int i = 0; i < 25; ++i)
         {
-            GalaxyEggbert::Game::AddCenteredBox(mesh, Microsoft::Xna::Framework::Vector3(static_cast<float>(i), 0, 0),
-                                                Microsoft::Xna::Framework::Vector3(1, 1, 1),
-                                                CnaEngine::Graphics::UvRect{0.1f * (i % 7), 0.0f, 0.5f, 0.5f});
+            GalaxyEggbert::Game::AddCenteredBox(mesh, GalaxyEggbert::Math::Vec3(static_cast<float>(i), 0, 0),
+                                                GalaxyEggbert::Math::Vec3(1, 1, 1),
+                                                GalaxyEggbert::Render::UvRect{0.1f * (i % 7), 0.0f, 0.5f, 0.5f});
         }
         const auto& whole = mesh.Mesh();
         const auto parts = GalaxyEggbert::Game::SplitMeshData(whole, 50);
         bool within = parts.size() > 1;
-        std::vector<Microsoft::Xna::Framework::Vector3> corners;
-        std::vector<Microsoft::Xna::Framework::Vector2> uvs;
+        std::vector<GalaxyEggbert::Math::Vec3> corners;
+        std::vector<GalaxyEggbert::Math::Vec2> uvs;
         for (const auto& part : parts)
         {
             within = within && part.VertexCount() <= 50 && part.Validate().empty() &&
@@ -195,16 +195,16 @@ int main()
             for (const std::uint32_t index : part.indices)
             {
                 corners.push_back(part.positions[index]);
-                uvs.push_back(part.texCoords0[index]);
+                uvs.push_back(part.texCoords[index]);
             }
         }
         bool same = corners.size() == whole.indices.size();
         for (std::size_t k = 0; same && k < corners.size(); ++k)
         {
             const auto& p = whole.positions[whole.indices[k]];
-            const auto& uv = whole.texCoords0[whole.indices[k]];
-            same = corners[k].X == p.X && corners[k].Y == p.Y && corners[k].Z == p.Z && uvs[k].X == uv.X &&
-                   uvs[k].Y == uv.Y;
+            const auto& uv = whole.texCoords[whole.indices[k]];
+            same = corners[k].x == p.x && corners[k].y == p.y && corners[k].z == p.z && uvs[k].x == uv.x &&
+                   uvs[k].y == uv.y;
         }
         check(within && same, "a mesh over the limit splits into parts within it, every triangle kept in order (D47)");
         check(GalaxyEggbert::Game::SplitMeshData(whole).size() == 1, "a mesh within the limit stays whole");
@@ -213,34 +213,34 @@ int main()
     // Lava in 3D (VIS-0069): a pool with the original frames' wave on top, wound as the builder's own
     // faces, its rim flat so cells join, walls only where no lava is beside it.
     {
-        using Microsoft::Xna::Framework::Vector3;
-        const auto frontFacesAgreeWithNormals = [](const CnaEngine::Graphics::MeshData& m)
+        using GalaxyEggbert::Math::Vec3;
+        const auto frontFacesAgreeWithNormals = [](const GalaxyEggbert::Render::MeshData& m)
         {
             for (std::size_t t = 0; t + 2 < m.indices.size(); t += 3)
             {
-                const Vector3 a = m.positions[m.indices[t]];
-                const Vector3 b = m.positions[m.indices[t + 1]];
-                const Vector3 c = m.positions[m.indices[t + 2]];
-                const Vector3 n = m.normals[m.indices[t]] + m.normals[m.indices[t + 1]] + m.normals[m.indices[t + 2]];
-                if (Vector3::Dot(Vector3::Cross(b - a, c - a), n) >= 0.0f)
+                const Vec3 a = m.positions[m.indices[t]];
+                const Vec3 b = m.positions[m.indices[t + 1]];
+                const Vec3 c = m.positions[m.indices[t + 2]];
+                const Vec3 n = m.normals[m.indices[t]] + m.normals[m.indices[t + 1]] + m.normals[m.indices[t + 2]];
+                if (GalaxyEggbert::Math::Dot(GalaxyEggbert::Math::Cross(b - a, c - a), n) >= 0.0f)
                 {
                     return false;
                 }
             }
             return true;
         };
-        CnaEngine::Graphics::MeshBuilder box = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
-        box.AddBox(Vector3(0.0f, 0.0f, 0.0f), Vector3(1.0f, 1.0f, 1.0f));
+        GalaxyEggbert::Render::MeshBuilder box = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
+        box.AddBox(Vec3(0.0f, 0.0f, 0.0f), Vec3(1.0f, 1.0f, 1.0f));
         check(frontFacesAgreeWithNormals(box.Mesh()), "the builder's box: cross(b - a, c - a) points against the normal");
-        const CnaEngine::Graphics::UvRect tile{0.0f, 0.0f, 1.0f, 1.0f};
+        const GalaxyEggbert::Render::UvRect tile{0.0f, 0.0f, 1.0f, 1.0f};
         for (int frame = 0; frame < GalaxyEggbert::Game::kLavaFrames; ++frame)
         {
-            CnaEngine::Graphics::MeshBuilder lava = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
-            GalaxyEggbert::Game::AppendLavaCell(lava, Vector3(0.0f, 0.5f, 0.0f), frame, tile, {});
+            GalaxyEggbert::Render::MeshBuilder lava = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
+            GalaxyEggbert::Game::AppendLavaCell(lava, Vec3(0.0f, 0.5f, 0.0f), frame, tile, {});
             const auto& m = lava.Mesh();
             bool inRange = true;
             for (const auto& p : m.positions)
-                inRange = inRange && p.Y >= -1e-5f && p.Y <= 0.55f;
+                inRange = inRange && p.y >= -1e-5f && p.y <= 0.55f;
             check(frontFacesAgreeWithNormals(m) && inRange,
                   "a lava cell is wound as the builder's faces and stays under 0.55 of the cell");
         }
@@ -259,17 +259,17 @@ int main()
                 for (float w = 0.0f; w <= 1.0f; w += 0.05f)
                     crest = std::max(crest, GalaxyEggbert::Game::LavaSurfaceHeight(frame, u, w));
         check(crest > 0.40f && crest < 0.55f, "the wave's crests rise to about half a cell, as the tiles' spikes");
-        CnaEngine::Graphics::MeshBuilder open = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
-        GalaxyEggbert::Game::AppendLavaCell(open, Vector3(0.0f, 0.5f, 0.0f), 0, tile, {});
-        CnaEngine::Graphics::MeshBuilder surrounded = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
-        GalaxyEggbert::Game::AppendLavaCell(surrounded, Vector3(0.0f, 0.5f, 0.0f), 0, tile, {true, true, true, true, true});
+        GalaxyEggbert::Render::MeshBuilder open = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
+        GalaxyEggbert::Game::AppendLavaCell(open, Vec3(0.0f, 0.5f, 0.0f), 0, tile, {});
+        GalaxyEggbert::Render::MeshBuilder surrounded = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
+        GalaxyEggbert::Game::AppendLavaCell(surrounded, Vec3(0.0f, 0.5f, 0.0f), 0, tile, {true, true, true, true, true});
         const std::size_t top = static_cast<std::size_t>(GalaxyEggbert::Game::kLavaGridX * GalaxyEggbert::Game::kLavaGridZ);
         const std::size_t innerTop =
             static_cast<std::size_t>(GalaxyEggbert::Game::kLavaInnerGridX * GalaxyEggbert::Game::kLavaInnerGridZ);
         check(surrounded.Mesh().VertexCount() == innerTop && open.Mesh().VertexCount() == top + 5 * 4,
               "walls and floor only where no lava (or, below, nothing solid) is beside the cell");
-        CnaEngine::Graphics::MeshBuilder edge = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
-        GalaxyEggbert::Game::AppendLavaCell(edge, Vector3(0.0f, 0.5f, 0.0f), 0, tile, {true, false, true, true, true});
+        GalaxyEggbert::Render::MeshBuilder edge = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
+        GalaxyEggbert::Game::AppendLavaCell(edge, Vec3(0.0f, 0.5f, 0.0f), 0, tile, {true, false, true, true, true});
         check(innerTop * 4 < top && edge.Mesh().VertexCount() == top + 4 && frontFacesAgreeWithNormals(surrounded.Mesh()),
               "a pool's inner cell has a coarser wave (Q-008), its edge cells the full one");
     }
@@ -277,13 +277,13 @@ int main()
     // The fan model (VIS-0127) blows up; turned by FanModelRoll it blows each fan cell's way:
     // 126 -X, 129 +X, 132 +Y, 135 -Y (the cells' gameplay and face tables).
     {
-        using Microsoft::Xna::Framework::Matrix;
-        using Microsoft::Xna::Framework::Vector3;
+        using GalaxyEggbert::Math::Mat4;
+        using GalaxyEggbert::Math::Vec3;
         const auto blows = [](std::uint16_t base)
-        { return Vector3::Transform(Vector3(0.0f, 1.0f, 0.0f), Matrix::CreateRotationZ(GalaxyEggbert::Game::FanModelRoll(base))); };
-        const auto near = [](const Vector3& a, const Vector3& b) { return Vector3::Distance(a, b) < 1e-4f; };
-        check(near(blows(126), Vector3(-1.0f, 0.0f, 0.0f)) && near(blows(129), Vector3(1.0f, 0.0f, 0.0f)) &&
-                  near(blows(132), Vector3(0.0f, 1.0f, 0.0f)) && near(blows(135), Vector3(0.0f, -1.0f, 0.0f)),
+        { return GalaxyEggbert::Math::TransformPoint(Vec3(0.0f, 1.0f, 0.0f), GalaxyEggbert::Math::RotationZ(GalaxyEggbert::Game::FanModelRoll(base))); };
+        const auto near = [](const Vec3& a, const Vec3& b) { return GalaxyEggbert::Math::Distance(a, b) < 1e-4f; };
+        check(near(blows(126), Vec3(-1.0f, 0.0f, 0.0f)) && near(blows(129), Vec3(1.0f, 0.0f, 0.0f)) &&
+                  near(blows(132), Vec3(0.0f, 1.0f, 0.0f)) && near(blows(135), Vec3(0.0f, -1.0f, 0.0f)),
               "the fan model turned for each fan cell blows the cell's way (-X, +X, up, down)");
     }
 
@@ -314,13 +314,13 @@ int main()
     // A model with a front (the teleporters, BlockModels.hpp) faces +Z unturned; FrontModelYaw turns
     // it toward its cell's open side: 0 +X, 1 -X, 2 +Z, 3 -Z.
     {
-        using Microsoft::Xna::Framework::Matrix;
-        using Microsoft::Xna::Framework::Vector3;
+        using GalaxyEggbert::Math::Mat4;
+        using GalaxyEggbert::Math::Vec3;
         const auto front = [](int side)
-        { return Vector3::Transform(Vector3(0.0f, 0.0f, 1.0f), Matrix::CreateRotationY(GalaxyEggbert::Game::FrontModelYaw(side))); };
-        const auto near = [](const Vector3& a, const Vector3& b) { return Vector3::Distance(a, b) < 1e-4f; };
-        check(near(front(0), Vector3(1.0f, 0.0f, 0.0f)) && near(front(1), Vector3(-1.0f, 0.0f, 0.0f)) &&
-                  near(front(2), Vector3(0.0f, 0.0f, 1.0f)) && near(front(3), Vector3(0.0f, 0.0f, -1.0f)),
+        { return GalaxyEggbert::Math::TransformPoint(Vec3(0.0f, 0.0f, 1.0f), GalaxyEggbert::Math::RotationY(GalaxyEggbert::Game::FrontModelYaw(side))); };
+        const auto near = [](const Vec3& a, const Vec3& b) { return GalaxyEggbert::Math::Distance(a, b) < 1e-4f; };
+        check(near(front(0), Vec3(1.0f, 0.0f, 0.0f)) && near(front(1), Vec3(-1.0f, 0.0f, 0.0f)) &&
+                  near(front(2), Vec3(0.0f, 0.0f, 1.0f)) && near(front(3), Vec3(0.0f, 0.0f, -1.0f)),
               "a teleporter's front turns to its open side (+X, -X, +Z, -Z)");
     }
 
@@ -328,18 +328,18 @@ int main()
     // 2026-11-02): the rows, placed and turned, span the cell from edge to edge without a gap,
     // every other one turned round.
     {
-        using Microsoft::Xna::Framework::Matrix;
-        using Microsoft::Xna::Framework::Vector3;
+        using GalaxyEggbert::Math::Mat4;
+        using GalaxyEggbert::Math::Vec3;
         namespace G = GalaxyEggbert::Game;
         float lo = 1.0f, hi = -1.0f, lastFar = -0.5f;
         bool noGap = true, alternate = true;
         for (int row = 0; row < G::kBridgeRows; ++row)
         {
             const auto placement = G::BridgeRowPlacement(row);
-            const auto centre = Vector3::Transform(Vector3(0.0f, 0.0f, G::kBridgeRowCentreZ),
-                                                   Matrix::CreateRotationY(placement.yaw));
-            const float near = centre.Z + placement.dz - G::kBridgeRowDepth / 2.0f;
-            const float far = centre.Z + placement.dz + G::kBridgeRowDepth / 2.0f;
+            const auto centre = GalaxyEggbert::Math::TransformPoint(Vec3(0.0f, 0.0f, G::kBridgeRowCentreZ),
+                                                   GalaxyEggbert::Math::RotationY(placement.yaw));
+            const float near = centre.z + placement.dz - G::kBridgeRowDepth / 2.0f;
+            const float far = centre.z + placement.dz + G::kBridgeRowDepth / 2.0f;
             noGap = noGap && near <= lastFar + 1e-4f;
             lastFar = far;
             lo = std::min(lo, near);
@@ -497,14 +497,14 @@ int main()
         bool inside = true, reachesTop = false, reachesBottom = false, wound = true;
         for (int frame = 0; frame < 3; ++frame)
         {
-            CnaEngine::Graphics::MeshBuilder bolt = G::MakeLitTexturedMeshBuilder();
-            G::AppendBoltCell(bolt, Microsoft::Xna::Framework::Vector3(0.0f, 0.0f, 0.0f), frame, atlas.GetTileUv(305), 0.7f);
+            GalaxyEggbert::Render::MeshBuilder bolt = G::MakeLitTexturedMeshBuilder();
+            G::AppendBoltCell(bolt, GalaxyEggbert::Math::Vec3(0.0f, 0.0f, 0.0f), frame, atlas.GetTileUv(305), 0.7f);
             const auto& m = bolt.Mesh();
             for (const auto& p : m.positions)
             {
-                inside = inside && std::fabs(p.X) <= 0.56f && std::fabs(p.Y) <= 0.56f && std::fabs(p.Z) <= 0.56f;
-                reachesTop = reachesTop || p.Y > 0.48f;
-                reachesBottom = reachesBottom || p.Y < -0.48f;
+                inside = inside && std::fabs(p.x) <= 0.56f && std::fabs(p.y) <= 0.56f && std::fabs(p.z) <= 0.56f;
+                reachesTop = reachesTop || p.y > 0.48f;
+                reachesBottom = reachesBottom || p.y < -0.48f;
             }
             wound = wound && m.VertexCount() > 100;
         }
@@ -555,7 +555,7 @@ int main()
     // The terrain reliefs (Q-012, TerrainRelief.hpp).
     {
         namespace G = GalaxyEggbert::Game;
-        using Microsoft::Xna::Framework::Vector3;
+        using GalaxyEggbert::Math::Vec3;
         bool frames = true;
         for (const auto& f : G::kReliefFaceFrames)
         {
@@ -603,8 +603,8 @@ int main()
               "a .gtr relief reads back with its depth (0.2)");
         std::remove("verify_relief.gtr");
 
-        const CnaEngine::Graphics::UvRect tile{0.5f, 0.25f, 0.75f, 0.5f};
-        const Vector3 center(10.0f, 2.0f, -3.0f);
+        const GalaxyEggbert::Render::UvRect tile{0.5f, 0.25f, 0.75f, 0.5f};
+        const Vec3 center(10.0f, 2.0f, -3.0f);
         auto mesh = G::MakeLitTexturedMeshBuilder();
         G::AppendReliefFace(mesh, read, center, 0, tile, 1, true); // +Z face, the +x overhang into air
         const auto& data = mesh.Mesh();
@@ -614,26 +614,26 @@ int main()
         bool inward = true;
         for (std::size_t t = 0; t + 2 < data.indices.size(); t += 3)
         {
-            const Vector3 a = data.positions[data.indices[t]], b = data.positions[data.indices[t + 1]],
+            const Vec3 a = data.positions[data.indices[t]], b = data.positions[data.indices[t + 1]],
                           c = data.positions[data.indices[t + 2]];
-            const Vector3 cross = Vector3::Cross(b - a, c - a);
-            inward = inward && cross.Z < 0.0f; // the builder's front faces turn clockwise seen from outside
+            const Vec3 cross = GalaxyEggbert::Math::Cross(b - a, c - a);
+            inward = inward && cross.z < 0.0f; // the builder's front faces turn clockwise seen from outside
         }
         check(inward, "relief and backing triangles face out of the cell (+Z)");
-        const Vector3 first = data.positions[data.indices[0]];
-        check(std::fabs(first.X - 9.75f) < 1e-5f && std::fabs(first.Y - 1.75f) < 1e-5f &&
-                  std::fabs(first.Z - -2.5f) < 1e-5f,
+        const Vec3 first = data.positions[data.indices[0]];
+        check(std::fabs(first.x - 9.75f) < 1e-5f && std::fabs(first.y - 1.75f) < 1e-5f &&
+                  std::fabs(first.z - -2.5f) < 1e-5f,
               "a relief vertex lies at the face's plane plus its offset (front-most at the plane)");
-        const auto uv = data.texCoords0[data.indices[0]];
-        check(std::fabs(uv.X - 0.5625f) < 1e-6f && std::fabs(uv.Y - 0.4375f) < 1e-6f,
+        const auto uv = data.texCoords[data.indices[0]];
+        check(std::fabs(uv.x - 0.5625f) < 1e-6f && std::fabs(uv.y - 0.4375f) < 1e-6f,
               "a relief's texture coordinates map into the tile's rectangle");
-        const Vector3 back = data.positions[data.indices[3 * 1]];
-        check(std::fabs(back.Z - (-2.5f - 0.2f * 0.9f)) < 1e-5f, "the backing lies at nine tenths of the relief's depth");
+        const Vec3 back = data.positions[data.indices[3 * 1]];
+        check(std::fabs(back.z - (-2.5f - 0.2f * 0.9f)) < 1e-5f, "the backing lies at nine tenths of the relief's depth");
         float lowX = 1e9f, highX = -1e9f;
         for (std::size_t k = 3; k < data.indices.size(); ++k)
         {
-            lowX = std::min(lowX, data.positions[data.indices[k]].X);
-            highX = std::max(highX, data.positions[data.indices[k]].X);
+            lowX = std::min(lowX, data.positions[data.indices[k]].x);
+            highX = std::max(highX, data.positions[data.indices[k]].x);
         }
         check(std::fabs(lowX - 9.0f) < 1e-5f && std::fabs(highX - 10.5f) < 1e-5f,
               "the backing reaches half a block into the solid -x side and stops at the air +x edge");
@@ -878,8 +878,8 @@ int main()
 
     {
         auto mesh=GalaxyEggbert::Game::MakeTexturedMeshBuilder();
-        CnaEngine::Graphics::BoxFaces faces;
-        faces.fill({true,CnaEngine::Graphics::UvRect::Full()});
+        GalaxyEggbert::Render::BoxFaces faces;
+        faces.fill({true,GalaxyEggbert::Render::UvRect::Full()});
         GalaxyEggbert::Game::AddDoubleSidedCenteredBox(mesh,{0,0,0},faces);
         check(mesh.Mesh().positions.size()==48 && mesh.Mesh().indices.size()==72,
               "open marker cubes contain both windings of all six faces");

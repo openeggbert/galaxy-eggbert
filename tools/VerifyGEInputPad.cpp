@@ -9,7 +9,7 @@
 #include <GalaxyEggbert/Game/PerfGraph.hpp>
 #include <GalaxyEggbert/Game/TextMetrics.hpp>
 
-#include <Microsoft/Xna/Framework/Input/MouseState.hpp>
+#include <GalaxyEggbert/Input/State.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -31,8 +31,7 @@
 int main()
 {
     using namespace GalaxyEggbert::Game;
-    using Microsoft::Xna::Framework::Input::ButtonState;
-    using Microsoft::Xna::Framework::Input::MouseState;
+    using GalaxyEggbert::Input::MouseState;
 
     constexpr int kViewportW = 640;
     constexpr int kViewportH = 480;
@@ -46,16 +45,16 @@ int main()
 
     const auto mouse = [](int x, int y, bool down)
     {
-        const ButtonState left = down ? ButtonState::Pressed : ButtonState::Released;
-        return MouseState(x, y, 0, left, ButtonState::Released, ButtonState::Released,
-                           ButtonState::Released, ButtonState::Released);
+        const bool left = down;
+        return MouseState(x, y, 0, left, false, false,
+                           false, false);
     };
 
     {
-        using Keys = Microsoft::Xna::Framework::Input::Keys;
-        using KeyboardState = Microsoft::Xna::Framework::Input::KeyboardState;
+        using GalaxyEggbert::Input::Key;
+        using GalaxyEggbert::Input::KeyboardState;
         CheatKeyboard k;
-        const auto keys = [](std::initializer_list<Keys> down) { return KeyboardState(std::unordered_set<Keys>(down)); };
+        const auto keys = [](std::initializer_list<Key> down) { return KeyboardState(std::unordered_set<Key>(down)); };
         const auto tick = [&](const KeyboardState& down = {}, std::vector<CheatKeyboard::Pointer> points = {}, bool allowed = true) {
             return k.Update(allowed,800,360,down,points);
         };
@@ -64,25 +63,25 @@ int main()
         for (int i = 0; i < CheatKeyboard::kHoldTicks - 1; ++i) tick({},{{-2,400,180}});
         check(!k.Visible(), "cheat keyboard: pointer hold kHoldTicks-1 ticks stays closed");
         auto out = tick({},{{-2,400,180}});
-        check(k.Visible() && out.capture && out.key == Keys::None, "cheat keyboard: opens at kHoldTicks without typing opening press");
-        const auto index = [&](Keys code) {
+        check(k.Visible() && out.capture && out.key == Key::None, "cheat keyboard: opens at kHoldTicks without typing opening press");
+        const auto index = [&](Key code) {
             const auto& list = k.KeysOnScreen();
             for (std::size_t i = 0; i < list.size(); ++i) if (list[i].code == code) return int(i);
             return -1;
         };
-        const auto pointer = [&](Keys code, int id = -2) {
+        const auto pointer = [&](Key code, int id = -2) {
             const auto r = k.KeysOnScreen()[index(code)].rect;
             return CheatKeyboard::Pointer{id,(r.x0+r.x1)/2,(r.y0+r.y1)/2};
         };
         tick();
-        const auto z = pointer(Keys::Z);
+        const auto z = pointer(Key::Z);
         out = tick({}, {z});
-        check(out.capture && out.key == Keys::Z, "cheat keyboard: a fresh tap fires exactly its letter");
+        check(out.capture && out.key == Key::Z, "cheat keyboard: a fresh tap fires exactly its letter");
         bool once = true;
-        for (int i = 0; i < 160; ++i) once &= tick({}, {z}).key == Keys::None;
+        for (int i = 0; i < 160; ++i) once &= tick({}, {z}).key == Key::None;
         check(once, "cheat keyboard: held key never repeats");
         tick();
-        check(tick({}, {pointer(Keys::None)}).capture && !k.Visible(), "cheat keyboard: close key closes and consumes click");
+        check(tick({}, {pointer(Key::None)}).capture && !k.Visible(), "cheat keyboard: close key closes and consumes click");
         k.Reset();
         for (int i = 0; i < CheatKeyboard::kHoldTicks; ++i) tick({},{{-2,400,180,true}});
         check(!k.Visible(), "cheat keyboard: play-control-claimed press never opens");
@@ -103,21 +102,21 @@ int main()
         tick(keys({CheatKeyboard::kHoldKey}));
         check(k.Visible(), "cheat keyboard: LT key opens at kHoldTicks");
         tick();
-        tick(keys({Keys::Down})); // first arrow selects F5
-        tick(); tick(keys({Keys::Down})); // Q
-        tick(); tick(keys({Keys::Down})); // A
-        tick(); tick(keys({Keys::Down})); // Z
-        check(k.Focused() == index(Keys::Z), "cheat keyboard: d-pad navigates QWERTY highlight");
+        tick(keys({Key::Down})); // first arrow selects F5
+        tick(); tick(keys({Key::Down})); // Q
+        tick(); tick(keys({Key::Down})); // A
+        tick(); tick(keys({Key::Down})); // Z
+        check(k.Focused() == index(Key::Z), "cheat keyboard: d-pad navigates QWERTY highlight");
         tick();
-        out = tick(keys({Keys::Enter,Keys::LeftControl}));
-        check(out.key == Keys::Z && tick(keys({Keys::Enter,Keys::LeftControl})).key == Keys::None,
+        out = tick(keys({Key::Enter,Key::LeftControl}));
+        check(out.key == Key::Z && tick(keys({Key::Enter,Key::LeftControl})).key == Key::None,
               "cheat keyboard: A/Enter fires highlighted key once per press");
-        const auto filtered = k.FilterGameplay(keys({Keys::Up,Keys::Left,Keys::LeftControl,Keys::Enter,Keys::Space,Keys::F}));
-        check(!filtered.IsKeyDown(Keys::Up) && !filtered.IsKeyDown(Keys::Left) &&
-              !filtered.IsKeyDown(Keys::LeftControl) && !filtered.IsKeyDown(Keys::Enter) &&
-              !filtered.IsKeyDown(Keys::Space) && filtered.IsKeyDown(Keys::F),
+        const auto filtered = k.FilterGameplay(keys({Key::Up,Key::Left,Key::LeftControl,Key::Enter,Key::Space,Key::F}));
+        check(!filtered.IsDown(Key::Up) && !filtered.IsDown(Key::Left) &&
+              !filtered.IsDown(Key::LeftControl) && !filtered.IsDown(Key::Enter) &&
+              !filtered.IsDown(Key::Space) && filtered.IsDown(Key::F),
               "cheat keyboard: A and stick give Blupi no input; other physical controls still work");
-        tick(); tick(keys({Keys::Space}));
+        tick(); tick(keys({Key::Space}));
         check(!k.Visible(), "cheat keyboard: B closes");
         tick();
         for (int i = 0; i < CheatKeyboard::kHoldTicks; ++i) tick(keys({CheatKeyboard::kHoldKey}));
@@ -132,7 +131,7 @@ int main()
         tick(keys({CheatKeyboard::kHoldKey}));
         check(!k.Visible(), "cheat keyboard: overlay/phase gate consumes held activation");
         GamepadFrame f; f.connected = true; f.leftTrigger = 1;
-        check((GamepadKeys(f) & kPadCheatKeyboard) != 0 && CheatKeyboard::kHoldKey == Keys::OemPipe,
+        check((GamepadKeys(f) & kPadCheatKeyboard) != 0 && CheatKeyboard::kHoldKey == Key::Backslash,
               "gamepad: LT maps to the recorded unused OemPipe key");
         InputPad pad;
         for (int i = 0; i < CheatKeyboard::kHoldTicks; ++i) pad.CheatKeys().Update(true,800,360,keys({CheatKeyboard::kHoldKey}),{});
@@ -152,24 +151,24 @@ int main()
               "cheat keyboard: all letters, F1, F2, F3, F4-F8, Tab, F12 and close; phone keys at least 43 pixels tall");
         {
             const auto& list = k.KeysOnScreen();
-            const auto& tab = list[index(Keys::Tab)].rect;
-            const auto& f2 = list[index(Keys::F2)].rect;
-            const auto& f12 = list[index(Keys::F12)].rect;
-            check(index(Keys::F2) >= 0 && f2.y0 == tab.y0 && f2.y0 == f12.y0 && f2.x0 >= tab.x1 && f2.x1 <= f12.x0,
+            const auto& tab = list[index(Key::Tab)].rect;
+            const auto& f2 = list[index(Key::F2)].rect;
+            const auto& f12 = list[index(Key::F12)].rect;
+            check(index(Key::F2) >= 0 && f2.y0 == tab.y0 && f2.y0 == f12.y0 && f2.x0 >= tab.x1 && f2.x1 <= f12.x0,
                   "cheat keyboard: F2 (step) sits in the top row's gap between Tab and F12");
         }
         k.Reset();
         for (int i = 0; i < CheatKeyboard::kHoldTicks; ++i) tick({},{{-2,400,180}});
         tick();
-        out = tick({}, {pointer(Keys::F2)});
-        check(out.key == Keys::F2 && k.Visible() && tick().key == Keys::None,
+        out = tick({}, {pointer(Key::F2)});
+        check(out.key == Key::F2 && k.Visible() && tick().key == Key::None,
               "cheat keyboard: F2 tapped fires once (one step) and the keyboard stays open for the next");
-        check(k.OrderedLetter('a',Keys::Z,{}) == 'a' && k.OrderedLetter(0,Keys::None,{}) == 'z',
+        check(k.OrderedLetter('a',Key::Z,{}) == 'a' && k.OrderedLetter(0,Key::None,{}) == 'z',
               "cheat keyboard: simultaneous physical and screen letters retain order");
         k.Reset();
         InputPad typed;
         InputPad::TypedCheat result = InputPad::TypedCheat::None;
-        for (auto key : {Keys::Z,Keys::O,Keys::O,Keys::M})
+        for (auto key : {Key::Z,Key::O,Key::O,Key::M})
         {
             const int letter = k.OrderedLetter(0,key,{});
             result = typed.UpdateTypedGhostCheat({},true,letter).cheat;
@@ -179,49 +178,49 @@ int main()
 
 
     {
-        using Microsoft::Xna::Framework::Input::KeyboardState;
-        using Microsoft::Xna::Framework::Input::Keys;
-        const auto keys = [](std::initializer_list<Keys> held) {
-            return KeyboardState(std::unordered_set<Keys>(held));
+        using GalaxyEggbert::Input::KeyboardState;
+        using GalaxyEggbert::Input::Key;
+        const auto keys = [](std::initializer_list<Key> held) {
+            return KeyboardState(std::unordered_set<Key>(held));
         };
-        const auto onFoot=VehicleFireKeyboard(keys({Keys::LeftControl}),false);
-        const auto armed=VehicleFireKeyboard(keys({Keys::LeftControl,Keys::Up}),true);
-        check(onFoot.IsKeyDown(Keys::LeftControl) && !onFoot.IsKeyDown(Keys::F) &&
-              armed.IsKeyDown(Keys::F) && !armed.IsKeyDown(Keys::LeftControl) && armed.IsKeyDown(Keys::Up),
+        const auto onFoot=VehicleFireKeyboard(keys({Key::LeftControl}),false);
+        const auto armed=VehicleFireKeyboard(keys({Key::LeftControl,Key::Up}),true);
+        check(onFoot.IsDown(Key::LeftControl) && !onFoot.IsDown(Key::F) &&
+              armed.IsDown(Key::F) && !armed.IsDown(Key::LeftControl) && armed.IsDown(Key::Up),
               "physical Left Ctrl jumps on foot or climbs a helicopter; only the tank remaps it to glue fire");
-        const auto wasd = ReadPlayDirections(keys({Keys::W, Keys::A}));
-        const auto arrows = ReadPlayDirections(keys({Keys::Up, Keys::Left}));
+        const auto wasd = ReadPlayDirections(keys({Key::W, Key::A}));
+        const auto arrows = ReadPlayDirections(keys({Key::Up, Key::Left}));
         check(wasd.move == arrows.move && wasd.turn == arrows.turn && wasd.move == 1 && wasd.turn == -1,
               "WASD uses the same movement and turning as the arrows");
-        const auto reverse = ReadPlayDirections(keys({Keys::S, Keys::D}));
+        const auto reverse = ReadPlayDirections(keys({Key::S, Key::D}));
         check(reverse.move == -1 && reverse.turn == 1, "S and D map to Down and Right");
-        const auto both = ReadPlayDirections(keys({Keys::W, Keys::Up, Keys::D, Keys::Right}));
+        const auto both = ReadPlayDirections(keys({Key::W, Key::Up, Key::D, Key::Right}));
         check(both.move == 1 && both.turn == 1, "WASD plus arrows cannot double movement speed");
-        const auto opposite = ReadPlayDirections(keys({Keys::W, Keys::Down, Keys::Left, Keys::D}));
+        const auto opposite = ReadPlayDirections(keys({Key::W, Key::Down, Key::Left, Key::D}));
         check(opposite.move == 0 && opposite.turn == 0, "opposing keys from either set cancel");
-        check(ReadPlayDirections(keys({Keys::X})).backUp &&
-                  ReadPlayDirections(keys({Keys::RightControl})).backUp &&
-                  !ReadPlayDirections(keys({Keys::S})).backUp,
+        check(ReadPlayDirections(keys({Key::X})).backUp &&
+                  ReadPlayDirections(keys({Key::RightControl})).backUp &&
+                  !ReadPlayDirections(keys({Key::S})).backUp,
               "X and Right Ctrl back up; S retains the turn-around command");
         ControlsHelp help;
         check(!help.Update(keys({})), "closed help lets the game update");
-        check(help.Update(keys({Keys::F1})) && help.shown, "F1 opens help and freezes the game");
-        check(help.Update(keys({Keys::F1})) && help.shown, "holding F1 keeps help open");
+        check(help.Update(keys({Key::F1})) && help.shown, "F1 opens help and freezes the game");
+        check(help.Update(keys({Key::F1})) && help.shown, "holding F1 keeps help open");
         (void)help.Update(keys({}));
-        check(help.Update(keys({Keys::Escape})) && !help.shown, "Escape closes help and consumes its frame");
-        check(!help.Update(keys({Keys::Escape})), "help releases the game after closing");
+        check(help.Update(keys({Key::Escape})) && !help.shown, "Escape closes help and consumes its frame");
+        check(!help.Update(keys({Key::Escape})), "help releases the game after closing");
         (void)help.Update(keys({}));
-        (void)help.Update(keys({Keys::F1}));
+        (void)help.Update(keys({Key::F1}));
         (void)help.Update(keys({}));
-        check(help.Update(keys({Keys::F1})) && !help.shown, "a second F1 press closes help");
+        check(help.Update(keys({Key::F1})) && !help.shown, "a second F1 press closes help");
     }
 
     {
-        using namespace Microsoft::Xna::Framework::Input;
+        using namespace GalaxyEggbert::Input;
         ControlsHelp help;
-        const Keys switching[] = {Keys::Left,Keys::Right,Keys::A,Keys::D,Keys::PageUp,Keys::PageDown,
-                                  Keys::LeftShift,Keys::RightControl};
-        for (Keys key : switching)
+        const Key switching[] = {Key::Left,Key::Right,Key::A,Key::D,Key::PageUp,Key::PageDown,
+                                  Key::LeftShift,Key::RightControl};
+        for (Key key : switching)
         {
             help.OpenCheats();
             (void)help.Update(KeyboardState{key});
@@ -248,7 +247,7 @@ int main()
         help.OpenCheats();
         check(help.page == 0, "opening cheats always starts on page one");
         help.cheats = false;
-        (void)help.Update(KeyboardState{Keys::Right});
+        (void)help.Update(KeyboardState{Key::Right});
         check(help.page == 0, "F1 controls help has no page navigation");
     }
 
@@ -325,16 +324,16 @@ int main()
                   InputPad::LayoutCheatHelp(7, true).DescriptionSize() >= 1.5f * InputPad::LayoutCheatHelp(27).DescriptionSize(),
                   "cheat help, large text: words and descriptions at least 1.5 times the dense page's");
 
-            using namespace Microsoft::Xna::Framework::Input;
+            using namespace GalaxyEggbert::Input;
             ControlsHelp paged;
             paged.OpenCheats();
-            (void)paged.Update(KeyboardState{Keys::Left}, false, false, 0, -1, pages);
+            (void)paged.Update(KeyboardState{Key::Left}, false, false, 0, -1, pages);
             const bool wrapsBack = paged.page == pages - 1;
             (void)paged.Update({}, false, false, 0, -1, pages);
-            (void)paged.Update(KeyboardState{Keys::Right}, false, false, 0, -1, pages);
+            (void)paged.Update(KeyboardState{Key::Right}, false, false, 0, -1, pages);
             const bool wrapsOn = paged.page == 0;
             (void)paged.Update({}, false, false, 0, -1, pages);
-            (void)paged.Update(KeyboardState{Keys::Right}, false, false, 0, -1, pages);
+            (void)paged.Update(KeyboardState{Key::Right}, false, false, 0, -1, pages);
             (void)paged.Update({}, false, false, 0, -1, pages);
             (void)paged.Update({}, true, false, 1, -1, pages); // [>] tapped
             check(wrapsBack && wrapsOn && paged.page == 2, "cheat help, large text: back and on through every page, round");
@@ -1273,8 +1272,8 @@ int main()
 
     // --- Typed cheat code: "ghost" (plan.md BLUPI-111) ---
     {
-        using Keys = Microsoft::Xna::Framework::Input::Keys;
-        using KeyboardState = Microsoft::Xna::Framework::Input::KeyboardState;
+        using GalaxyEggbert::Input::Key;
+        using GalaxyEggbert::Input::KeyboardState;
 
         InputPad pad;
         bool anyTrue = false;
@@ -1282,7 +1281,7 @@ int main()
         // each letter (matching the real "down-edge appends, held doesn't
         // repeat" semantics) -- only the final 't' completes the suffix
         // match.
-        for (Keys k : {Keys::G, Keys::H, Keys::O, Keys::S, Keys::T})
+        for (Key k : {Key::G, Key::H, Key::O, Key::S, Key::T})
         {
             const bool firedOnPress = pad.UpdateTypedGhostCheat(KeyboardState{k}, /*isPlayPhase=*/true).ghostTyped;
             anyTrue = anyTrue || firedOnPress;
@@ -1292,10 +1291,10 @@ int main()
     }
     {
         InputPad pad;
-        using Keys = Microsoft::Xna::Framework::Input::Keys;
-        using KeyboardState = Microsoft::Xna::Framework::Input::KeyboardState;
+        using GalaxyEggbert::Input::Key;
+        using GalaxyEggbert::Input::KeyboardState;
         bool anyTrue = false;
-        for (Keys k : {Keys::G, Keys::H, Keys::O, Keys::S, Keys::T})
+        for (Key k : {Key::G, Key::H, Key::O, Key::S, Key::T})
         {
             anyTrue = anyTrue || pad.UpdateTypedGhostCheat(KeyboardState{k}, /*isPlayPhase=*/false).ghostTyped;
             (void)pad.UpdateTypedGhostCheat(KeyboardState{}, /*isPlayPhase=*/false);
@@ -1304,16 +1303,16 @@ int main()
     }
     {
         InputPad pad;
-        using Keys = Microsoft::Xna::Framework::Input::Keys;
-        using KeyboardState = Microsoft::Xna::Framework::Input::KeyboardState;
+        using GalaxyEggbert::Input::Key;
+        using GalaxyEggbert::Input::KeyboardState;
         // Holding G down across multiple frames (no release in between)
         // must NOT repeat-append -- only the down-EDGE counts.
-        (void)pad.UpdateTypedGhostCheat(KeyboardState{Keys::G}, true);
-        (void)pad.UpdateTypedGhostCheat(KeyboardState{Keys::G}, true);
-        (void)pad.UpdateTypedGhostCheat(KeyboardState{Keys::G}, true);
+        (void)pad.UpdateTypedGhostCheat(KeyboardState{Key::G}, true);
+        (void)pad.UpdateTypedGhostCheat(KeyboardState{Key::G}, true);
+        (void)pad.UpdateTypedGhostCheat(KeyboardState{Key::G}, true);
         (void)pad.UpdateTypedGhostCheat(KeyboardState{}, true);
         bool anyTrue = false;
-        for (Keys k : {Keys::H, Keys::O, Keys::S, Keys::T})
+        for (Key k : {Key::H, Key::O, Key::S, Key::T})
         {
             anyTrue = anyTrue || pad.UpdateTypedGhostCheat(KeyboardState{k}, true).ghostTyped;
             (void)pad.UpdateTypedGhostCheat(KeyboardState{}, true);
@@ -1327,10 +1326,10 @@ int main()
         // fires (real behavior matches the buffer's own SUFFIX, no reset
         // needed).
         InputPad pad;
-        using Keys = Microsoft::Xna::Framework::Input::Keys;
-        using KeyboardState = Microsoft::Xna::Framework::Input::KeyboardState;
+        using GalaxyEggbert::Input::Key;
+        using GalaxyEggbert::Input::KeyboardState;
         bool anyTrue = false;
-        for (Keys k : {Keys::X, Keys::Y, Keys::Z, Keys::G, Keys::H, Keys::O, Keys::S, Keys::T})
+        for (Key k : {Key::X, Key::Y, Key::Z, Key::G, Key::H, Key::O, Key::S, Key::T})
         {
             anyTrue = anyTrue || pad.UpdateTypedGhostCheat(KeyboardState{k}, true).ghostTyped;
             (void)pad.UpdateTypedGhostCheat(KeyboardState{}, true);
@@ -1343,10 +1342,10 @@ int main()
         // sharing the SAME buffer (typing "quickghost" should fire ghost
         // too, matching real source's one-shared-buffer design).
         InputPad pad;
-        using Keys = Microsoft::Xna::Framework::Input::Keys;
-        using KeyboardState = Microsoft::Xna::Framework::Input::KeyboardState;
+        using GalaxyEggbert::Input::Key;
+        using GalaxyEggbert::Input::KeyboardState;
         bool anyQuick = false;
-        for (Keys k : {Keys::Q, Keys::U, Keys::I, Keys::C, Keys::K})
+        for (Key k : {Key::Q, Key::U, Key::I, Key::C, Key::K})
         {
             anyQuick = anyQuick || pad.UpdateTypedGhostCheat(KeyboardState{k}, true).quickTyped;
             (void)pad.UpdateTypedGhostCheat(KeyboardState{}, true);
@@ -1355,8 +1354,8 @@ int main()
     }
     {
         // OR-0007: the original's whole word table (InputPad.cpp:715-741), each word firing its cheat.
-        using Keys = Microsoft::Xna::Framework::Input::Keys;
-        using KeyboardState = Microsoft::Xna::Framework::Input::KeyboardState;
+        using GalaxyEggbert::Input::Key;
+        using GalaxyEggbert::Input::KeyboardState;
         using TC = InputPad::TypedCheat;
         const auto type = [](InputPad& pad, const std::string& word)
         {
@@ -1364,7 +1363,7 @@ int main()
             int firings = 0;
             for (const char c : word)
             {
-                const auto key = static_cast<Keys>(static_cast<int>(Keys::A) + (c - 'a'));
+                const auto key = static_cast<Key>(static_cast<int>(Key::A) + (c - 'a'));
                 const auto result = pad.UpdateTypedGhostCheat(KeyboardState{key}, true);
                 if (result.cheat != TC::None)
                 {
@@ -1494,38 +1493,38 @@ int main()
     }
 
     {
-        using namespace Microsoft::Xna::Framework::Input;
+        using namespace GalaxyEggbert::Input;
         InputPad pad;
         for (char c : std::string("wellkeys"))
         {
-            const auto key = static_cast<Keys>(int(Keys::A) + c - 'a');
+            const auto key = static_cast<Key>(int(Key::A) + c - 'a');
             const auto result = pad.UpdateTypedGhostCheat(KeyboardState{key}, true);
             if (c == 's')
             {
                 check(result.cheat == InputPad::TypedCheat::WellKeys &&
-                          !pad.FilterGameplayKeyboard(KeyboardState{Keys::S}).IsKeyDown(Keys::S),
+                          !pad.FilterGameplayKeyboard(KeyboardState{Key::S}).IsDown(Key::S),
                       "typing wellkeys consumes its final S rather than turning Blupi around");
-                (void)pad.UpdateTypedGhostCheat(KeyboardState{Keys::S}, true);
-                check(!pad.FilterGameplayKeyboard(KeyboardState{Keys::S}).IsKeyDown(Keys::S),
+                (void)pad.UpdateTypedGhostCheat(KeyboardState{Key::S}, true);
+                check(!pad.FilterGameplayKeyboard(KeyboardState{Key::S}).IsDown(Key::S),
                       "the cheat's final S stays suppressed until released");
             }
             (void)pad.UpdateTypedGhostCheat(KeyboardState{}, true);
         }
-        (void)pad.UpdateTypedGhostCheat(KeyboardState{Keys::S}, true);
-        check(pad.FilterGameplayKeyboard(KeyboardState{Keys::S}).IsKeyDown(Keys::S),
+        (void)pad.UpdateTypedGhostCheat(KeyboardState{Key::S}, true);
+        check(pad.FilterGameplayKeyboard(KeyboardState{Key::S}).IsDown(Key::S),
               "a fresh S press after the cheat still turns normally");
         InputPad slow;
         auto slowCheat=InputPad::TypedCheat::None;
         for (char c : std::string("wellkeys"))
         {
-            const auto key=static_cast<Keys>(int(Keys::A)+c-'a');
+            const auto key=static_cast<Key>(int(Key::A)+c-'a');
             slowCheat=slow.UpdateTypedGhostCheat(KeyboardState{key},true).cheat;
             for (int tick=0;tick<120;++tick) (void)slow.UpdateTypedGhostCheat(KeyboardState{},true);
         }
         check(slowCheat==InputPad::TypedCheat::WellKeys, "cheat recognition retains the original buffer even with two-second typing pauses");
         InputPad walking;
-        for (int i=0; i<120; ++i) (void)walking.UpdateTypedGhostCheat(KeyboardState{Keys::W}, true);
-        check(walking.FilterGameplayKeyboard(KeyboardState{Keys::W}).IsKeyDown(Keys::W),
+        for (int i=0; i<120; ++i) (void)walking.UpdateTypedGhostCheat(KeyboardState{Key::W}, true);
+        check(walking.FilterGameplayKeyboard(KeyboardState{Key::W}).IsDown(Key::W),
               "ordinary held movement does not become cheat typing");
         int eventWordCount=0;
         const auto* eventWords=InputPad::TypedCheatWords(eventWordCount);
@@ -1539,11 +1538,11 @@ int main()
             check(result==eventWords[i].cheat, "ordered text events recognize a cheat without any held keys");
         }
         InputPad events;
-        check(events.UpdateTypedGhostCheat(KeyboardState{Keys::G},true,0).cheat==InputPad::TypedCheat::None,
+        check(events.UpdateTypedGhostCheat(KeyboardState{Key::G},true,0).cheat==InputPad::TypedCheat::None,
               "text mode does not also feed the polled keyboard into the cheat buffer");
         auto copter=InputPad::TypedCheat::None;
         for (char c:std::string("givecopter"))
-            copter=events.UpdateTypedGhostCheat(KeyboardState{Keys::G,Keys::R},true,c).cheat;
+            copter=events.UpdateTypedGhostCheat(KeyboardState{Key::G,Key::R},true,c).cheat;
         check(copter==InputPad::TypedCheat::GiveCopter,
               "ordered givecopter ignores simultaneous snapshot letters and repeated E is preserved");
         events.SetCheatEntryLocked(true);
@@ -1557,14 +1556,14 @@ int main()
     }
     else
     {
-        using namespace Microsoft::Xna::Framework::Input;
+        using namespace GalaxyEggbert::Input;
         InputPad pad;
         int count=1;
         (void)InputPad::TypedCheatWords(count);
         bool none=count==0;
         for(char c:std::string("ghostcompasshelpwellkeysfairplaydebug"))
         {
-            const auto key=static_cast<Keys>(int(Keys::A)+c-'a');
+            const auto key=static_cast<Key>(int(Key::A)+c-'a');
             none &= pad.UpdateTypedGhostCheat(KeyboardState{key},true).cheat==InputPad::TypedCheat::None;
             (void)pad.UpdateTypedGhostCheat(KeyboardState{},true);
         }
@@ -1575,7 +1574,7 @@ int main()
         check(!pad.UpdateCheatGesture(mouse(70,200,true),640,480) &&
                   pad.UpdateCheatMenu(mouse(50,240,false),640,480)==0,
               "cheats-OFF build cannot unlock or activate the hidden cheat menu");
-        check(pad.FilterGameplayKeyboard(KeyboardState{Keys::S}).IsKeyDown(Keys::S),
+        check(pad.FilterGameplayKeyboard(KeyboardState{Key::S}).IsDown(Key::S),
               "cheats-OFF build leaves normal movement keys alone");
     }
     {
@@ -1599,7 +1598,7 @@ int main()
         // Del, OK and Cancel; the arrows' navigator over its keys.
         using GalaxyEggbert::Game::ScreenKeyboard;
         using GalaxyEggbert::Game::FocusNavigator;
-        using Microsoft::Xna::Framework::Input::Keys;
+        using GalaxyEggbert::Input::Key;
         ScreenKeyboard keyboard;
         keyboard.Layout({100.0f, 118.0f, 700.0f, 372.0f});
         check(keyboard.Keys().size() == 42, "the screen's keyboard has 42 keys (10+10+10+9+3)");
@@ -1645,10 +1644,10 @@ int main()
                   !keyboard.Holds(10, 10),
               "a key is found under its centre, nothing off the keyboard");
         std::string typed;
-        ScreenKeyboard::TypeKey(Keys::R, true, typed, 24);
-        ScreenKeyboard::TypeKey(Keys::D7, false, typed, 24);
-        ScreenKeyboard::TypeKey(Keys::OemMinus, false, typed, 24);
-        check(typed == "R7-" && ScreenKeyboard::TypeKey(Keys::Enter, false, typed, 24) == ScreenKeyboard::Result::Done,
+        ScreenKeyboard::TypeKey(Key::R, true, typed, 24);
+        ScreenKeyboard::TypeKey(Key::D7, false, typed, 24);
+        ScreenKeyboard::TypeKey(Key::Minus, false, typed, 24);
+        check(typed == "R7-" && ScreenKeyboard::TypeKey(Key::Enter, false, typed, 24) == ScreenKeyboard::Result::Done,
               "real keys type letters, digits and '-'; Enter is Done");
 
         const auto targets = keyboard.Rects();

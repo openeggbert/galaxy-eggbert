@@ -5,8 +5,7 @@
 // background picture as an environment: its blurred levels for reflections, its irradiance for the
 // ambient light); a model part's surface from its Ray Dream shader.
 
-#include <Microsoft/Xna/Framework/Vector2.hpp>
-#include <Microsoft/Xna/Framework/Vector3.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
 
 #include <array>
 
@@ -20,15 +19,15 @@ namespace GalaxyEggbert::Game
 {
     namespace UltraDetail
     {
-        inline float Luma(const Microsoft::Xna::Framework::Vector3& c) noexcept
+        inline float Luma(const Math::Vec3& c) noexcept
         {
-            return 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
+            return 0.2126f * c.x + 0.7152f * c.y + 0.0722f * c.z;
         }
 
-        inline Microsoft::Xna::Framework::Vector3 Mix(const Microsoft::Xna::Framework::Vector3& a,
-                                                      const Microsoft::Xna::Framework::Vector3& b, float t) noexcept
+        inline Math::Vec3 Mix(const Math::Vec3& a,
+                                                      const Math::Vec3& b, float t) noexcept
         {
-            return Microsoft::Xna::Framework::Vector3(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t);
+            return Math::Vec3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
         }
     }
 
@@ -47,24 +46,24 @@ namespace GalaxyEggbert::Game
     // RGBA8; row g, column b * 32 + r): what every display colour becomes, for a world whose sky is `sky`.
     // A fifth of the way to an S-curve (a little more contrast), a light cool in the shadows and a light
     // warm in the highlights, the sky's own hue at a few percent, a touch more colour.
-    [[nodiscard]] inline std::vector<std::uint8_t> BuildGradeTable(const Microsoft::Xna::Framework::Vector3& sky)
+    [[nodiscard]] inline std::vector<std::uint8_t> BuildGradeTable(const Math::Vec3& sky)
     {
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Vec3;
         using UltraDetail::Luma;
         using UltraDetail::Mix;
         constexpr int n = kGradeTableSize;
-        const Vector3 white(1.0f, 1.0f, 1.0f);
+        const Vec3 white(1.0f, 1.0f, 1.0f);
         // The world's tint: its sky's hue at a third of its strength, its brightness taken out.
-        Vector3 tint = white;
+        Vec3 tint = white;
         if (const float l = Luma(sky); l > 0.05f)
         {
-            tint = Mix(white, Vector3(sky.X / l, sky.Y / l, sky.Z / l), 0.35f);
+            tint = Mix(white, Vec3(sky.x / l, sky.y / l, sky.z / l), 0.35f);
             const float tl = Luma(tint);
-            tint = Vector3(tint.X / tl, tint.Y / tl, tint.Z / tl);
+            tint = Vec3(tint.x / tl, tint.y / tl, tint.z / tl);
         }
-        const Vector3 cool(0.94f, 0.99f, 1.07f);
-        const Vector3 warm(1.05f, 1.0f, 0.93f);
-        const Vector3 world = Mix(white, tint, 0.06f);
+        const Vec3 cool(0.94f, 0.99f, 1.07f);
+        const Vec3 warm(1.05f, 1.0f, 0.93f);
+        const Vec3 world = Mix(white, tint, 0.06f);
         std::vector<std::uint8_t> table(static_cast<std::size_t>(n) * n * n * 4);
         const auto curve = [](float x) { return x + (x * x * (3.0f - 2.0f * x) - x) * 0.2f; };
         const auto byte = [](float x) { return static_cast<std::uint8_t>(std::lround(std::clamp(x, 0.0f, 1.0f) * 255.0f)); };
@@ -74,20 +73,20 @@ namespace GalaxyEggbert::Game
             {
                 for (int r = 0; r < n; ++r)
                 {
-                    Vector3 c(curve(static_cast<float>(r) / (n - 1)), curve(static_cast<float>(g) / (n - 1)),
+                    Vec3 c(curve(static_cast<float>(r) / (n - 1)), curve(static_cast<float>(g) / (n - 1)),
                               curve(static_cast<float>(b) / (n - 1)));
                     const float l = Luma(c);
-                    const Vector3 shadow = Mix(white, cool, (1.0f - l) * (1.0f - l) * 0.3f);
-                    const Vector3 high = Mix(white, warm, l * l * 0.2f);
-                    c = Vector3(c.X * shadow.X * high.X * world.X, c.Y * shadow.Y * high.Y * world.Y,
-                                c.Z * shadow.Z * high.Z * world.Z);
+                    const Vec3 shadow = Mix(white, cool, (1.0f - l) * (1.0f - l) * 0.3f);
+                    const Vec3 high = Mix(white, warm, l * l * 0.2f);
+                    c = Vec3(c.x * shadow.x * high.x * world.x, c.y * shadow.y * high.y * world.y,
+                                c.z * shadow.z * high.z * world.z);
                     const float grey = Luma(c);
-                    c = Mix(Vector3(grey, grey, grey), c, 1.06f);
+                    c = Mix(Vec3(grey, grey, grey), c, 1.06f);
                     const std::size_t at =
                         (static_cast<std::size_t>(g) * (n * n) + static_cast<std::size_t>(b) * n + static_cast<std::size_t>(r)) * 4;
-                    table[at + 0] = byte(c.X);
-                    table[at + 1] = byte(c.Y);
-                    table[at + 2] = byte(c.Z);
+                    table[at + 0] = byte(c.x);
+                    table[at + 1] = byte(c.y);
+                    table[at + 2] = byte(c.z);
                     table[at + 3] = 255;
                 }
             }
@@ -106,28 +105,28 @@ namespace GalaxyEggbert::Game
     // How the background picture wraps the world (WorldRenderer::DrawBackground): round the horizon
     // `repeats` times, each picture 3/4 as high as it is wide (640 x 480), its middle on the horizon.
     // The picture's (u, v) seen in direction d (u wraps, v clamps).
-    [[nodiscard]] inline Microsoft::Xna::Framework::Vector2 SkyUv(const Microsoft::Xna::Framework::Vector3& d,
+    [[nodiscard]] inline Math::Vec2 SkyUv(const Math::Vec3& d,
                                                                   float repeats) noexcept
     {
         constexpr float kTwoPi = 6.28318530718f;
-        const float azimuth = std::atan2(d.X, -d.Z);
-        const float elevation = std::asin(std::clamp(d.Y, -1.0f, 1.0f));
+        const float azimuth = std::atan2(d.x, -d.z);
+        const float elevation = std::asin(std::clamp(d.y, -1.0f, 1.0f));
         const float wide = kTwoPi / std::max(1.0f, repeats);
-        return Microsoft::Xna::Framework::Vector2(azimuth / wide, 0.5f - elevation / (wide * 0.75f));
+        return Math::Vec2(azimuth / wide, 0.5f - elevation / (wide * 0.75f));
     }
 
     // The nine real spherical harmonics' values in direction d (unit).
-    [[nodiscard]] inline std::array<float, 9> ShBasis(const Microsoft::Xna::Framework::Vector3& d) noexcept
+    [[nodiscard]] inline std::array<float, 9> ShBasis(const Math::Vec3& d) noexcept
     {
         return {0.282095f,
-                0.488603f * d.Y,
-                0.488603f * d.Z,
-                0.488603f * d.X,
-                1.092548f * d.X * d.Y,
-                1.092548f * d.Y * d.Z,
-                0.315392f * (3.0f * d.Z * d.Z - 1.0f),
-                1.092548f * d.X * d.Z,
-                0.546274f * (d.X * d.X - d.Y * d.Y)};
+                0.488603f * d.y,
+                0.488603f * d.z,
+                0.488603f * d.x,
+                1.092548f * d.x * d.y,
+                1.092548f * d.y * d.z,
+                0.315392f * (3.0f * d.z * d.z - 1.0f),
+                1.092548f * d.x * d.z,
+                0.546274f * (d.x * d.x - d.y * d.y)};
     }
 
     struct SkyEnvironment
@@ -137,19 +136,19 @@ namespace GalaxyEggbert::Game
         std::vector<std::vector<std::uint8_t>> levels; // RGBA8 display colours, each half the last, to 1x1
         // The ambient light a surface turned n gets (multiply by its albedo): sum of irradiance[i] *
         // ShBasis(n)[i]. Linear, scaled so that its mean brightness is kUltraAmbient.
-        std::array<Microsoft::Xna::Framework::Vector3, 9> irradiance{};
+        std::array<Math::Vec3, 9> irradiance{};
     };
 
     // The ambient light in direction n (SkyEnvironment::irradiance).
-    [[nodiscard]] inline Microsoft::Xna::Framework::Vector3 SkyIrradiance(const SkyEnvironment& sky,
-                                                                          const Microsoft::Xna::Framework::Vector3& n) noexcept
+    [[nodiscard]] inline Math::Vec3 SkyIrradiance(const SkyEnvironment& sky,
+                                                                          const Math::Vec3& n) noexcept
     {
         const auto basis = ShBasis(n);
-        Microsoft::Xna::Framework::Vector3 sum(0.0f, 0.0f, 0.0f);
+        Math::Vec3 sum(0.0f, 0.0f, 0.0f);
         for (std::size_t i = 0; i < 9; ++i)
         {
-            sum = Microsoft::Xna::Framework::Vector3(sum.X + sky.irradiance[i].X * basis[i], sum.Y + sky.irradiance[i].Y * basis[i],
-                                                     sum.Z + sky.irradiance[i].Z * basis[i]);
+            sum = Math::Vec3(sum.x + sky.irradiance[i].x * basis[i], sum.y + sky.irradiance[i].y * basis[i],
+                                                     sum.z + sky.irradiance[i].z * basis[i]);
         }
         return sum;
     }
@@ -157,7 +156,7 @@ namespace GalaxyEggbert::Game
     namespace UltraDetail
     {
         // Bilinear texel of an RGBA8 level at (u, v): u wraps, v clamps.
-        inline Microsoft::Xna::Framework::Vector3 SampleWrapped(const std::vector<std::uint8_t>& level, int w, int h, float u,
+        inline Math::Vec3 SampleWrapped(const std::vector<std::uint8_t>& level, int w, int h, float u,
                                                                 float v) noexcept
         {
             const float x = u * static_cast<float>(w) - 0.5f;
@@ -171,7 +170,7 @@ namespace GalaxyEggbert::Game
                 tx = ((tx % w) + w) % w;
                 ty = std::clamp(ty, 0, h - 1);
                 const std::size_t at = (static_cast<std::size_t>(ty) * static_cast<std::size_t>(w) + static_cast<std::size_t>(tx)) * 4;
-                return Microsoft::Xna::Framework::Vector3(level[at] / 255.0f, level[at + 1] / 255.0f, level[at + 2] / 255.0f);
+                return Math::Vec3(level[at] / 255.0f, level[at + 1] / 255.0f, level[at + 2] / 255.0f);
             };
             const auto a = Mix(texel(x0, y0), texel(x0 + 1, y0), fx);
             const auto b = Mix(texel(x0, y0 + 1), texel(x0 + 1, y0 + 1), fx);
@@ -185,9 +184,9 @@ namespace GalaxyEggbert::Game
     // sphere, the picture's top row standing for everything above it, its bottom row for everything
     // below), scaled to kUltraAmbient. No picture (w or h 0): an even sky of colour `haze`.
     [[nodiscard]] inline SkyEnvironment BuildSkyEnvironment(const std::uint8_t* rgba, int w, int h, float repeats,
-                                                            const Microsoft::Xna::Framework::Vector3& haze)
+                                                            const Math::Vec3& haze)
     {
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Vec3;
         SkyEnvironment sky;
         constexpr int kWidth = 128;
         constexpr int kHeight = 96;
@@ -196,7 +195,7 @@ namespace GalaxyEggbert::Game
         {
             for (int x = 0; x < kWidth; ++x)
             {
-                float r = haze.X, g = haze.Y, b = haze.Z;
+                float r = haze.x, g = haze.y, b = haze.z;
                 if (rgba != nullptr && w > 0 && h > 0)
                 {
                     // The box of source texels under this one.
@@ -277,7 +276,7 @@ namespace GalaxyEggbert::Game
         // hue at 40 % (kSkyTint): the picture is a backdrop, not all that stands round the world, and a
         // whole sky's colour turns grey walls and yellow Blupi to its own.
         constexpr int kDirections = 512;
-        std::array<Vector3, 9> projected{};
+        std::array<Vec3, 9> projected{};
         const auto& soft = sky.levels[std::min<std::size_t>(2, sky.levels.size() - 1)];
         const int sw = std::max(1, kWidth >> 2), sh = std::max(1, kHeight >> 2);
         for (int i = 0; i < kDirections; ++i)
@@ -285,18 +284,18 @@ namespace GalaxyEggbert::Game
             const float z = 1.0f - (2.0f * static_cast<float>(i) + 1.0f) / kDirections;
             const float radius = std::sqrt(std::max(0.0f, 1.0f - z * z));
             const float angle = 2.39996323f * static_cast<float>(i);
-            const Vector3 d(radius * std::cos(angle), z, radius * std::sin(angle));
+            const Vec3 d(radius * std::cos(angle), z, radius * std::sin(angle));
             const auto uv = SkyUv(d, repeats);
-            Vector3 c = UltraDetail::SampleWrapped(soft, sw, sh, uv.X, uv.Y);
-            c = Vector3(std::pow(c.X, 2.2f), std::pow(c.Y, 2.2f), std::pow(c.Z, 2.2f));
+            Vec3 c = UltraDetail::SampleWrapped(soft, sw, sh, uv.x, uv.y);
+            c = Vec3(std::pow(c.x, 2.2f), std::pow(c.y, 2.2f), std::pow(c.z, 2.2f));
             constexpr float kSkyTint = 0.4f;
             const float grey = UltraDetail::Luma(c);
-            c = UltraDetail::Mix(Vector3(grey, grey, grey), c, kSkyTint);
+            c = UltraDetail::Mix(Vec3(grey, grey, grey), c, kSkyTint);
             const auto basis = ShBasis(d);
             for (std::size_t k = 0; k < 9; ++k)
             {
                 const float weight = basis[k] * (4.0f * 3.14159265f / kDirections);
-                projected[k] = Vector3(projected[k].X + c.X * weight, projected[k].Y + c.Y * weight, projected[k].Z + c.Z * weight);
+                projected[k] = Vec3(projected[k].x + c.x * weight, projected[k].y + c.y * weight, projected[k].z + c.z * weight);
             }
         }
         static constexpr float kBand[9] = {1.0f, 2.0f / 3.0f, 2.0f / 3.0f, 2.0f / 3.0f, 0.25f, 0.25f, 0.25f, 0.25f, 0.25f};
@@ -306,11 +305,11 @@ namespace GalaxyEggbert::Game
         for (std::size_t k = 0; k < 9; ++k)
         {
             const float s = kBand[k] * scale;
-            sky.irradiance[k] = Vector3(projected[k].X * s, projected[k].Y * s, projected[k].Z * s);
+            sky.irradiance[k] = Vec3(projected[k].x * s, projected[k].y * s, projected[k].z * s);
         }
         if (scale == 0.0f)
         {
-            sky.irradiance[0] = Vector3(kUltraAmbient / 0.282095f, kUltraAmbient / 0.282095f, kUltraAmbient / 0.282095f);
+            sky.irradiance[0] = Vec3(kUltraAmbient / 0.282095f, kUltraAmbient / 0.282095f, kUltraAmbient / 0.282095f);
         }
         return sky;
     }

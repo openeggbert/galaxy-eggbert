@@ -14,9 +14,9 @@
 #include <GalaxyEggbert/Game/SceneEffectsLogic.hpp>
 #include <GalaxyEggbert/Game/UltraLogic.hpp>
 
-#include <CnaEngine/Graphics/MeshData.hpp>
-#include <Microsoft/Xna/Framework/Color.hpp>
-#include <Microsoft/Xna/Framework/Vector3.hpp>
+#include <GalaxyEggbert/Math/Color.hpp>
+#include <GalaxyEggbert/Math/Vector.hpp>
+#include <GalaxyEggbert/Render/MeshData.hpp>
 
 #include <algorithm>
 #include <array>
@@ -30,9 +30,9 @@ namespace GalaxyEggbert::Game
     struct TerrainGiSettings
     {
         // Each block type's colour (linear, 0..1), by type; missing types count as mid grey.
-        std::vector<Microsoft::Xna::Framework::Vector3> albedo;
+        std::vector<Math::Vec3> albedo;
         // The way the sunlight goes (unit).
-        Microsoft::Xna::Framework::Vector3 sunDirection{0.0f, -1.0f, 0.0f};
+        Math::Vec3 sunDirection{0.0f, -1.0f, 0.0f};
         float minimum = 0.45f;  // the least light from around (a shut room is not black: the game is played)
         float maximum = 2.0f;   // the most (a bright bounce)
         int reach = 12;         // cells a ray looks along
@@ -42,11 +42,11 @@ namespace GalaxyEggbert::Game
     {
         // Sixteen directions over the hemisphere round +Z, cosine-weighted (Hammersley points mapped to
         // the disc and lifted): each counts the same.
-        inline const std::array<Microsoft::Xna::Framework::Vector3, 16>& HemisphereDirections()
+        inline const std::array<Math::Vec3, 16>& HemisphereDirections()
         {
             static const auto directions = []
             {
-                std::array<Microsoft::Xna::Framework::Vector3, 16> out{};
+                std::array<Math::Vec3, 16> out{};
                 for (int i = 0; i < 16; ++i)
                 {
                     const float u = (static_cast<float>(i) + 0.5f) / 16.0f;
@@ -60,7 +60,7 @@ namespace GalaxyEggbert::Game
                     const float v = static_cast<float>(bits) * 2.3283064365386963e-10f;
                     const float radius = std::sqrt(u);
                     const float angle = 6.28318530718f * v;
-                    out[static_cast<std::size_t>(i)] = Microsoft::Xna::Framework::Vector3(
+                    out[static_cast<std::size_t>(i)] = Math::Vec3(
                         radius * std::cos(angle), radius * std::sin(angle), std::sqrt(std::max(0.0f, 1.0f - u)));
                 }
                 return out;
@@ -102,15 +102,15 @@ namespace GalaxyEggbert::Game
 
         // From (x, y, z) (grid coordinates) along d (unit): the first solid cell within `reach` and the
         // cell before it (the face it is met through).
-        inline Ray March(const Grid& grid, float x, float y, float z, const Microsoft::Xna::Framework::Vector3& d,
+        inline Ray March(const Grid& grid, float x, float y, float z, const Math::Vec3& d,
                          int reach, int hit[3], int before[3])
         {
             int last[3] = {static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)),
                            static_cast<int>(std::lround(z))};
             for (float t = 0.35f; t <= static_cast<float>(reach); t += 0.35f)
             {
-                const int c[3] = {static_cast<int>(std::lround(x + d.X * t)), static_cast<int>(std::lround(y + d.Y * t)),
-                                  static_cast<int>(std::lround(z + d.Z * t))};
+                const int c[3] = {static_cast<int>(std::lround(x + d.x * t)), static_cast<int>(std::lround(y + d.y * t)),
+                                  static_cast<int>(std::lround(z + d.z * t))};
                 if (c[0] == last[0] && c[1] == last[1] && c[2] == last[2])
                 {
                     continue;
@@ -138,31 +138,31 @@ namespace GalaxyEggbert::Game
 
     // The light from around a face whose open side is cell (x, y, z) (grid coordinates) and whose
     // normal is `normal` (an axis, unit): the multiplier of an open sky's (1 under the open sky).
-    [[nodiscard]] inline Microsoft::Xna::Framework::Vector3 FaceIndirectLight(const Worlds::World& world,
+    [[nodiscard]] inline Math::Vec3 FaceIndirectLight(const Worlds::World& world,
                                                                              const std::vector<TileCoverage>& coverage,
                                                                              int x, int y, int z,
-                                                                             const Microsoft::Xna::Framework::Vector3& normal,
+                                                                             const Math::Vec3& normal,
                                                                              const TerrainGiSettings& settings)
     {
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Vec3;
         const GiDetail::Grid grid{world, coverage, static_cast<int>(world.blocksPerAxis())};
         // A frame round the normal.
-        const Vector3 helper = std::fabs(normal.Y) < 0.9f ? Vector3(0.0f, 1.0f, 0.0f) : Vector3(1.0f, 0.0f, 0.0f);
-        Vector3 t = Vector3::Cross(helper, normal);
-        t.Normalize();
-        const Vector3 b = Vector3::Cross(normal, t);
-        const Vector3 toSun(-settings.sunDirection.X, -settings.sunDirection.Y, -settings.sunDirection.Z);
+        const Vec3 helper = std::fabs(normal.y) < 0.9f ? Vec3(0.0f, 1.0f, 0.0f) : Vec3(1.0f, 0.0f, 0.0f);
+        Vec3 t = Math::Cross(helper, normal);
+        t = Math::Normalize(t);
+        const Vec3 b = Math::Cross(normal, t);
+        const Vec3 toSun(-settings.sunDirection.x, -settings.sunDirection.y, -settings.sunDirection.z);
         // The ray starts at the face, not the cell's middle: a little out from it.
-        const float ox = static_cast<float>(x) - normal.X * 0.45f;
-        const float oy = static_cast<float>(y) - normal.Y * 0.45f;
-        const float oz = static_cast<float>(z) - normal.Z * 0.45f;
+        const float ox = static_cast<float>(x) - normal.x * 0.45f;
+        const float oy = static_cast<float>(y) - normal.y * 0.45f;
+        const float oz = static_cast<float>(z) - normal.z * 0.45f;
         float sky = 0.0f;
-        Vector3 bounce(0.0f, 0.0f, 0.0f);
+        Vec3 bounce(0.0f, 0.0f, 0.0f);
         const auto& directions = GiDetail::HemisphereDirections();
         for (const auto& local : directions)
         {
-            const Vector3 d(t.X * local.X + b.X * local.Y + normal.X * local.Z, t.Y * local.X + b.Y * local.Y + normal.Y * local.Z,
-                            t.Z * local.X + b.Z * local.Y + normal.Z * local.Z);
+            const Vec3 d(t.x * local.x + b.x * local.y + normal.x * local.z, t.y * local.x + b.y * local.y + normal.y * local.z,
+                            t.z * local.x + b.z * local.y + normal.z * local.z);
             int hit[3] = {0, 0, 0};
             int before[3] = {0, 0, 0};
             const auto ray = GiDetail::March(grid, ox, oy, oz, d, settings.reach, hit, before);
@@ -172,11 +172,11 @@ namespace GalaxyEggbert::Game
                 continue;
             }
             // The face met: from the hit cell toward the cell before it.
-            const Vector3 m(static_cast<float>(before[0] - hit[0]), static_cast<float>(before[1] - hit[1]),
+            const Vec3 m(static_cast<float>(before[0] - hit[0]), static_cast<float>(before[1] - hit[1]),
                             static_cast<float>(before[2] - hit[2]));
-            const float length = std::sqrt(m.X * m.X + m.Y * m.Y + m.Z * m.Z);
-            const Vector3 face = length > 0.0f ? Vector3(m.X / length, m.Y / length, m.Z / length) : normal;
-            float sun = std::max(0.0f, face.X * toSun.X + face.Y * toSun.Y + face.Z * toSun.Z);
+            const float length = std::sqrt(m.x * m.x + m.y * m.y + m.z * m.z);
+            const Vec3 face = length > 0.0f ? Vec3(m.x / length, m.y / length, m.z / length) : normal;
+            float sun = std::max(0.0f, face.x * toSun.x + face.y * toSun.y + face.z * toSun.z);
             if (sun > 0.0f)
             {
                 int unused[3];
@@ -188,34 +188,34 @@ namespace GalaxyEggbert::Game
                 }
             }
             const std::uint16_t type = grid.Type(hit[0], hit[1], hit[2]);
-            const Vector3 albedo = type < settings.albedo.size() ? settings.albedo[type] : Vector3(0.2f, 0.2f, 0.2f);
+            const Vec3 albedo = type < settings.albedo.size() ? settings.albedo[type] : Vec3(0.2f, 0.2f, 0.2f);
             const float light = kUltraSun * sun + kUltraAmbient * 0.5f;
-            bounce = Vector3(bounce.X + albedo.X * light, bounce.Y + albedo.Y * light, bounce.Z + albedo.Z * light);
+            bounce = Vec3(bounce.x + albedo.x * light, bounce.y + albedo.y * light, bounce.z + albedo.z * light);
         }
         const float count = static_cast<float>(directions.size());
         const float s = sky / count;
         const float k = 1.0f / (count * kUltraAmbient);
         const auto clampOne = [&](float v) { return std::clamp(v, settings.minimum, settings.maximum); };
-        return Vector3(clampOne(s + bounce.X * k), clampOne(s + bounce.Y * k), clampOne(s + bounce.Z * k));
+        return Vec3(clampOne(s + bounce.x * k), clampOne(s + bounce.y * k), clampOne(s + bounce.z * k));
     }
 
     // The terrain mesh's vertex colours for Ultra: its corners' occlusion (BakeAmbientOcclusion) in
     // alpha, the light from around each face (FaceIndirectLight, halved) in rgb.
-    inline void BakeGlobalIllumination(CnaEngine::Graphics::MeshData& mesh, const Worlds::World& world,
+    inline void BakeGlobalIllumination(Render::MeshData& mesh, const Worlds::World& world,
                                        const std::vector<TileCoverage>& coverage, int centerX, int centerZ,
                                        const TerrainGiSettings& settings)
     {
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Vec3;
         BakeAmbientOcclusion(mesh, world, coverage, centerX, centerZ);
         std::vector<float> occlusion(mesh.colors.size());
         for (std::size_t i = 0; i < mesh.colors.size(); ++i)
         {
-            occlusion[i] = static_cast<float>(mesh.colors[i].getRProperty()) / 255.0f;
-            mesh.colors[i] = Microsoft::Xna::Framework::Color(0.5f, 0.5f, 0.5f, occlusion[i]); // an open sky's
+            occlusion[i] = static_cast<float>(mesh.colors[i].r) / 255.0f;
+            mesh.colors[i] = Math::Color::FromUnit(0.5f, 0.5f, 0.5f, occlusion[i]); // an open sky's
         }
         // Each triangle's face: its centroid (inside the face, unlike its corners) a little out along its
         // normal gives the open cell in front of it; the light from around that face for its corners.
-        std::unordered_map<std::uint64_t, Vector3> faces;
+        std::unordered_map<std::uint64_t, Vec3> faces;
         const auto& indices = mesh.indices;
         for (std::size_t t = 0; t + 2 < indices.size(); t += 3)
         {
@@ -229,7 +229,7 @@ namespace GalaxyEggbert::Game
             const auto& b = mesh.positions[corner[1]];
             const auto& c = mesh.positions[corner[2]];
             const auto& normal = mesh.normals[corner[0]];
-            const float d[3] = {normal.X, normal.Y, normal.Z};
+            const float d[3] = {normal.x, normal.y, normal.z};
             int axis = 0;
             for (int k = 1; k < 3; ++k)
             {
@@ -243,8 +243,8 @@ namespace GalaxyEggbert::Game
                 continue;
             }
             const float sign = d[axis] > 0.0f ? 1.0f : -1.0f;
-            float front[3] = {(a.X + b.X + c.X) / 3.0f + static_cast<float>(centerX), (a.Y + b.Y + c.Y) / 3.0f,
-                              (a.Z + b.Z + c.Z) / 3.0f + static_cast<float>(centerZ)};
+            float front[3] = {(a.x + b.x + c.x) / 3.0f + static_cast<float>(centerX), (a.y + b.y + c.y) / 3.0f,
+                              (a.z + b.z + c.z) / 3.0f + static_cast<float>(centerZ)};
             front[axis] += sign * 0.5f;
             const int cell[3] = {static_cast<int>(std::lround(front[0])), static_cast<int>(std::lround(front[1])),
                                  static_cast<int>(std::lround(front[2]))};
@@ -256,8 +256,8 @@ namespace GalaxyEggbert::Game
             auto found = faces.find(key);
             if (found == faces.end())
             {
-                Vector3 n(0.0f, 0.0f, 0.0f);
-                (axis == 0 ? n.X : axis == 1 ? n.Y : n.Z) = sign;
+                Vec3 n(0.0f, 0.0f, 0.0f);
+                (axis == 0 ? n.x : axis == 1 ? n.y : n.z) = sign;
                 found = faces.emplace(key, FaceIndirectLight(world, coverage, cell[0], cell[1], cell[2], n, settings)).first;
             }
             const auto& light = found->second;
@@ -266,10 +266,10 @@ namespace GalaxyEggbert::Game
                 // A block face's corner (on the half-grid): the mean of the open cells round it on the
                 // face's open side (as the occlusion counts them), so the light runs smoothly from face to
                 // face; any other vertex (the reliefs' shapes), its face's.
-                Vector3 sum(0.0f, 0.0f, 0.0f);
+                Vec3 sum(0.0f, 0.0f, 0.0f);
                 int count = 0;
                 const auto& p = mesh.positions[i];
-                const float at[3] = {p.X + static_cast<float>(centerX), p.Y, p.Z + static_cast<float>(centerZ)};
+                const float at[3] = {p.x + static_cast<float>(centerX), p.y, p.z + static_cast<float>(centerZ)};
                 const auto onHalf = [](float value) { return std::fabs(value - std::floor(value) - 0.5f) < 0.02f; };
                 const int u = (axis + 1) % 3;
                 const int v = (axis + 2) % 3;
@@ -295,19 +295,18 @@ namespace GalaxyEggbert::Game
                             auto near = faces.find(aroundKey);
                             if (near == faces.end())
                             {
-                                Vector3 n(0.0f, 0.0f, 0.0f);
-                                (axis == 0 ? n.X : axis == 1 ? n.Y : n.Z) = sign;
+                                Vec3 n(0.0f, 0.0f, 0.0f);
+                                (axis == 0 ? n.x : axis == 1 ? n.y : n.z) = sign;
                                 near = faces.emplace(aroundKey, FaceIndirectLight(world, coverage, around[0], around[1],
                                                                                   around[2], n, settings)).first;
                             }
-                            sum = Vector3(sum.X + near->second.X, sum.Y + near->second.Y, sum.Z + near->second.Z);
+                            sum = Vec3(sum.x + near->second.x, sum.y + near->second.y, sum.z + near->second.z);
                             ++count;
                         }
                     }
                 }
-                const Vector3 smooth = count > 0 ? Vector3(sum.X / count, sum.Y / count, sum.Z / count) : light;
-                mesh.colors[i] = Microsoft::Xna::Framework::Color(smooth.X * 0.5f, smooth.Y * 0.5f, smooth.Z * 0.5f,
-                                                                  occlusion[i]);
+                const Vec3 smooth = count > 0 ? Vec3(sum.x / count, sum.y / count, sum.z / count) : light;
+                mesh.colors[i] = Math::Color::FromUnit(smooth.x * 0.5f, smooth.y * 0.5f, smooth.z * 0.5f, occlusion[i]);
             }
         }
     }
@@ -320,14 +319,14 @@ namespace GalaxyEggbert::Game
     // Laid out x + cells * z across and y + cells * face down (face: axis * 2, + 1 toward +), rgb as
     // the vertex colours (the multiplier halved), alpha 255.
     inline constexpr int kReliefGiFaces = 6;
-    [[nodiscard]] inline std::vector<Microsoft::Xna::Framework::Color> ReliefChunkGi(const CnaEngine::Graphics::MeshData& baked,
-                                                                                    const Microsoft::Xna::Framework::Vector3& boxMin,
+    [[nodiscard]] inline std::vector<Math::Color> ReliefChunkGi(const Render::MeshData& baked,
+                                                                                    const Math::Vec3& boxMin,
                                                                                     int cells)
     {
-        using Microsoft::Xna::Framework::Vector3;
+        using Math::Vec3;
         const int n = std::max(1, cells);
         const std::size_t slots = static_cast<std::size_t>(n * n * n * kReliefGiFaces);
-        std::vector<Vector3> sum(slots, Vector3(0.0f, 0.0f, 0.0f));
+        std::vector<Vec3> sum(slots, Vec3(0.0f, 0.0f, 0.0f));
         std::vector<int> count(slots, 0);
         const auto slot = [n](int x, int y, int z, int face)
         {
@@ -336,7 +335,7 @@ namespace GalaxyEggbert::Game
         for (std::size_t i = 0; i < baked.positions.size() && i < baked.normals.size() && i < baked.colors.size(); ++i)
         {
             const auto& normal = baked.normals[i];
-            const float d[3] = {normal.X, normal.Y, normal.Z};
+            const float d[3] = {normal.x, normal.y, normal.z};
             int axis = 0;
             for (int k = 1; k < 3; ++k)
             {
@@ -347,61 +346,61 @@ namespace GalaxyEggbert::Game
             // the cell's edges too; the face's own cell is the one a little in from it.
             const auto& p = baked.positions[i];
             const float inward = 0.25f;
-            const int x = static_cast<int>(std::floor(p.X - normal.X * inward - boxMin.X));
-            const int y = static_cast<int>(std::floor(p.Y - normal.Y * inward - boxMin.Y));
-            const int z = static_cast<int>(std::floor(p.Z - normal.Z * inward - boxMin.Z));
+            const int x = static_cast<int>(std::floor(p.x - normal.x * inward - boxMin.x));
+            const int y = static_cast<int>(std::floor(p.y - normal.y * inward - boxMin.y));
+            const int z = static_cast<int>(std::floor(p.z - normal.z * inward - boxMin.z));
             if (x < 0 || y < 0 || z < 0 || x >= n || y >= n || z >= n) continue;
             const int face = axis * 2 + (d[axis] > 0.0f ? 1 : 0);
             const auto& c = baked.colors[i];
             const std::size_t at = slot(x, y, z, face);
-            sum[at] = Vector3(sum[at].X + static_cast<float>(c.getRProperty()), sum[at].Y + static_cast<float>(c.getGProperty()),
-                              sum[at].Z + static_cast<float>(c.getBProperty()));
+            sum[at] = Vec3(sum[at].x + static_cast<float>(c.r), sum[at].y + static_cast<float>(c.g),
+                              sum[at].z + static_cast<float>(c.b));
             ++count[at];
         }
-        Vector3 chunkSum(0.0f, 0.0f, 0.0f);
+        Vec3 chunkSum(0.0f, 0.0f, 0.0f);
         int chunkCount = 0;
         for (std::size_t at = 0; at < slots; ++at)
         {
             if (count[at] == 0) continue;
-            sum[at] = Vector3(sum[at].X / static_cast<float>(count[at]), sum[at].Y / static_cast<float>(count[at]),
-                              sum[at].Z / static_cast<float>(count[at]));
-            chunkSum = Vector3(chunkSum.X + sum[at].X, chunkSum.Y + sum[at].Y, chunkSum.Z + sum[at].Z);
+            sum[at] = Vec3(sum[at].x / static_cast<float>(count[at]), sum[at].y / static_cast<float>(count[at]),
+                              sum[at].z / static_cast<float>(count[at]));
+            chunkSum = Vec3(chunkSum.x + sum[at].x, chunkSum.y + sum[at].y, chunkSum.z + sum[at].z);
             ++chunkCount;
         }
-        const Vector3 chunkMean = chunkCount > 0 ? Vector3(chunkSum.X / static_cast<float>(chunkCount),
-                                                           chunkSum.Y / static_cast<float>(chunkCount),
-                                                           chunkSum.Z / static_cast<float>(chunkCount))
-                                                 : Vector3(127.5f, 127.5f, 127.5f);
-        std::vector<Microsoft::Xna::Framework::Color> out(slots);
+        const Vec3 chunkMean = chunkCount > 0 ? Vec3(chunkSum.x / static_cast<float>(chunkCount),
+                                                           chunkSum.y / static_cast<float>(chunkCount),
+                                                           chunkSum.z / static_cast<float>(chunkCount))
+                                                 : Vec3(127.5f, 127.5f, 127.5f);
+        std::vector<Math::Color> out(slots);
         for (int z = 0; z < n; ++z)
         {
             for (int y = 0; y < n; ++y)
             {
                 for (int x = 0; x < n; ++x)
                 {
-                    Vector3 cellSum(0.0f, 0.0f, 0.0f);
+                    Vec3 cellSum(0.0f, 0.0f, 0.0f);
                     int drawn = 0;
                     for (int face = 0; face < kReliefGiFaces; ++face)
                     {
                         const std::size_t at = slot(x, y, z, face);
                         if (count[at] == 0) continue;
-                        cellSum = Vector3(cellSum.X + sum[at].X, cellSum.Y + sum[at].Y, cellSum.Z + sum[at].Z);
+                        cellSum = Vec3(cellSum.x + sum[at].x, cellSum.y + sum[at].y, cellSum.z + sum[at].z);
                         ++drawn;
                     }
-                    const Vector3 cellMean = drawn > 0 ? Vector3(cellSum.X / static_cast<float>(drawn),
-                                                                 cellSum.Y / static_cast<float>(drawn),
-                                                                 cellSum.Z / static_cast<float>(drawn))
+                    const Vec3 cellMean = drawn > 0 ? Vec3(cellSum.x / static_cast<float>(drawn),
+                                                                 cellSum.y / static_cast<float>(drawn),
+                                                                 cellSum.z / static_cast<float>(drawn))
                                                        : chunkMean;
                     for (int face = 0; face < kReliefGiFaces; ++face)
                     {
                         const std::size_t at = slot(x, y, z, face);
-                        const Vector3 v = count[at] > 0 ? sum[at] : cellMean;
+                        const Vec3 v = count[at] > 0 ? sum[at] : cellMean;
                         const auto byte = [](float value)
                         {
                             return static_cast<int>(std::clamp(std::lround(value), 0L, 255L));
                         };
                         out[static_cast<std::size_t>((y + n * face) * (n * n) + x + n * z)] =
-                            Microsoft::Xna::Framework::Color(byte(v.X), byte(v.Y), byte(v.Z), 255);
+                            Math::Color(byte(v.x), byte(v.y), byte(v.z), 255);
                     }
                 }
             }
@@ -412,7 +411,7 @@ namespace GalaxyEggbert::Game
     // A water tile's body for Ultra's water (SurfaceShaders.cpp): its texels' colour weighted by their
     // alpha, linear, and their mean alpha (its clearness): the colour without the sprite's wavy pattern,
     // which repeated on every cell's face. Sheet RGBA (not premultiplied), the tile's rectangle in texels.
-    [[nodiscard]] inline Microsoft::Xna::Framework::Vector4 TileTint(const std::uint8_t* rgba, int width, int x0, int y0, int x1,
+    [[nodiscard]] inline Math::Vec4 TileTint(const std::uint8_t* rgba, int width, int x0, int y0, int x1,
                                                                     int y1)
     {
         double r = 0.0, g = 0.0, b = 0.0, alpha = 0.0;
@@ -433,15 +432,15 @@ namespace GalaxyEggbert::Game
         }
         if (count == 0 || alpha <= 0.0)
         {
-            return Microsoft::Xna::Framework::Vector4(0.0f, 0.0f, 0.0f, 0.0f);
+            return Math::Vec4(0.0f, 0.0f, 0.0f, 0.0f);
         }
-        return Microsoft::Xna::Framework::Vector4(static_cast<float>(r / alpha), static_cast<float>(g / alpha),
+        return Math::Vec4(static_cast<float>(r / alpha), static_cast<float>(g / alpha),
                                                   static_cast<float>(b / alpha), static_cast<float>(alpha / count));
     }
 
     // A block type's colour for the bake: the mean of its atlas tile's opaque texels (sheet RGBA, the
     // tile's rectangle in texels), linear.
-    [[nodiscard]] inline Microsoft::Xna::Framework::Vector3 TileAlbedo(const std::uint8_t* rgba, int width, int x0, int y0,
+    [[nodiscard]] inline Math::Vec3 TileAlbedo(const std::uint8_t* rgba, int width, int x0, int y0,
                                                                       int x1, int y1)
     {
         double r = 0.0, g = 0.0, b = 0.0;
@@ -464,9 +463,9 @@ namespace GalaxyEggbert::Game
         }
         if (count == 0)
         {
-            return Microsoft::Xna::Framework::Vector3(0.2f, 0.2f, 0.2f);
+            return Math::Vec3(0.2f, 0.2f, 0.2f);
         }
-        return Microsoft::Xna::Framework::Vector3(static_cast<float>(r / count), static_cast<float>(g / count),
+        return Math::Vec3(static_cast<float>(r / count), static_cast<float>(g / count),
                                                   static_cast<float>(b / count));
     }
 }
