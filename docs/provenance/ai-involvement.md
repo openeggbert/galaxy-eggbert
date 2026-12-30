@@ -112,3 +112,20 @@ those, and for what the owner typed or reviewed in any file, the repository give
 
 The generators' outputs are committed; their intermediate outputs go to `build-probe/` and are not.
 Reproducibility per directory is in `generated-assets.md`.
+
+## 6. The move off CNA (December 2026)
+
+This section was written later than the ones above, on 2026-12-30, by the AI that did the work.
+
+| Fact | Value |
+|---|---|
+| What | CNA, cna-engine, easy-gl and sharp-runtime replaced by the game's own code over SDL3 and MetaGL ([docs/migration/](../migration/README.md)) |
+| Commits | from after `a8b25ab1` on, on the branch `removecna`; author in git: Robert Vokac |
+| Who wrote it | **AI-written**: Claude Code with the model `claude-opus-5-6`, on the owner's written order, which set the architecture, the limits and the checks. The owner had not reviewed the code when this was written. |
+| New code | `src/GalaxyEggbert/{Math,Platform,Render,Input,Audio,Assets}/` and `Net/`'s own LAN layer; the rest of the game was adapted to it, not rewritten |
+| What it was based on | SDL's, OpenGL's and MetaGL's documentation, and the source code of the replaced libraries, read to keep the same results. Formulas and file formats that follow CNA are listed in [third-party.md](third-party.md), section 2 |
+| Documents and tests | written the same way, `docs/migration/` included |
+| Assets | none made or changed |
+| Trailers | the commits carry none, by the owner's rule (`AGENTS.md`); this section is the record instead |
+
+After it, by the owner's decision, the project's changes are written by people: `AI_POLICY.md`.
