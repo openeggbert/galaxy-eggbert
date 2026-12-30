@@ -16,6 +16,7 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <memory>
 #include <string>
 
 namespace
@@ -111,7 +112,7 @@ int RunGame(int argc, char** argv)
                   << GalaxyEggbert::Editor::CampaignEditsDir().generic_string() << ")." << std::endl;
 #endif
     ChooseUserFolder(argc, argv);
-    auto* game = new GalaxyEggbert::App::GalaxyEggbertGame();
+    auto game = std::make_unique<GalaxyEggbert::App::GalaxyEggbertGame>();
     // Main-menu demos (DemoReplay.hpp): `--record-demo <file>` with `--mission N` (optionally
     // `--autoplay <script>`, `--demo-ticks N`, `--demo-title <text>`) records one, `--verify-demo
     // <file>` replays one and compares its end (tools/record_demo.sh, tools/verify_demos.sh).
@@ -143,7 +144,6 @@ int RunGame(int argc, char** argv)
         // QA: play mission --mission N by a script (EnableAutoplay()'s own comment).
         if (std::strcmp(argv[i], "--autoplay") == 0 && i + 1 < argc && !game->EnableAutoplay(argv[++i]))
         {
-            delete game;
             return 2;
         }
         if (std::strcmp(argv[i], "--record-demo") == 0 && i + 1 < argc)
@@ -184,11 +184,12 @@ int RunGame(int argc, char** argv)
     game->PrepareVerticalSync(); // every mode above is known: no device reset in the first update
     game->Run();
 #if defined(__EMSCRIPTEN__)
-    return 0; // the game goes on from here (GalaxyEggbertGame::Run)
+    // Run() has only told the browser what to call for every picture: the game goes on after main() and
+    // lives as long as the page.
+    static_cast<void>(game.release());
+    return 0;
 #else
-    const int exitCode = game->AutoplayExitCode();
-    delete game;
-    return exitCode;
+    return game->AutoplayExitCode();
 #endif
 }
 }
