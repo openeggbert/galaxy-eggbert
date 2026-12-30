@@ -19,7 +19,7 @@
 
 namespace GalaxyEggbert::Game
 {
-    // Real mobile-eggbert in-game HUD for GalaxyEggbertCNA (2026-07-10),
+    // Real mobile-eggbert in-game HUD (2026-07-10),
     // replicating Decor::DrawInfo()'s actual bottom-of-screen layout in the
     // same 640x480 reference space (verified directly against
     // mobile-eggbert Decor.cpp:1185-1249): one blupi.png icon 48 per life
@@ -41,19 +41,9 @@ namespace GalaxyEggbert::Game
     // (not part of the real mobile-eggbert HUD -- a debug aid until a real
     // Blupi model exists) also renders here.
     //
-    // Deliberately drawn as REAL 3D QUADS (BasicEffect + an orthographic
-    // pixel-space projection, via the same MeshBuilder/GpuMesh
-    // upload/draw path the game's billboards already use) and NOT via CNA's
-    // SpriteBatch, so HUD draw order remains explicit and renderer-independent
-    // by the 3D scene no matter what the game does -- the exact
-    // "HUD/animation icon visible for a second, then gone" bug reported
-    // live 2026-07-10 (EasyGL draws in submission order and was fine).
-    // Genuine 3D draws ARE recorded in submission order on both backends,
-    // so quads submitted last in Draw() reliably render on top. This also
-    // repeats this codebase's own earlier lesson: the background quad
-    // switched from SpriteBatch to a real 3D quad for a closely-related
-    // composability reason (see GalaxyEggbertGame.hpp's
-    // backgroundTexture_ comment).
+    // Drawn as quads through an orthographic projection in pixels, by the same meshes and
+    // materials as the world's pictures. Everything is drawn in the order it is asked for, so what
+    // is drawn last in Draw() lies on top.
     //
     // The 640x480 reference layout is mapped to the real viewport the same
     // way mobile-eggbert's own origin handling works: uniform scale by
@@ -189,7 +179,7 @@ namespace GalaxyEggbert::Game
         };
 
         // Accumulates quads per texture, then uploads/draws each batch as a
-        // GpuMesh (positions are pixel coordinates; the
+        // mesh (positions are pixel coordinates; the
         // orthographic projection does the rest).
         void FlushQuads(Render::Device& device,
                         Render::Material& material,

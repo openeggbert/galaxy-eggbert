@@ -1,7 +1,6 @@
 #include "AndroidAssets.hpp"
 
-// Platform wiring, Android only: XNA has no API that unpacks title files to a writable place, so
-// this one file talks to SDL (CNA's platform layer) directly. "assets://" makes SDL read the APK's
+// Android only: unpacks the game's files from the APK to a place where they can be read by name. "assets://" makes SDL read the APK's
 // own copy even when internal storage already holds one.
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_iostream.h>

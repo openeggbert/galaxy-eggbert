@@ -685,7 +685,7 @@ void main()
             }
             catch (const std::exception& error)
             {
-                std::cout << "GalaxyEggbertCNA: 3D effects: no HDR render targets (" << error.what()
+                std::cout << "GalaxyEggbert: 3D effects: no HDR render targets (" << error.what()
                           << "), Ultra drawn as High." << std::endl;
                 m_failed = true;
                 m_scene.reset();

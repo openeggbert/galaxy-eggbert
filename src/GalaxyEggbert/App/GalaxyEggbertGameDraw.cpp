@@ -208,19 +208,19 @@ namespace GalaxyEggbert::App
             const double drawSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - perfStart).count();
             if (drawSeconds > 0.020)
             {
-                std::cout << "GalaxyEggbertCNA perf: long draw " << drawSeconds * 1000.0 << " ms (after update "
+                std::cout << "GalaxyEggbert perf: long draw " << drawSeconds * 1000.0 << " ms (after update "
                           << perfUpdates_ << ")" << std::endl;
             }
             if (perfUpdatesSinceDraw_ > 1)
             {
-                std::cout << "GalaxyEggbertCNA perf: " << perfUpdatesSinceDraw_ << " updates caught up before a draw (update "
+                std::cout << "GalaxyEggbert perf: " << perfUpdatesSinceDraw_ << " updates caught up before a draw (update "
                           << perfUpdates_ << ")" << std::endl;
             }
             perfUpdatesSinceDraw_ = 0;
             perfDrawSeconds_ += drawSeconds;
             if (++perfFrames_ >= 120)
             {
-                std::cout << "GalaxyEggbertCNA perf: draw " << perfDrawSeconds_ * 1000.0 / perfFrames_
+                std::cout << "GalaxyEggbert perf: draw " << perfDrawSeconds_ * 1000.0 / perfFrames_
                           << " ms, models " << perfModelDraws_ / perfFrames_ << " ("
                           << perfModelTriangles_ / perfFrames_ << " triangles), culled "
                           << perfModelCulled_ / perfFrames_ << " a frame" << std::endl;
@@ -565,29 +565,13 @@ namespace GalaxyEggbert::App
                 fpsSince_ = now;
             }
         }
-        // Root-caused 2026-07-13 (NEXT.md §5's "screenshot_hud.png blue-
-        // background anomaly", Vulkan-only): calling GetBackBufferData()
-        // mid-frame -- as the terrain-visibility diagnostic below does --
-        // corrupts the REST of that same frame's rendering on CNA's Vulkan
-        // backend specifically (subsequent billboards lose alpha blending
-        // and render as opaque white boxes, and the terrain itself reads
-        // back as flat blue by the time the end-of-frame HUD screenshot
-        // below captures it). Confirmed by temporarily disabling the
-        // mid-frame readback: the HUD screenshot rendered perfectly on
-        // Vulkan once that mid-frame GetBackBufferData call was removed.
-        // Not fixable here (the bug is inside ../cna's Vulkan backend,
-        // which needs separate approval to modify) -- worked around by
-        // simply never letting both one-shot diagnostics fire within the
-        // same frame: drawFrameIndex_ lets the HUD screenshot wait for a
-        // frame strictly after whichever frame the terrain diagnostic
-        // fired on (a fresh frame that never called GetBackBufferData
-        // mid-draw), so it always captures an uncorrupted frame.
+        // The HUD screenshot waits for a frame after the one whose picture the terrain diagnostic below
+        // read back in the middle of drawing, so that it is of an undisturbed frame.
         ++drawFrameIndex_;
 
         // Dark navy (2026-07-18, user-reported: pillarbox margins around
         // Wait's/Init's menu screens should be dark blue, not the generic
-        // XNA/MonoGame "CornflowerBlue" template default this was
-        // previously left at). Matches Content/backgrounds/init.png's own
+        // light blue it was before). Matches Content/backgrounds/init.png's own
         // corner pixel color exactly (sampled directly: RGB(0,35,98)), so
         // the pillarbox seamlessly matches that background's own edge tone
         // instead of showing a visible seam between a lighter placeholder
@@ -600,21 +584,8 @@ namespace GalaxyEggbert::App
         // rejected, leaving just this clear colour under the depth-test-free
         // HUD (`SetDepthTestEnabled(false)` further down).
         //
-        // That is exactly what happened (user-reported 2026-08-21: "nevidim 3d
-        // svet, misto toho modrou barvu"). This used to read
-        // `Clear(0.0f, 0.1373f, 0.3843f, 1.0f)`, and on EasyGL that four-float
-        // overload cleared depth too -- as an undocumented side effect the
-        // engine has since removed on purpose (`../cna` REMED-GFX-142,
-        // 2026-07-28: "COLOUR ONLY ... it used to add ClearFlags::Depth -- so
-        // asking XNA to clear only the colour target silently wiped the depth
-        // buffer with it"). Upstream is right and this code was the one leaning
-        // on the side effect, so the fix belongs here.
-        //
-        // The single-argument overload is real XNA's own
-        // `Target | DepthBuffer | Stencil` at the viewport's MaxDepth, so it
-        // states the intent instead of re-deriving flags. RGB(0,35,98) is the
-        // same colour as the float triple it replaces (0.1373*255 = 35,
-        // 0.3843*255 = 98), still init.png's sampled corner pixel.
+        // That is what happened once (user-reported 2026-08-21: "nevidim 3d svet, misto toho modrou
+        // barvu"): only the colour was cleared then.
         //
         // At the start, until the title scene is up (it is built in the first update, LoadTitleScene()),
         // the window stays black: the logo's loading screen drawn meanwhile flashed for a fraction of a
@@ -832,7 +803,7 @@ namespace GalaxyEggbert::App
                     }
                 }
             }
-            std::cout << "GalaxyEggbertCNA: terrain visibility check — "
+            std::cout << "GalaxyEggbert: terrain visibility check — "
                       << nonBackgroundCount << "/" << (kGridSize * kGridSize)
                       << " sampled screen points show non-background (terrain) color, "
                       << distinctTerrainColors.size() << " distinct color(s) among them"
@@ -852,12 +823,12 @@ namespace GalaxyEggbert::App
             try
             {
                 Render::SavePng(screenshot, "screenshot.png");
-                std::cout << "GalaxyEggbertCNA: wrote screenshot.png (" << w << "x" << h << ")."
+                std::cout << "GalaxyEggbert: wrote screenshot.png (" << w << "x" << h << ")."
                           << std::endl;
             }
             catch (const std::exception& failure)
             {
-                std::cout << "GalaxyEggbertCNA: no screenshot.png (" << failure.what() << ")." << std::endl;
+                std::cout << "GalaxyEggbert: no screenshot.png (" << failure.what() << ")." << std::endl;
             }
         }
     }
@@ -875,13 +846,7 @@ namespace GalaxyEggbert::App
 
         // Real mobile-eggbert bottom HUD + interim animation-state
         // indicator (2026-07-10, see Hud.hpp for the full layout AND for
-        // why this is real 3D quads instead of SpriteBatch -- CNA's Vulkan
-        // backend records every SpriteBatch batch before every 3D draw, so
-        // a sprite HUD is always painted over by the scene; that was the
-        // real cause of the twice-reported "icon visible for a second,
-        // then gone" bug, which the earlier depth-test fix addressed only
-        // for EasyGL). Drawn LAST so it wins submission order on both
-        // backends.
+        // why it is quads of its own). Drawn LAST so that nothing covers it.
         {
             // Pause/Win/Lost (2026-07-13, plan.md MENU-028..039/046..057):
             // the real HUD is skipped entirely, replaced by
@@ -1267,11 +1232,8 @@ namespace GalaxyEggbert::App
         // screenshot.png already is for terrain.
         //
         // Gated on drawFrameIndex_ > terrainPixelPrintedFrame_ (NEXT.md §5,
-        // 2026-07-13): the terrain diagnostic's own mid-frame
-        // GetBackBufferData call corrupts the rest of THAT frame's
-        // rendering on Vulkan (see Draw()'s own opening comment) -- waiting
-        // for a later frame guarantees this screenshot captures a frame
-        // that never had a mid-draw readback.
+        // 2026-07-13): a frame after the one the terrain
+        // diagnostic read in the middle of drawing (see Draw()'s own opening comment).
         static bool hudScreenshotWritten = false;
         if (!hudScreenshotWritten && drawFrameIndex_ > terrainPixelPrintedFrame_)
         {
@@ -1280,16 +1242,16 @@ namespace GalaxyEggbert::App
             try // a development aid only, as screenshot.png above
             {
                 Render::SavePng(hudScreenshot, "screenshot_hud.png");
-                std::cout << "GalaxyEggbertCNA: wrote screenshot_hud.png (" << hudScreenshot.width << "x" << hudScreenshot.height << ")."
+                std::cout << "GalaxyEggbert: wrote screenshot_hud.png (" << hudScreenshot.width << "x" << hudScreenshot.height << ")."
                           << std::endl;
             }
             catch (const std::exception& failure)
             {
-                std::cout << "GalaxyEggbertCNA: no screenshot_hud.png (" << failure.what() << ")." << std::endl;
+                std::cout << "GalaxyEggbert: no screenshot_hud.png (" << failure.what() << ")." << std::endl;
             }
         }
 
-        // At the end of a fully drawn frame, never a mid-frame read (Vulkan). The notice is
+        // At the end of a fully drawn frame, never in the middle of one. The notice is
         // deliberately scheduled after readback, so it first appears in the following frame.
         if (snapPending_ && drawFrameIndex_ > terrainPixelPrintedFrame_ && !ReplayRunning() && !demoActive_)
         {
@@ -1306,7 +1268,7 @@ namespace GalaxyEggbert::App
                 const Render::Image shot = device.ReadPicture();
                 Render::SavePng(shot, path.string());
                 ShowDemoNotice("snap: " + path.filename().string());
-                std::cout << "GalaxyEggbertCNA: snap wrote " << path.string() << std::endl;
+                std::cout << "GalaxyEggbert: snap wrote " << path.string() << std::endl;
             }
             catch (const std::exception& failure) { ShowDemoNotice(std::string("snap: ")+failure.what()); }
         }
@@ -1336,8 +1298,7 @@ namespace GalaxyEggbert::App
         // comment. Fixed tick indices chosen to let the world settle
         // (terrain/camera/spawn) and cover a couple of seconds of
         // deterministic simulation at the default 60Hz fixed timestep.
-        // Gated the same way as the HUD screenshot above (avoids the
-        // Vulkan mid-draw-readback corruption).
+        // Gated the same way as the HUD screenshot above.
         if (goldenCaptureMode_ && drawFrameIndex_ > terrainPixelPrintedFrame_)
         {
             if (goldenCaptureAwaitingDraw_ &&
@@ -1348,13 +1309,13 @@ namespace GalaxyEggbert::App
                 std::snprintf(filename, sizeof(filename), "golden_frame_%04d.png",
                               kGoldenCaptureTicks[goldenCaptureNextIndex_]);
                 Render::SavePng(goldenShot, filename);
-                std::cout << "GalaxyEggbertCNA: wrote " << filename << " (" << goldenShot.width << "x" << goldenShot.height << ")."
+                std::cout << "GalaxyEggbert: wrote " << filename << " (" << goldenShot.width << "x" << goldenShot.height << ")."
                           << std::endl;
                 ++goldenCaptureNextIndex_;
                 goldenCaptureAwaitingDraw_ = false;
                 if (goldenCaptureNextIndex_ >= kGoldenCaptureCount)
                 {
-                    std::cout << "GalaxyEggbertCNA: golden capture complete, exiting." << std::endl;
+                    std::cout << "GalaxyEggbert: golden capture complete, exiting." << std::endl;
                     Exit();
                 }
             }

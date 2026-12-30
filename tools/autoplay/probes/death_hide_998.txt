@@ -1,6 +1,6 @@
 # The life-loss window after a death (the original's Hide action): Blupi walks into a saw of the gallery, and
 # once the lock is over (dead = 0) the frames show him turning on the spot (table_blupi 276-284), not
-# hidden. Run: tools/autoplay.sh build-cna-opengl3 <this> 998
+# hidden. Run: tools/autoplay.sh build <this> 998
 mortal
 go 50 43 tol 0.3 max 900
 go 9 43 tol 0.15 max 1500

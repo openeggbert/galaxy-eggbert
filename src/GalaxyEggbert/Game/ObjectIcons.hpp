@@ -188,7 +188,7 @@ namespace GalaxyEggbert::Game
     // _13 all read the identical blupi1.png pixels in a raw crop -- any
     // tint difference between 201/202/203 is applied at render time in
     // mobile-eggbert, not reproduced here (no per-instance tinting exists
-    // in GalaxyEggbertCNA yet), so all 3 render identically to each other
+    // in this game yet), so all 3 render identically to each other
     // today.
     bool UsesBlupi1Texture(GalaxyEggbert::Def::ObjectType type);
 }

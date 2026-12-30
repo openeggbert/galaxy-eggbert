@@ -148,8 +148,7 @@ namespace GalaxyEggbert::Editor
         // dispatch (IsBrowsing() now false) drives real editing instead.
         void ExitBrowser() noexcept { browsing_ = false; }
 
-        // Called once when entering editing (after ExitBrowser(); the old F9 debug entry is gone:
-        // F9 and F10 are CNA's own, its debug context loss and restore, UB-013) -- resets the free-fly
+        // Called once when entering editing (after ExitBrowser()) -- resets the free-fly
         // camera to a sensible starting point/orientation above the loaded
         // world.
         void EnterEditing(float startX, float startY, float startZ) noexcept;
@@ -226,7 +225,7 @@ namespace GalaxyEggbert::Editor
         [[nodiscard]] bool ConsumeNeedsPresentationRebuild() noexcept;
 
         // The point the last Update() aimed the camera at (one unit ahead of
-        // it): the camera's view is XNA's CreateLookAt of its position and
+        // it): the camera's view is Camera::SetLookAt's of its position and
         // this point.
         [[nodiscard]] const Math::Vec3& CameraTarget() const noexcept
         {

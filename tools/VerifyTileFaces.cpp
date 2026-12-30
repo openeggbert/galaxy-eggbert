@@ -130,7 +130,7 @@ int main()
     check(!GalaxyEggbert::Game::IsClosedDirectionalCube(200) && !GalaxyEggbert::Game::IsClosedDirectionalCube(107),
           "the grate (200) and icon 107 have open sides");
 
-    // Plates read upright and unmirrored from both sides (D48, fixed in cna-engine `2a93b7e`): on
+    // Plates read upright and unmirrored from both sides (D48): on
     // every triangle, seen from its front, the region's top (v0) is at the top and u grows to the
     // viewer's right.
     const auto plateReadsRight = [](const GalaxyEggbert::Render::MeshData& mesh)
@@ -649,7 +649,7 @@ int main()
     }
 
     // Clay bridges: compare the incrementally maintained list with a complete scan after
-    // every step. No GraphicsDevice is constructed by this verifier.
+    // every step. No graphics in this verifier.
     {
         using namespace GalaxyEggbert;
         using namespace GalaxyEggbert::Game;

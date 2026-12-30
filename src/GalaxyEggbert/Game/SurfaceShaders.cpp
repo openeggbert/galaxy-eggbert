@@ -16,8 +16,8 @@ namespace GalaxyEggbert::Game
     namespace
     {
 
-        // The terrain's vertices (VertexPositionNormalTexture), lit and fogged as BasicEffect does:
-        // stock depth (XNA's [0, 1], as CNA's own shaders write it), the view-space depth for the fog.
+        // The terrain's vertices (position, normal, texture), lit and fogged as a Material is:
+        // stock depth (0 to 1, as every shader here writes it), the view-space depth for the fog.
         const char* const kSurfaceVertex = R"(
 layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec3 aNormal;
@@ -42,7 +42,7 @@ void main()
 }
 )";
 
-        // Shared by both fragment shaders: the terrain's light and BasicEffect's fog.
+        // Shared by both fragment shaders: the terrain's light and the material's fog.
         const char* const kSurfaceCommon = R"(
 uniform sampler2D uTexture;
 uniform vec3 uLightDir;

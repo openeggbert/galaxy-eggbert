@@ -3,7 +3,7 @@
 (each world's hub chain), then the gold bars and world 199.
 
     python3 tools/autoplay_campaign.py [last-world]   # default 12; fewer for a partial run
-    tools/autoplay.sh build-cna-opengl3 tools/autoplay/campaign.txt 1
+    tools/autoplay.sh build tools/autoplay/campaign.txt 1
 """
 import sys
 from pathlib import Path

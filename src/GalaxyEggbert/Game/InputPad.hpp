@@ -26,7 +26,7 @@
 
 namespace GalaxyEggbert::Game
 {
-    // Real mobile-eggbert on-screen touch controls for GalaxyEggbertCNA
+    // Real mobile-eggbert on-screen touch controls
     // (2026-07-13, plan.md MENU-021..027/028..039), a mouse-driven port of
     // the real `InputPad` class (`InputPad.cpp`/`.hpp`). Verified directly
     // against that source's real button rects, icons, and press semantics
@@ -159,7 +159,7 @@ namespace GalaxyEggbert::Game
         // then), the device's tilt turning him (the owner, 2026-11-09).
         void SetAccelerometerMode(bool on) noexcept { accelMode_ = on; }
         [[nodiscard]] bool IsAccelerometerMode() const noexcept { return accelMode_; }
-        // One finger on a touch screen (CNA's TouchLocation, in screen pixels).
+        // One finger on a touch screen (Input::TouchPoint, in screen pixels).
         struct TouchPoint
         {
             int id = 0;

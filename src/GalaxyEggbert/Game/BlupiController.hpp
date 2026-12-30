@@ -31,8 +31,8 @@ namespace GalaxyEggbert::Game
     //
     // Deliberately engine-agnostic (only depends on GalaxyEggbert::Worlds)
     // so Step() can be scripted/tested without a live window or keyboard —
-    // see tools/VerifyBlupiMovement.cpp. The CNA target reads Keyboard
-    // state itself and calls Step().
+    // see tools/VerifyBlupiMovement.cpp. The game reads the keyboard
+    // itself and calls Step().
     class BlupiController
     {
     public:
@@ -767,7 +767,7 @@ namespace GalaxyEggbert::Game
         // BlockTypes.hpp's isMobileTransparent() comment) without
         // duplicating the grid-conversion math, and lets tools test the
         // detection logic directly (see tools/VerifyBlupiMovement.cpp)
-        // without a live Game/GraphicsDevice.
+        // without a window.
         [[nodiscard]] std::uint16_t GetGroundBlockType(const Worlds::World& world) const noexcept;
 
         // Block type directly one cell ABOVE Blupi's own standing position
@@ -1341,7 +1341,7 @@ namespace GalaxyEggbert::Game
         // along the current facing direction — arrows are not a strafe pad.
         // crouchHeld (LShift)/lookUpHeld (RShift) don't affect collision,
         // only animation state and
-        // (via the CNA game's camera) eye height/look pitch. tempPassable
+        // (via the game's camera) eye height/look pitch. tempPassable
         // (plan.md E3D-MIG-146, default false so existing callers/tests
         // that don't place a Temp tile are unaffected) is the caller's
         // pre-computed WorldRuntime::IsTempPassableAtPhase() result for
@@ -1672,7 +1672,7 @@ namespace GalaxyEggbert::Game
         // needing this kind of help). Deliberately kept as its own small
         // scan, separate from ResolveMove() (the real TestPath() equivalent
         // above), so that resolver stays a faithful, real-behavior-only
-        // sweep -- this is a CNA-only addition layered on top of it, same
+        // sweep -- this is Galaxy's own addition layered on top of it, same
         // role kStepLimit's own logic always played before this refactor,
         // just now built on the sub-tile-aware IsPointSolid() primitive
         // instead of a whole-block column scan. Returns the destination

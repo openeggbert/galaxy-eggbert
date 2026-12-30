@@ -1,7 +1,7 @@
 """GDB observer for camera_probe.py: index rendered frames and omit diagnostic PNG exports.
 
 Source with GDB on the Linux x86-64 build. AUTOPLAY_SHOTS=1 forces every update
-to draw. At Texture2D::SaveAsPng entry, capture the screenshot tick and the
+to draw. At Render::SavePng entry, capture the screenshot tick and the
 already-flushed interpolation trace byte offset. Return from this void export
 function for unselected screenshots only: simulation, camera, rendering and
 backbuffer readback have already run normally. Never patch game source/binary.
@@ -54,7 +54,7 @@ if os.environ.get("CAMERA_TICK_OBSERVER") == "1":
             eye = struct.unpack("<3f", inferior.read_memory(int(gdb.parse_and_eval("$rsi")), 12))
             target = struct.unpack("<3f", inferior.read_memory(int(gdb.parse_and_eval("$rdx")), 12))
             caller = gdb.newest_frame().older().name() or "unknown"
-            if not caller.startswith("GalaxyEggbert::CNA::GalaxyEggbertGame::UpdateTickCamera("):
+            if not caller.startswith("GalaxyEggbert::App::GalaxyEggbertGame::UpdateTickCamera("):
                 return False
             _writer.writerow((_tick + 1, *eye, *target, caller))
             if _shake_pointer is not None:
@@ -64,12 +64,12 @@ if os.environ.get("CAMERA_TICK_OBSERVER") == "1":
                 _shakes.write(f"{_tick + 1},{sx},{sy}\n")
             return False
 
-    CameraTick("CnaEngine::Graphics::Camera::SetLookAt(Microsoft::Xna::Framework::Vector3 const&, Microsoft::Xna::Framework::Vector3 const&, Microsoft::Xna::Framework::Vector3 const&)")
+    CameraTick("GalaxyEggbert::Render::Camera::SetLookAt(GalaxyEggbert::Math::Vec3 const&, GalaxyEggbert::Math::Vec3 const&, GalaxyEggbert::Math::Vec3 const&)")
 
 
 class Capture(gdb.Breakpoint):
     def stop(self):
-        # SysV x86-64: this in RDI, const std::string& filename in RSI.
+        # SysV x86-64: const Image& in RDI, const std::string& path in RSI.
         address = int(gdb.parse_and_eval("$rsi"))
         pointer = int.from_bytes(gdb.selected_inferior().read_memory(address, 8), "little")
         filename = gdb.Value(pointer).cast(gdb.lookup_type("char").pointer()).string()
@@ -85,5 +85,5 @@ class Capture(gdb.Breakpoint):
         return True
 
 
-_break = Capture("_ZNK9Microsoft3Xna9Framework8Graphics9Texture2D9SaveAsPngERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE")
+_break = Capture("_ZN13GalaxyEggbert6Render7SavePngERKNS0_5ImageERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE")
 gdb.execute(f"commands {_break.number}\nsilent\nif $camera_skip\nreturn (void)0\nend\ncontinue\nend")

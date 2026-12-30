@@ -24,7 +24,7 @@ def play(template: str, mission: str, d: int, run_dir: Path):
     run_dir.mkdir(parents=True, exist_ok=True)
     script = run_dir / "search-script.txt"
     script.write_text(template.replace("{D}", str(d)))
-    r = subprocess.run([str(REPO / "tools/autoplay.sh"), str(REPO / "build-cna-opengl3"), str(script)] + mission.split(),
+    r = subprocess.run([str(REPO / "tools/autoplay.sh"), str(REPO / "build"), str(script)] + mission.split(),
                        capture_output=True, text=True, env=dict(os.environ, AUTOPLAY_RUN=str(run_dir)), cwd=REPO)
     ok = "autoplay passed" in r.stdout
     fail = next((line for line in r.stdout.splitlines() if " FAIL " in line), "")

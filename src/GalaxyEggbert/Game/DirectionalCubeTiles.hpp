@@ -37,7 +37,7 @@ namespace GalaxyEggbert::Game
     // don't fake one) -- or, for a facing call, only once the crop image
     // gives an actually confident directional read.
     //
-    // Fills outFaces (indexed by CnaEngine::Graphics::BoxFace) for the
+    // Fills outFaces (indexed by Render::BoxFace) for the
     // DirectionalCube mode already selected by BlockDefinitionRegistry. A
     // "flat fallback color" face's
     // Uv is NOT tileUv -- it's a small swatch of the SAME tile's texture
@@ -87,7 +87,7 @@ namespace GalaxyEggbert::Game
     // swatch on each, no open side such as icon 200's top and bottom): with opaque texels it hides
     // what lies behind any of its sides, so the terrain can cull faces against it.
     [[nodiscard]] bool IsClosedDirectionalCube(int icon);
-    // Whether face @p face (a CnaEngine::Graphics::BoxFace) of a DirectionalCube is there (the grass
+    // Whether face @p face (a Render::BoxFace) of a DirectionalCube is there (the grass
     // 107's top is open, its sides and bottom are not).
     [[nodiscard]] bool DirectionalCubeFaceClosed(int icon, int face);
 }

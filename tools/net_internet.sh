@@ -6,7 +6,7 @@
 # NET_SERVER: each signs in through CNA's Guide and the games are PlayerMatch, through the relay.
 #
 # Usage: tools/net_internet.sh <build-dir> <server-build-dir> <host-script> <join-script>...
-#   e.g. tools/net_internet.sh build-cna-opengl3 build-probe/gss tools/autoplay/net/bomb_host.txt \
+#   e.g. tools/net_internet.sh build build-probe/gss tools/autoplay/net/bomb_host.txt \
 #            tools/autoplay/net/bomb_join.txt
 # NET_SERVER_PORT=<port> (47931 by default); the other NET_* as tools/net_players.sh.
 set -u

@@ -52,7 +52,7 @@ namespace GalaxyEggbert::Game
         std::unordered_map<std::uint16_t, std::uint16_t> m_textures;
     };
 
-    // A cell face's frame, in CnaEngine::Graphics::BoxFace order (+Z, -Z, +X, -X, +Y, -Y): the outward
+    // A cell face's frame, in Render::BoxFace order (+Z, -Z, +X, -X, +Y, -Y): the outward
     // normal and the relief's right and up (right x up = normal, so the relief is not mirrored).
     struct ReliefFaceFrame
     {

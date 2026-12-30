@@ -34,7 +34,7 @@ for case in "lava 41,3,5,0 8" "saw 4,2,19,0 75" "spike 75,2,17,0 51"; do
         ./GalaxyEggbert --mission 999 --spawn "$2" --autoplay "$repo/tools/autoplay/probes/death_once.txt" \
         > game.log 2>&1
     code=$?
-    asked=$(grep -c "^GalaxyEggbertCNA: sound request $3\$" game.log)
+    asked=$(grep -c "^GalaxyEggbert: sound request $3\$" game.log)
     if [[ $code -eq 0 && $asked -eq 1 ]]; then
         echo "PASS: $1: the script passed, channel $3 asked for once"
     else

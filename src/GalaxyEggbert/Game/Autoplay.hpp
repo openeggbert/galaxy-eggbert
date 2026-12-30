@@ -1,10 +1,10 @@
 #pragma once
 
 // QA autoplay (milestone F, 2026-10-27): a script that plays a mission through, tick by tick, so a
-// whole run is reproducible and can be replayed after any change. `GalaxyEggbertCNA --mission N
+// whole run is reproducible and can be replayed after any change. `GalaxyEggbert --mission N
 // --autoplay <script>` feeds the keys this returns to the game instead of the keyboard and writes
 // what happened (phase, mission, pickups, lives, deaths, positions) to `autoplay_trace.txt`. Not a
-// player-facing feature; engine-independent so `VerifyAutoplay` checks it without CNA.
+// player-facing feature; engine-independent so `VerifyAutoplay` checks it without a window.
 //
 // One command per line ("#" starts a comment). Positions are raw grid coordinates (the ones `.vwr`
 // files and `--spawn` use; a cell's centre is at its integer coordinates), yaw in degrees (0 faces

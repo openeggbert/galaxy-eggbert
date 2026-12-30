@@ -2,17 +2,17 @@
 # Builds the release packages of Galaxy Eggbert (the owner's goal of 2026-11-10) into one folder:
 #
 #   tools/release/make_release.sh <build-dir> <out-dir> [--no-android]
-#   e.g. tools/release/make_release.sh build-cna-opengl3 build-probe/release
+#   e.g. tools/release/make_release.sh build build-probe/release
 #
-# - the Linux archive: CPack's `package` target of <build-dir> (a Release build of
-#   GalaxyEggbertCNA; Content/ with the 2x sheets, the worlds, the models, the SDL3 libraries,
-#   LICENSE, THIRD_PARTY.txt, RELEASE_NOTES.md, VERSION.txt, a launcher);
+# - the Linux archive: CPack's `package` target of <build-dir> (a Release build;
+#   the program, Content/ with the 2x sheets, the worlds, the models, LICENSE, THIRD_PARTY.txt,
+#   RELEASE_NOTES.md, VERSION.txt, a launcher);
 # - the Android APK: android/'s `assembleRelease` for arm64-v8a, signed with the release key of
 #   android/key.properties (skipped with --no-android);
 # - RELEASE_NOTES.md and SHA256SUMS.txt beside them.
 #
 # The version is VERSION.txt's. The glibc the Linux program needs is printed (the highest GLIBC_
-# version it and its bundled libraries ask for): an archive for an older system has to be built
+# version it asks for): an archive for an older system has to be built
 # on one. The Windows package is made by tools/release/make_windows_zip.sh from a MinGW cross-build
 # (WINDOWS.md), the web package by tools/release/make_web_zip.sh from the Emscripten build: make
 # them into the same <out-dir> first, and SHA256SUMS.txt covers them too.
@@ -31,12 +31,11 @@ grep -q '^CMAKE_BUILD_TYPE:STRING=Release$' "$build/CMakeCache.txt" ||
     { echo "$build is not a Release build" >&2; exit 1; }
 
 echo "== Linux archive"
-cmake --build "$build" --target GalaxyEggbertCNA --parallel "${GALAXY_BUILD_JOBS:-4}"
+cmake --build "$build" --target GalaxyEggbert --parallel "${GALAXY_BUILD_JOBS:-4}"
 cmake --build "$build" --target package --parallel "${GALAXY_BUILD_JOBS:-4}"
 linux="GalaxyEggbert-$version-linux-x86_64.tar.gz"
 mv "$build/$linux" "$out/$linux"
-need="$( (objdump -T "$build/GalaxyEggbert"
-          find "$build/_CPack_Packages" -path '*/lib/*.so*' -type f -exec objdump -T {} \;) 2>/dev/null |
+need="$(objdump -T "$build/GalaxyEggbert" |
          grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -n1)"
 echo "   $linux: needs glibc $need or newer"
 

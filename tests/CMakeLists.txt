@@ -51,6 +51,10 @@ add_test(NAME VerifyDemoFiles COMMAND VerifyDemoReplay --shipped
 # These two read the original game's levels, from a checkout of mobile-eggbert beside this one.
 galaxy_add_check(VerifyMoveObjectTypes DIRECTORY "${PROJECT_SOURCE_DIR}")
 galaxy_add_check(VerifyBigDecorParsing DIRECTORY "${PROJECT_SOURCE_DIR}")
+if(NOT EXISTS "${PROJECT_SOURCE_DIR}/../mobile-eggbert/worlds")
+    # ctest lists them as disabled.
+    set_tests_properties(VerifyMoveObjectTypes VerifyBigDecorParsing PROPERTIES DISABLED TRUE)
+endif()
 
 # --- What is drawn, as far as it can be checked without a graphics card ---------------------------
 galaxy_add_check(VerifyDefinitionRegistries)

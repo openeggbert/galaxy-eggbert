@@ -53,7 +53,7 @@ namespace
         fs::create_directories(folder, error);
         if (error)
         {
-            std::cerr << "GalaxyEggbertCNA: cannot create " << folder.string()
+            std::cerr << "GalaxyEggbert: cannot create " << folder.string()
                       << ", keeping the player's files in the working folder." << std::endl;
             return;
         }
@@ -62,11 +62,11 @@ namespace
             const fs::path current = fs::current_path(error);
             if (!error)
                 if (const int copied = GalaxyEggbert::Game::CopyOldUserFiles(current, folder); copied > 0)
-                    std::cout << "GalaxyEggbertCNA: copied " << copied << " file(s) of an earlier build from "
+                    std::cout << "GalaxyEggbert: copied " << copied << " file(s) of an earlier build from "
                               << current.string() << " to " << folder.string() << "." << std::endl;
         }
         GalaxyEggbert::Game::SetUserFolder(folder);
-        std::cout << "GalaxyEggbertCNA: the player's files are in " << folder.string() << std::endl;
+        std::cout << "GalaxyEggbert: the player's files are in " << folder.string() << std::endl;
 #endif
     }
 }
@@ -81,12 +81,12 @@ int main(int argc, char** argv)
     }
     catch (const std::exception& error)
     {
-        std::cerr << "GalaxyEggbertCNA: fatal exception: " << error.what() << std::endl;
+        std::cerr << "GalaxyEggbert: fatal exception: " << error.what() << std::endl;
         throw;
     }
     catch (...)
     {
-        std::cerr << "GalaxyEggbertCNA: fatal exception (not a std::exception)" << std::endl;
+        std::cerr << "GalaxyEggbert: fatal exception (not a std::exception)" << std::endl;
         throw;
     }
 }
@@ -107,7 +107,7 @@ int RunGame(int argc, char** argv)
     // page's packed ones before anything loads a world.
     if (const int edits = GalaxyEggbert::Editor::ApplyCampaignEdits("worlds3d", GalaxyEggbert::Editor::CampaignOriginalsDir());
         edits > 0)
-        std::cout << "GalaxyEggbertCNA: " << edits << " shipped world(s) as edited with xnjttjpo ("
+        std::cout << "GalaxyEggbert: " << edits << " shipped world(s) as edited with xnjttjpo ("
                   << GalaxyEggbert::Editor::CampaignEditsDir().generic_string() << ")." << std::endl;
 #endif
     ChooseUserFolder(argc, argv);

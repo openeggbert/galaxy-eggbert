@@ -30,7 +30,7 @@ namespace GalaxyEggbert::Game
         int model = -1;           // the caller's index of the model the icons.txt came with
         float seconds = 0.0f;     // time in the model's "Frames" clip
         int mirror = 0;           // after the yaw: 0 none, 1 left-right, 2 upside down
-        float yawDegrees = 0.0f;  // turn about +Y, +Z toward +X (XNA's CreateRotationY)
+        float yawDegrees = 0.0f;  // turn about +Y, +Z toward +X (Math::RotationY)
         int iconPixels = 0;       // the icon's square in game pixels (64 a block), 0 if not given
         int offsetX = 0;          // the sprite's offset, game pixels right (after yaw and flip)
         int offsetY = 0;          // and down

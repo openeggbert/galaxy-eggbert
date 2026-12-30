@@ -59,7 +59,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('world', type=int)
     ap.add_argument('--jobs', type=int, default=3)
-    ap.add_argument('--build', default='build-cna-opengl3')
+    ap.add_argument('--build', default='build')
     ap.add_argument('--span', type=int, nargs=2, default=(30, 18))
     ap.add_argument('--step', type=int, default=3)
     args = ap.parse_args()

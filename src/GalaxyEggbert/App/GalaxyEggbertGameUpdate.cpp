@@ -89,7 +89,7 @@ namespace GalaxyEggbert::App
                 ++game.perfUpdatesSinceDraw_;
                 if (ms > 20.0)
                 {
-                    std::cout << "GalaxyEggbertCNA perf: long update " << ms << " ms (update " << game.perfUpdates_
+                    std::cout << "GalaxyEggbert perf: long update " << ms << " ms (update " << game.perfUpdates_
                               << ", phase " << static_cast<int>(game.phase_) << ")" << std::endl;
                 }
             }
@@ -227,7 +227,7 @@ namespace GalaxyEggbert::App
             {
                 galaxyGamer_ = saveData_.GetSelectedGamer();
                 saveData_.SetGalaxyMode(true);
-                std::cout << "GalaxyEggbertCNA: --galaxy: player " << static_cast<char>('A' + galaxyGamer_)
+                std::cout << "GalaxyEggbert: --galaxy: player " << static_cast<char>('A' + galaxyGamer_)
                           << "'s galaxy." << std::endl;
             }
             LoadMission(startMission_);
@@ -314,7 +314,7 @@ namespace GalaxyEggbert::App
             {
                 markedTick_ = resumeLog_.TickCount();
                 ShowDemoNotice("mark");
-                std::cout << "GalaxyEggbertCNA: mark at tick " << *markedTick_ << "." << std::endl;
+                std::cout << "GalaxyEggbert: mark at tick " << *markedTick_ << "." << std::endl;
             }
             const auto practiceTarget = practiceDeath_ ? GalaxyEggbert::Game::PracticeTarget(resumeTicks_, practiceLanding_)
                                                        : std::nullopt;
@@ -328,7 +328,7 @@ namespace GalaxyEggbert::App
                 const bool farther = practiceLanding_ && resumeTicks_ - std::min(resumeTicks_, std::uint64_t{300}) <= *practiceLanding_;
                 practiceNotice_ = farther ? "practice -" + std::to_string((resumeTicks_ - *practiceTarget + 30) / 60) + " s"
                                           : std::string("practice -5 s");
-                std::cout << "GalaxyEggbertCNA: practice: death at tick " << resumeTicks_ << ", back to " << *practiceTarget
+                std::cout << "GalaxyEggbert: practice: death at tick " << resumeTicks_ << ", back to " << *practiceTarget
                           << "." << std::endl;
                 practiceLanding_ = *practiceTarget;
                 ArmRewind(*practiceTarget, practiceNotice_.c_str());
@@ -997,7 +997,7 @@ namespace GalaxyEggbert::App
                 const auto now = ReadDemoLiveInput(true);
                 if (goodbyeSeconds_ > 0.25f && GalaxyEggbert::Game::DemoNewPress(goodbyeInputWas_, now))
                 {
-                    std::cout << "GalaxyEggbertCNA: goodbye closed, the game ends." << std::endl;
+                    std::cout << "GalaxyEggbert: goodbye closed, the game ends." << std::endl;
                     Exit();
                 }
                 goodbyeInputWas_ = now;
@@ -1060,7 +1060,7 @@ namespace GalaxyEggbert::App
             {
                 demoNumber_ = 0;
                 if (!StartNextDemo())
-                    std::cout << "GalaxyEggbertCNA: no demo can be played." << std::endl;
+                    std::cout << "GalaxyEggbert: no demo can be played." << std::endl;
                 return true;
             }
             // The selected player's own galaxy (BD-0119).
@@ -1493,7 +1493,7 @@ namespace GalaxyEggbert::App
         // (matches mobile-eggbert's own InputPad.cpp key glyphs exactly:
         // LeftControl -> PlayJump, Space -> PlayAction) — Space is read
         // here but not wired to anything yet, since there is no
-        // interactive-object system in GalaxyEggbertCNA yet. LShift
+        // interactive-object system yet. LShift
         // crouches and RShift looks up; RCtrl backs up (2026-11-02).
         using Input::Key;
         const auto keys = inputPad_.FilterGameplayKeyboard(inputPad_.CheatKeys().FilterGameplay(CurrentKeyboardState()));
@@ -1746,12 +1746,12 @@ namespace GalaxyEggbert::App
                 {
                     std::fwrite(goldenTraceLines_.data(), 1, goldenTraceLines_.size(), f);
                     std::fclose(f);
-                    std::cout << "GalaxyEggbertCNA: wrote golden_trace.txt (" << goldenTraceTick_ << " ticks)."
+                    std::cout << "GalaxyEggbert: wrote golden_trace.txt (" << goldenTraceTick_ << " ticks)."
                               << std::endl;
                 }
                 else
                 {
-                    std::cout << "GalaxyEggbertCNA: FAILED to write golden_trace.txt." << std::endl;
+                    std::cout << "GalaxyEggbert: FAILED to write golden_trace.txt." << std::endl;
                 }
                 Exit();
             }
@@ -1938,7 +1938,7 @@ namespace GalaxyEggbert::App
                     if (std::filesystem::exists(next, error))
                         LoadCustomWorldForPlayTest(next);
                     else
-                        std::cout << "GalaxyEggbertCNA: play-test: "
+                        std::cout << "GalaxyEggbert: play-test: "
                                   << GalaxyEggbert::Editor::GalaxyMissionName(byePendingTarget_)
                                   << " of this galaxy is not made yet." << std::endl;
                     return true;
@@ -3886,9 +3886,6 @@ namespace GalaxyEggbert::App
             }
             f6KeyWasDown_ = f6Down;
             // F4: 1.5x (a Galaxy addition, the owner 2026-11-11: between F5's normal and F6's fast).
-            // Not F9 (0.1.2 had it there): CNA's Game::PollEvents takes F9 itself, simulating a lost
-            // graphics context (on the web lost until F10, its restore), UB-013; F2 and F4 are the
-            // free ones.
             const bool f4Down = virtualPhaseKeys.IsDown(Key::F4);
             if (f4Down && !f4KeyWasDown_)
             {

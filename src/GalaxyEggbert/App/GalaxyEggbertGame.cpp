@@ -148,7 +148,7 @@ namespace GalaxyEggbert::App
         // Asked once, before either Setup can open, independently of the saved option. Keep that option for saves moved to a phone.
         accelSupported_ = input_.HasAccelerometer();
         inputPad_.SetAccelerometerSupported(accelSupported_);
-        std::cout << "GalaxyEggbertCNA: accelerometer " << (accelSupported_ ? "present" : "not present")
+        std::cout << "GalaxyEggbert: accelerometer " << (accelSupported_ ? "present" : "not present")
                   << "." << std::endl;
         input_.onKeyDown = [this](Input::Key key) {
             using Input::Key;
@@ -277,13 +277,13 @@ namespace GalaxyEggbert::App
         std::string error;
         if (!autoplay->Load(scriptPath, error))
         {
-            std::cout << "GalaxyEggbertCNA: --autoplay: " << scriptPath << ": " << error << std::endl;
+            std::cout << "GalaxyEggbert: --autoplay: " << scriptPath << ": " << error << std::endl;
             return false;
         }
         autoplayTrace_ = std::fopen("autoplay_trace.txt", "wb");
         if (!autoplayTrace_)
         {
-            std::cout << "GalaxyEggbertCNA: --autoplay: cannot write autoplay_trace.txt" << std::endl;
+            std::cout << "GalaxyEggbert: --autoplay: cannot write autoplay_trace.txt" << std::endl;
             return false;
         }
         autoplay_ = std::move(autoplay);
@@ -434,7 +434,7 @@ namespace GalaxyEggbert::App
         auto language = ParseLanguage(saveData_.GetLanguage());
         if (!language) language = ParseLanguage(system);
         SetLanguage(language.value_or(Language::English));
-        std::cout << "GalaxyEggbertCNA: language " << LanguageCode(CurrentLanguage()) << " (chosen \""
+        std::cout << "GalaxyEggbert: language " << LanguageCode(CurrentLanguage()) << " (chosen \""
                   << saveData_.GetLanguage() << "\", system \"" << system << "\")." << std::endl;
     }
 
@@ -498,7 +498,7 @@ namespace GalaxyEggbert::App
         {
             window_.SetVerticalSync(rate <= 60);
         }
-        std::cout << "GalaxyEggbertCNA: frame rate " << rate << (interpolate ? " (the steps between interpolated)" : "")
+        std::cout << "GalaxyEggbert: frame rate " << rate << (interpolate ? " (the steps between interpolated)" : "")
                   << "." << std::endl;
     }
 
@@ -648,7 +648,7 @@ namespace GalaxyEggbert::App
             if (GalaxyEggbert::Game::SanitizeDemoName(demoNameDraft_).empty()) demoNameDraft_ = recordingSaveDefault_;
             recordingAutosavedPath_ = WritePendingRecording();
             demoNameDraft_ = draft;
-            std::cout << "GalaxyEggbertCNA: recording kept while away: "
+            std::cout << "GalaxyEggbert: recording kept while away: "
                       << (recordingAutosavedPath_.empty() ? "failed" : recordingAutosavedPath_) << "." << std::endl;
         }
         // Game1.cpp:186-198: only deactivation during Play writes CurrentWrite.
@@ -671,7 +671,7 @@ namespace GalaxyEggbert::App
             if (out) std::filesystem::rename(temporary, ResumeLog::Path(), error);
             if (!out || error)
             {
-                std::cout << "GalaxyEggbertCNA: could not write resume log" << std::endl;
+                std::cout << "GalaxyEggbert: could not write resume log" << std::endl;
                 std::filesystem::remove(temporary, error);
                 DeleteResumeFile();
             }
@@ -691,7 +691,7 @@ namespace GalaxyEggbert::App
         {
             if (demoNameDraft_.empty() || !recordingSaveOpen_) demoNameDraft_ = recordingSaveDefault_;
             const auto path = WritePendingRecording();
-            std::cout << "GalaxyEggbertCNA: recording saved on exit: " << (path.empty() ? "failed" : path) << "." << std::endl;
+            std::cout << "GalaxyEggbert: recording saved on exit: " << (path.empty() ? "failed" : path) << "." << std::endl;
         }
         // Game1.cpp:205-208: a clean exit deletes CurrentWrite (not during a demo: DeleteResumeFile()).
         DeleteResumeFile();
@@ -801,12 +801,12 @@ namespace GalaxyEggbert::App
                 }
                 catch (const std::exception& error)
                 {
-                    std::cout << "GalaxyEggbertCNA: accelerometer did not start: " << error.what() << std::endl;
+                    std::cout << "GalaxyEggbert: accelerometer did not start: " << error.what() << std::endl;
                     accelSupported_ = false; // no permission or no sensor after all (the original's StartAccel)
                     return 0.0f;
                 }
                 accelStarted_ = true;
-                std::cout << "GalaxyEggbertCNA: accelerometer started." << std::endl;
+                std::cout << "GalaxyEggbert: accelerometer started." << std::endl;
                 accelTicksWithoutData_ = 0;
                 accelReported_ = false;
                 tickInput_.accelReset = !resumeAccelWarmStart_;
@@ -836,13 +836,13 @@ namespace GalaxyEggbert::App
                 if (!accelReported_)
                 {
                     accelReported_ = true;
-                    std::cout << "GalaxyEggbertCNA: accelerometer reading (" << acceleration.x << ", " << acceleration.y
+                    std::cout << "GalaxyEggbert: accelerometer reading (" << acceleration.x << ", " << acceleration.y
                               << ", " << acceleration.z << ") g, turning by " << tickInput_.accelY << "." << std::endl;
                 }
             }
             else if (accelStarted_ && ++accelTicksWithoutData_ == 180)
             {
-                std::cout << "GalaxyEggbertCNA: accelerometer started but no reading in 3 s." << std::endl;
+                std::cout << "GalaxyEggbert: accelerometer started but no reading in 3 s." << std::endl;
             }
         }
         if (tickInput_.accelReset)
@@ -876,7 +876,7 @@ namespace GalaxyEggbert::App
                 accelWaitZero_ = false;
                 if (!ReplayRunning() && !demoActive_)
                 {
-                    std::cout << "GalaxyEggbertCNA: accelerometer level (" << y << " g): tilting turns." << std::endl;
+                    std::cout << "GalaxyEggbert: accelerometer level (" << y << " g): tilting turns." << std::endl;
                 }
             }
             return 0.0f;
@@ -884,7 +884,7 @@ namespace GalaxyEggbert::App
         if (started && !ReplayRunning() && !demoActive_ && accelTurnsReported_ < 4)
         {
             ++accelTurnsReported_;
-            std::cout << "GalaxyEggbertCNA: accelerometer turns " << (speed > 0.0f ? "right" : "left") << " (" << y
+            std::cout << "GalaxyEggbert: accelerometer turns " << (speed > 0.0f ? "right" : "left") << " (" << y
                       << " g)." << std::endl;
         }
         return speed;
@@ -1509,7 +1509,7 @@ namespace GalaxyEggbert::App
                 const char* word = cheat == TC::Restart ? "restart" : cheat == TC::Back ? "back" : cheat == TC::Mark ? "mark"
                                  : cheat == TC::Replay ? "replay" : "recall";
                 if (const auto* reason = TimelineCheatRefusal())
-                    std::cout << "GalaxyEggbertCNA: " << word << " ignored: " << reason << "." << std::endl;
+                    std::cout << "GalaxyEggbert: " << word << " ignored: " << reason << "." << std::endl;
                 else if (cheat == TC::Restart) restartPending_ = true;
                 else if (cheat == TC::Replay) replayPending_ = true;
                 else if (cheat == TC::Back) backPending_ = true;
@@ -1520,7 +1520,7 @@ namespace GalaxyEggbert::App
             }
             case TC::Freecam:
                 if (NetMatchActive())
-                    std::cout << "GalaxyEggbertCNA: freecam refused: network match." << std::endl;
+                    std::cout << "GalaxyEggbert: freecam refused: network match." << std::endl;
                 else if (cheatFreecam_) StopFreecam();
                 else
                 {
@@ -1544,7 +1544,7 @@ namespace GalaxyEggbert::App
             case TC::Step:
                 // Kept from world to world (ResumeStart::step); the gate is UpdateTick()'s.
                 if (NetMatchActive())
-                    std::cout << "GalaxyEggbertCNA: step refused: network match." << std::endl;
+                    std::cout << "GalaxyEggbert: step refused: network match." << std::endl;
                 else
                 {
                     cheatStep_ = !cheatStep_;
@@ -1566,7 +1566,7 @@ namespace GalaxyEggbert::App
                 else if (phase_ != GalaxyEggbert::Def::GamePhase::Play ||
                          fadeOutPhase_ != GalaxyEggbert::Def::GamePhase::None ||
                          interaction_.ExitReached() || winCheerActive_) reason = "mission ending or not in Play";
-                if (reason) std::cout << "GalaxyEggbertCNA: warp ignored: " << reason << "." << std::endl;
+                if (reason) std::cout << "GalaxyEggbert: warp ignored: " << reason << "." << std::endl;
                 else OpenWarpPanel();
                 break;
             }
@@ -1601,7 +1601,7 @@ namespace GalaxyEggbert::App
                 break;
             case TC::Freeze:
                 if (NetMatchActive())
-                    std::cout << "GalaxyEggbertCNA: freeze ignored: network match." << std::endl;
+                    std::cout << "GalaxyEggbert: freeze ignored: network match." << std::endl;
                 else cheatFreeze_ = !cheatFreeze_;
                 break;
             case TC::OpenDoors:
@@ -1617,7 +1617,7 @@ namespace GalaxyEggbert::App
             case TC::FunSkate: vehicle(VM::Skateboard); break;
             case TC::GiveCopter:
                 vehicle(VM::Helicopter);
-                std::cout << "GalaxyEggbertCNA: givecopter activated." << std::endl;
+                std::cout << "GalaxyEggbert: givecopter activated." << std::endl;
                 break;
             case TC::JeepDrive: vehicle(VM::Jeep); break;
             case TC::DriveTank: vehicle(VM::Tank); break;

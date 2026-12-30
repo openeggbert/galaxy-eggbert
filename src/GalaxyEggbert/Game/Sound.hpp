@@ -12,7 +12,7 @@
 
 namespace GalaxyEggbert::Game
 {
-    // Real mobile-eggbert sound playback for GalaxyEggbertCNA (2026-07-10).
+    // Real mobile-eggbert sound playback (2026-07-10).
     // Same 93 real WAV files (Content/sounds/sound000.wav..sound092.wav,
     // already copied build-time from mobile-eggbert alongside icons/
     // backgrounds) and the real per-channel volume table and conflict

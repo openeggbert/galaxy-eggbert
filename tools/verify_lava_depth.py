@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the ghost/lava depth regression (BD-0114) with the real game under Xvfb.
 
-Usage: python3 tools/verify_lava_depth.py build-cna-opengl3 [output-dir]
+Usage: python3 tools/verify_lava_depth.py build [output-dir]
 Needs Pillow and tools/autoplay.sh's Xvfb dependencies. Uses its own worlds and saves;
 screenshots/logs remain in output-dir (default build-probe/lava-depth).
 """

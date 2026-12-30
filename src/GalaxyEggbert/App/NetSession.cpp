@@ -44,7 +44,7 @@ namespace GalaxyEggbert::App
     void NetSession::Fail(std::string text)
     {
         error_ = std::move(text);
-        std::cout << "GalaxyEggbertCNA: multiplayer: " << error_ << std::endl;
+        std::cout << "GalaxyEggbert: multiplayer: " << error_ << std::endl;
     }
 
     bool NetSession::SignIn(const std::string& name)
@@ -116,7 +116,7 @@ namespace GalaxyEggbert::App
         if (found_.size() != lastFoundCount_)
         {
             lastFoundCount_ = found_.size();
-            std::cout << "GalaxyEggbertCNA: multiplayer: " << found_.size() << " games on the network." << std::endl;
+            std::cout << "GalaxyEggbert: multiplayer: " << found_.size() << " games on the network." << std::endl;
         }
     }
 
@@ -128,7 +128,7 @@ namespace GalaxyEggbert::App
             return false;
         }
         searchAddress_ = address;
-        std::cout << "GalaxyEggbertCNA: multiplayer: games searched "
+        std::cout << "GalaxyEggbert: multiplayer: games searched "
                   << (address.empty() ? std::string("on the local network only") : "at " + address + " too") << "."
                   << std::endl;
         return true;
@@ -151,7 +151,7 @@ namespace GalaxyEggbert::App
             }
             catch (const std::exception& failure)
             {
-                std::cout << "GalaxyEggbertCNA: multiplayer: port " << kHostPort << " busy (" << failure.what()
+                std::cout << "GalaxyEggbert: multiplayer: port " << kHostPort << " busy (" << failure.what()
                           << "); another one." << std::endl;
                 Enter(Lan::Session::Host(name_, properties, Net::kMaxPlayers, 0));
             }
@@ -195,7 +195,7 @@ namespace GalaxyEggbert::App
         if (loss > 0.0 || latency > 0.0)
         {
             session_->SimulateBadNetwork(loss, latency);
-            std::cout << "GalaxyEggbertCNA: multiplayer: a simulated network: loss " << loss << ", latency "
+            std::cout << "GalaxyEggbert: multiplayer: a simulated network: loss " << loss << ", latency "
                       << latency << " ms." << std::endl;
         }
     }

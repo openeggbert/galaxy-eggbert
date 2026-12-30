@@ -91,10 +91,8 @@ namespace GalaxyEggbert::Game
         //     triangle graphics visibly failed to connect at the block's 4
         //     vertical edges ("ty hroty 4 textury trojúhelníku nejsou dole
         //     svázané k sobě");
-        // (3) reverted to a genuine tapering pyramid (then easy-3d's
-        //     `PyramidTipItem`/`AppendPyramidTipMesh()`, re-added there after
-        //     round 1 had removed it; since 2026-10-20 AddPyramidTip()
-        //     below, same vertices) -- now combined
+        // (3) reverted to a genuine tapering pyramid (AddPyramidTip()
+        //     below) -- now combined
         //     with the alpha-blend fix from round 2, which independently
         //     fixes the original "black background" problem regardless of
         //     shape, so the pyramid's structurally-shared apex vertex
@@ -912,7 +910,7 @@ namespace GalaxyEggbert::Game
                     // already uses for holed render modes -- with all 6 faces
                     // visible and the same uv, it's byte-for-byte equivalent
                     // to a plain UniformCube (MeshBuilder::AddBox has one
-                    // corner table for both; cna-engine's Easy3DEquivalenceTests),
+                    // corner table for both),
                     // so this doesn't change anything for a block with no
                     // solid neighbor (e.g. every isolated demo block in this
                     // sample world) -- only interior faces between two solid
@@ -1178,8 +1176,8 @@ namespace GalaxyEggbert::Game
         chunk.sumX = build.sumX;
         chunk.sumY = build.sumY;
         chunk.sumZ = build.sumZ;
-        // Guarded (found 2026-07-18, plan.md EDITOR-107): an empty mesh is not uploaded (GpuMesh::Upload
-        // rejects it, and Render::Mesh no triangles): an all-air World (the editor's New World), and
+        // Guarded (found 2026-07-18, plan.md EDITOR-107): an empty mesh is not uploaded (Render::Mesh
+        // has no empty ones): an all-air World (the editor's New World), and
         // now most chunks of a world too.
         if (!build.opaque.Mesh().Empty())
         {
@@ -2148,8 +2146,8 @@ namespace GalaxyEggbert::Game
             // depth TESTING still on, via DepthRead) so transparent geometry
             // composites correctly over opaque terrain already in the depth
             // buffer without blocking whatever's drawn after it. object-m.png
-            // has real per-pixel alpha (confirmed 2026-07-08); NonPremultiplied
-            // matches its un-premultiplied RGB. m_animRenderer (crusher/
+            // has real per-pixel alpha (confirmed 2026-07-08); Blend::Alpha
+            // is the one for colours not multiplied by it. m_animRenderer (crusher/
             // saw/spike/fan/marine/temp) moved into this pass 2026-07-09 --
             // it used to draw opaque like m_staticRenderer, which was wrong:
             // direct pixel sampling of object-m.png shows these tiles'

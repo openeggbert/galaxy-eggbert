@@ -4,8 +4,8 @@
 # listed and skipped. Run after an engine or world change that could touch gameplay.
 #
 # Usage: tools/autoplay_all.sh <build-dir> [worldNNN ...]
-#   e.g. tools/autoplay_all.sh build-cna-opengl3
-#        tools/autoplay_all.sh build-cna-opengl3 world011 world121
+#   e.g. tools/autoplay_all.sh build
+#        tools/autoplay_all.sh build world011 world121
 #
 # Each run goes through tools/autoplay.sh (its own Xvfb display, a fresh save in AUTOPLAY_RUN,
 # default build-probe/autoplay-run/).

@@ -91,7 +91,7 @@ namespace GalaxyEggbert::Game
 
         // Interim animation-state indicator (bottom-right) -- not part of
         // the real mobile-eggbert HUD, a debug stand-in until a real Blupi
-        // model exists; same 96px on-screen box as the old SpriteBatch
+        // model exists; same 96px on-screen box as the first
         // version, expressed in the 640x480 reference space.
         constexpr float kAnimIndicatorSize = 77.0f; // ~96px at the old 800x480 window's scale
         constexpr float kAnimIndicatorMargin = 6.0f;
@@ -103,10 +103,8 @@ namespace GalaxyEggbert::Game
             // Pixel coordinates with y down (matching the orthographic
             // projection in FlushQuads): corner order top-left, top-right,
             // bottom-right, bottom-left is visually CLOCKWISE on screen --
-            // the winding that survives XNA's default CullCounterClockwise
-            // (same convention as the cube and billboard meshes since the
-            // 2026-07-10 winding root-cause fix, kept by cna-engine's
-            // MeshBuilder).
+            // the front side, as of every mesh here (Render::Device: only
+            // the front sides are drawn unless a draw says otherwise).
             const std::uint32_t c0 = mesh.AddVertex(TexturedVertex({x0, y0, 0.0f}, {u0, v0}));
             const std::uint32_t c1 = mesh.AddVertex(TexturedVertex({x1, y0, 0.0f}, {u1, v0}));
             const std::uint32_t c2 = mesh.AddVertex(TexturedVertex({x1, y1, 0.0f}, {u1, v1}));
@@ -320,12 +318,9 @@ namespace GalaxyEggbert::Game
                 messageQuads.push_back(q);
                 penX += TextMetrics::GlyphAdvance(rank) * kMessageScale;
             }
-            // NonPremultiplied, not AlphaBlend: Texture2D(path) loads PNGs with
-            // straight alpha, while AlphaBlend expects the premultiplied colours
-            // CNA's (and XNA's) content pipeline produces, which Mobile Eggbert
-            // draws. With AlphaBlend every translucent pixel came out too bright:
-            // the menu's dark blue button panel showed whitish (user report,
-            // 2026-10-25).
+            // Alpha, not Premultiplied: the pictures' colours are not multiplied by their alpha. As
+            // Premultiplied every translucent pixel came out too bright: the menu's dark blue button
+            // panel showed whitish (user report, 2026-10-25).
             device.state.blend = Render::Blend::Alpha;
             FlushQuads(device, textMaterial_, textRenderer_, messageQuads, viewportW, viewportH, 1.0f);
             device.state.blend = Render::Blend::Opaque;
@@ -742,8 +737,8 @@ namespace GalaxyEggbert::Game
         }
 
         // Alpha blending for the icon sheets' real alpha channels; the
-        // panel additionally gets the real 0.6 opacity via BasicEffect's
-        // Alpha. Panel first so the text draws on top of it.
+        // panel additionally gets the real 0.6 opacity by the material's
+        // alpha. Panel first so the text draws on top of it.
         device.state.blend = Render::Blend::Alpha;
         FlushQuads(device, padMaterial_, padRenderer_, padQuads, viewportW, viewportH, kPanelOpacity);
         // Reuses padEffect_ (same pad.png texture/shader) but its own
@@ -755,7 +750,7 @@ namespace GalaxyEggbert::Game
         FlushQuads(device, elementMaterial_, elementRenderer_, elementQuads, viewportW, viewportH, 1.0f);
         FlushQuads(device, jaugeMaterial_, jaugeRenderer_, jaugeQuads, viewportW, viewportH, 1.0f);
         FlushQuads(device, buttonMaterial_, buttonRenderer_, buttonQuads, viewportW, viewportH, 1.0f);
-        // BasicEffect premultiplies its opacity: AlphaBlend applies the fade once, with
+        // A Material multiplies its colour by its alpha: Premultiplied applies the fade once, with
         // the HUD's depth already disabled. Keep the life/pickup icons in their opaque batches.
         if (!animQuads.empty())
         {

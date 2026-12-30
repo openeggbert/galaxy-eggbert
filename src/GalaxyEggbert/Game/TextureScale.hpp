@@ -7,7 +7,7 @@
 // texture's own size.
 //
 // Which size a run loads: the Setup's "Textures" (SaveData::GetTextureScale: 0 auto, 1, 2), or
-// GALAXY_TEXTURES=1x / 2x / auto for tests. Galaxy draws on CNA's 800 x 480 logical surface, scaled up to
+// GALAXY_TEXTURES=1x / 2x / auto for tests. Galaxy draws on a logical surface of 800 x 480 (Render/ScreenLayout.hpp), scaled up to
 // the window; only the 3D effects' Ultra draws the world at the window's own pixels (the HUD stays on the
 // logical surface). So 2x shows where Ultra draws on a large screen, and in close-ups. Auto: 2x on
 // desktop with Ultra on a display at least 1000 pixels tall; 1x otherwise, and always on the web and on

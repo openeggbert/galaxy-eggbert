@@ -36,12 +36,12 @@ namespace GalaxyEggbert::Game
 {
     // (Since 2026-11-12 the static meshes below are kept in chunks of kStaticChunkCells^3, and a change
     // rebuilds only the chunks it reaches: RebuildChangedChunks, OR-0074.)
-    // Builds one static GpuMesh covering every non-animated
+    // Builds one static mesh covering every non-animated
     // opaque non-air cell of a loaded World, a second static renderer for
     // the small set of non-animated blocks that ALSO need alpha blending
     // (icons 30/31 -- see Draw()'s comment), a third for the icon-107
     // grass-top overlay (its own texture, drawn via DrawGrass() with a
-    // separate effect), plus a fourth GpuMesh for the animated,
+    // separate effect), plus a fourth mesh for the animated,
     // alpha-blended subset (crusher/saw/spike/fan/marine/temp -- drawn
     // opaque before 2026-07-09, fixed once object-m.png pixel sampling
     // showed these tiles are 44-81% transparent, not near-opaque like icons
@@ -158,7 +158,7 @@ namespace GalaxyEggbert::Game
 
         // Draws the grass-top overlay (icon 107 blocks' real grass texture,
         // NEXT.md §8 task 3) with a SEPARATE effect/texture bind from the
-        // main object-m.png-based Draw() -- BasicEffect only binds one
+        // main object-m.png-based Draw() -- a Material has one
         // texture at a time, and grass_top.png is a genuinely separate,
         // galaxy-eggbert-owned asset, not part of the object-m.png atlas.
         // Caller (GalaxyEggbertGame) owns @p grassEffect and must bind
@@ -342,7 +342,7 @@ namespace GalaxyEggbert::Game
             std::chrono::steady_clock::time_point uploaded{};
             std::unique_ptr<MeshParts> opaque;
             std::unique_ptr<MeshParts> transparent;
-            // Lit by vertex colour (AlphaTestEffect has no lights: BakeTerrainLighting()).
+            // Lit by vertex colour (the cut-out material has no lights: BakeTerrainLighting()).
             std::unique_ptr<MeshParts> cutout;
             std::unique_ptr<MeshParts> grass;
             int blocks = 0;

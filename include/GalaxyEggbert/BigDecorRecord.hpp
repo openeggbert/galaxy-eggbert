@@ -19,7 +19,7 @@ struct BigDecorRecord final {
     std::uint16_t z = 0;
 };
 
-// Metadata type 2 is already used by CNA plate rotation. Type 3 is reserved
+// Metadata type 2 is already used by the plates' rotation. Type 3 is reserved
 // globally for BigDecor records.
 constexpr std::uint16_t kBigDecorMetadataType = 3;
 

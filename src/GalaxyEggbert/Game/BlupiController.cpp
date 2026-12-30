@@ -2013,7 +2013,7 @@ namespace GalaxyEggbert::Game
 
         // Tank controls: turning changes yaw directly; movement is always along
         // the current facing direction, never a free strafe. 0 rad = facing
-        // -Z, matching the forward vector the CNA camera derives from
+        // -Z, matching the forward vector the camera derives from
         // GetYaw() (sin(yaw), 0, -cos(yaw)). Holding a crate, he keeps facing it.
         if (turnInput != 0.0f && !holdingCrate)
         {
@@ -2301,7 +2301,7 @@ namespace GalaxyEggbert::Game
         // The one accepted, narrow behavioral nuance: if Blupi both
         // steps up AND jumps on the exact same tick, the headroom check
         // now reads his pre-step-up height instead of post-step-up --
-        // step-up is already a CNA-only invention with no real-source
+        // step-up is already Galaxy's own invention with no real-source
         // equivalent, and this specific double-edge-case combination
         // isn't known to matter for this project's content.
         float dx = 0.0f, dz = 0.0f;
@@ -2622,7 +2622,7 @@ namespace GalaxyEggbert::Game
                                                    bodyHalfWidth);
 
         // Step-up (FindColumnGroundY's own comment) is a separate,
-        // explicitly CNA-only fallback tried only when grounded and the
+        // explicitly Galaxy-only fallback tried only when grounded and the
         // real check above found a wall on that axis -- unchanged in
         // spirit from the pre-merge version, just applied to the ONE
         // merged result instead of 2 separate per-axis ones. Each axis's

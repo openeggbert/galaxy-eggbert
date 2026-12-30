@@ -24,8 +24,8 @@
 // Action/Pause hit-testing and Pause-row button hit-testing actually work
 // (press/drag/release semantics), not just "compiles and doesn't crash".
 // UpdatePlay()/UpdatePause() are deliberately not gated on LoadContent()
-// (see InputPad.cpp), so this runs with no GraphicsDevice at all --
-// synthetic Microsoft::Xna::Framework::Input::MouseState values drive
+// (see InputPad.cpp), so this runs with no graphics at all --
+// synthetic Input::MouseState values drive
 // every check, at a 640x480 viewport (scale=1, offsetX=0) so reference-
 // space coordinates match screen coordinates directly.
 int main()

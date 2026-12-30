@@ -1,6 +1,6 @@
 # Galaxy Eggbert 0.5.0
 
-A 3D remake of *Speedy Blupi* (Epsitec), built on CNA, for Windows, Linux, Android and the web browser.
+A 3D remake of *Speedy Blupi* (Epsitec) for Windows, Linux, Android and the web browser.
 
 ## New in 0.5.0
 

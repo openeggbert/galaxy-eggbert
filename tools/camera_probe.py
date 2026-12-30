@@ -35,7 +35,7 @@ def digest(path):
 
 
 def run(missions, label="", keep="", every=600, realtime=False, tick_observer=False, override_script=None):
-    binary = ROOT / "build-cna-opengl3/GalaxyEggbert"
+    binary = ROOT / "build/GalaxyEggbert"
     for number in missions:
         mission = int(number)
         folder = OUT / f"run-{mission:03d}{label}"
@@ -118,7 +118,7 @@ def read_frames(folder):
         for row in csv.reader((folder / "camera_ticks.csv").open()):
             if row[0] == "tick":
                 continue
-            if not row[7].startswith("GalaxyEggbert::CNA::GalaxyEggbertGame::UpdateTickCamera("):
+            if not row[7].startswith("GalaxyEggbert::App::GalaxyEggbertGame::UpdateTickCamera("):
                 continue
             poses[int(row[0])] = tuple(map(float, row[1:7]))
         frames, last, last_shake = [], None, None
@@ -410,7 +410,7 @@ def self_test():
     records = [dict(world=w, tick=t, run=r, flag=True) for w, t, r in
                [(1, 1, "a"), (1, 2, "a"), (1, 4, "a"), (2, 5, "a"), (2, 6, "b")]]
     assert [r["frames"] for r in contiguous_runs(records, "flag")] == [2, 1, 1, 1]
-    subprocess.run([str(ROOT / "build-cna-opengl3/DumpBlockDefinitions"), "--check",
+    subprocess.run([str(ROOT / "build/DumpBlockDefinitions"), "--check",
                     str(ROOT / "tools/data/blocks.csv")], check=True)
     print("PASS: six slab/DDA fixtures, 500 exhaustive candidate-cell comparisons, run segmentation, registry freshness")
 

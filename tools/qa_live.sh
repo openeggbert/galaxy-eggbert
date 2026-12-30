@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Scripted live run of GalaxyEggbertCNA under its own Xvfb display, for visual checks.
+# Scripted live run of GalaxyEggbert under its own Xvfb display, for visual checks.
 #
 # Usage: tools/qa_live.sh <build-dir> <out-dir> <steps-file> [game arguments...]
-#   e.g. tools/qa_live.sh build-cna-opengl3 build-probe/qa-shots/pause steps.txt --mission 999
+#   e.g. tools/qa_live.sh build build-probe/qa-shots/pause steps.txt --mission 999
 #
 # The game runs from build-probe/qa-run/, whose asset directories are symlinks to the
 # repository's Content/, avatars3d/, textures3d/ and worlds3d/: savedata.txt and customworlds/
@@ -54,10 +54,9 @@ fi
 if [[ -n "${QA_LIVE_WORLDS:-}" ]]; then
     ln -sfn "$(cd "$QA_LIVE_WORLDS" && pwd)" "$run/worlds3d"
 fi
-# A hard link, not a symlink: CNA resolves its content roots (avatars3d/) against the executable's
-# real directory, which a symlink would make the build directory again. Relinked every run,
-# since the linker replaces the binary with a new file.
-rm -f "$run/GalaxyEggbertCNA" "$run/GalaxyEggbert"
+# A hard link: the program runs from the run folder, as it does from a player's folder. Relinked
+# every run, since the linker replaces the binary with a new file.
+rm -f "$run/GalaxyEggbert"
 ln "$build/GalaxyEggbert" "$run/GalaxyEggbert"
 
 # The player's files in the run folder, not the system's per-user one (UserFolder.hpp).

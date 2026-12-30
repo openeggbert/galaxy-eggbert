@@ -208,7 +208,7 @@ namespace GalaxyEggbert::App
         CameraMode cameraMode_ = CameraMode::ThirdPersonModel;
         bool cameraModeKeyWasDown_ = false;
         // Drives terrainEffect_'s View/Projection every frame. Its view is
-        // always XNA's CreateLookAt of its position and cameraTarget_ (set
+        // always Camera::SetLookAt's of its position and cameraTarget_ (set
         // together through Camera::SetLookAt); it starts at (0, 2, 5) looking
         // at the origin (see the constructor).
         Render::Camera camera_;
@@ -236,19 +236,11 @@ namespace GalaxyEggbert::App
         // (2026-07-09, NEXT.md §3 -- mobile-eggbert-reference/
         // 05-backgrounds.md/15-3d-render-mapping-design.md §9.5). Drawn as a
         // single huge camera-facing billboard quad placed far behind the
-        // scene (same MeshBuilder::AddBillboard/GpuMesh
+        // scene (same MeshBuilder::AddBillboard/Mesh
         // technique already used for MoveObjects/BigDecor, just one giant
         // quad sized to fill the whole view frustum at that distance) --
-        // NOT a 2D SpriteBatch overlay. Tried SpriteBatch first (drawn
-        // full-screen before the 3D scene, relying on it not writing depth);
-        // that broke live (2026-07-09): EasyGLSpriteBatchBackend::Begin()
-        // enables alpha blending and never restores it on End(), and more
-        // fundamentally the SpriteBatch/BasicEffect draw paths turned out
-        // not to compose safely when SpriteBatch runs BEFORE 3D draws in the
-        // same frame (only ever exercised the other order before, e.g.
-        // blupiIconBatch_ drawn last) -- the background ended up covering
-        // the entire screen with no terrain visible at all. A real,
-        // depth-tested 3D quad sidesteps this entirely: normal opaque 3D
+        // NOT a flat picture painted before the scene (tried first, 2026-07-09):
+        // normal opaque 3D
         // terrain, being closer, correctly occludes it via the depth buffer
         // like any other geometry, no draw-order fragility. This
         // deliberately does NOT attempt a true wraparound 3D skybox --
@@ -277,8 +269,8 @@ namespace GalaxyEggbert::App
         std::vector<GalaxyEggbert::Game::TileCoverage> tileCoverage_;
 
         // Static (non-animated) terrain mesh for the loaded world (plan.md
-        // E3D-MIG-054). Lazily constructed in LoadContent() since it needs a
-        // live GraphicsDevice.
+        // E3D-MIG-054). Lazily constructed in LoadContent() since it needs the
+        // graphics.
         // Declared before the renderer, which reads it on worker threads: destroyed after it.
         GalaxyEggbert::Game::TerrainReliefTable terrainReliefs_;
         std::unique_ptr<GalaxyEggbert::Game::TerrainRenderer> terrainRenderer_;
@@ -291,9 +283,7 @@ namespace GalaxyEggbert::App
         bool winCheerActive_ = false;      // the Win cheer at the exit plays; then AdvanceAfterWin()
         std::unique_ptr<Render::Material> terrainEffect_;
 
-        // object-m.png, loaded directly via CNA's own Texture2D (no
-        // mobile-eggbert Pixmap reuse — that class is 2D SpriteBatch-coupled,
-        // not usable for this 3D BasicEffect draw path; see easy3d.md §5.2).
+        // object-m.png.
         Render::Texture terrainTexture_;
 
         // Icon 107's grass-top overlay (NEXT.md §8 task 3) — a genuinely
@@ -301,7 +291,7 @@ namespace GalaxyEggbert::App
         // copied next to the binary like worlds3d/), NOT part of
         // object-m.png (which is fully re-copied from ../mobile-eggbert on
         // every build, so nothing can be added into it). Needs its own
-        // BasicEffect since BasicEffect only binds one texture at a time;
+        // material since a material has one texture;
         // drawn via TerrainRenderer::DrawGrass() right after the main
         // terrain Draw() call.
         Render::Texture grassTexture_;
@@ -429,7 +419,7 @@ namespace GalaxyEggbert::App
         // (Game1.cpp:186-208); without a valid log it loads the saved checkpoint.
         //
         // Real Pause trigger is gamepad-Back / a touch PlayPause button --
-        // the real source has NO keyboard binding at all (an XNA/WP7 port);
+        // the real source has NO keyboard binding at all (a phone's game);
         // Escape is this engine's own pick. Real PauseContinue resumes in
         // place (implemented); real PauseSetup opens PlaySetup
         // (implemented, 2026-07-13); real PauseRestart reloads the level
@@ -481,11 +471,8 @@ namespace GalaxyEggbert::App
         // Voyage (plan.md `158`) -- a no-op unless
         // `FindInteractionEvent(InteractionSystem::EventKind::VoyageRequested)` finds one. Projects
         // whichever endpoint is still a 3D world position (via
-        // `Hud::ProjectWorldToHudSpace()`, using `camera_` and the real
-        // GraphicsDevice's current viewport -- accessible here via
-        // `getGraphicsDeviceProperty()`, the same base-Game accessor
-        // already used elsewhere in this file for on-screen touch-control
-        // hit-testing) and calls `interaction_.BeginVoyage()` with both
+        // `Hud::ProjectWorldToHudSpace()`, using `camera_` and the current
+        // viewport) and calls `interaction_.BeginVoyage()` with both
         // fully-resolved endpoints. Called right after BOTH
         // `interaction_.Update()` and `interaction_.TryPerso()` (idempotent
         // if neither set a pending request) since `TryPerso()`'s own call
@@ -731,8 +718,7 @@ namespace GalaxyEggbert::App
         bool phaseReturnKeyWasDown_ = false;
         // Draw()'s own frame counter (NEXT.md §5, 2026-07-13) -- lets the
         // one-shot HUD screenshot diagnostic wait for a frame strictly
-        // after the terrain diagnostic's mid-frame GetBackBufferData call,
-        // avoiding the Vulkan-only same-frame corruption that call causes.
+        // after the one the terrain diagnostic read while it was drawn.
         int drawFrameIndex_ = 0;
         int terrainPixelPrintedFrame_ = -1;
 
@@ -781,7 +767,7 @@ namespace GalaxyEggbert::App
         void ApplyFrameRate();
         [[nodiscard]] bool FrameRateInterpolates() const noexcept;
         // The texts' language (Localization.hpp, the owner's Q-023): the Setup's choice, else the
-        // system's (CNA's UI culture, from the platform's preferred languages, as Mobile Eggbert's
+        // system's (the player's preferred languages there, as Mobile Eggbert's
         // MyResource reads the system's), else English. The language picker (InputPad::DrawLanguagePicker,
         // the owner, 2026-11-12), over the main menu or the Setup: opened by the menu's flag and the Setup's
         // Language button; a flag chooses its language (saved at once), Back, Escape or a click off it closes.
@@ -1376,13 +1362,7 @@ namespace GalaxyEggbert::App
         float phaseTimeSeconds_ = 0.0f;
 
         // Real mobile-eggbert bottom HUD + the interim animation-state
-        // indicator (2026-07-10, see Hud.hpp) -- replaces the earlier
-        // SpriteBatch-based HUD entirely: on CNA's Vulkan backend every
-        // SpriteBatch batch is recorded BEFORE every 3D draw within the
-        // frame, so a sprite HUD gets painted over by the 3D scene (the
-        // "icon visible for a second, then gone" live report); Hud draws
-        // real 3D quads instead, recorded in genuine submission order on
-        // both backends.
+        // indicator (2026-07-10, see Hud.hpp).
         GalaxyEggbert::Game::Hud hud_;
 
         // Real mobile-eggbert on-screen touch controls (2026-07-13,
@@ -1505,14 +1485,14 @@ namespace GalaxyEggbert::App
         // MoveObjects (ObjectDefinitionRegistry, NEXT.md §3,
         // 2026-07-09) -- same camera-facing billboard technique as
         // the element.png batch above, but reuses terrainTexture_
-        // (object-m.png) via its own dedicated effect (BasicEffect only
-        // binds one texture at a time), same reason as bigDecorEffect_.
+        // (object-m.png) via its own dedicated effect (a material has
+        // one texture), same reason as bigDecorEffect_.
         std::unique_ptr<Render::Material> objectMPngEffect_;
 
         // Billboard rendering for the confirmed explo.png-sourced
         // MoveObjects (ObjectDefinitionRegistry, NEXT.md §3,
         // 2026-07-09) -- explosions/visual effects, a genuinely new texture
-        // (not previously loaded anywhere in GalaxyEggbertCNA), same
+        // (not loaded anywhere else), same
         // camera-facing billboard technique as the element.png batch above.
         Render::Texture exploTexture_;
         std::unique_ptr<Render::Material> exploEffect_;
@@ -1521,11 +1501,10 @@ namespace GalaxyEggbert::App
         // (ObjectDefinitionRegistry, NEXT.md §3, 2026-07-09) --
         // ObjectType200 sources blupi.png, ObjectType201/202/203 source
         // blupi1.png -- two separate
-        // textures/effects/renderers since BasicEffect only binds one
-        // texture at a time. blupiObjectTexture_/blupiObjectEffect_ are
+        // textures/effects/renderers since a material has one
+        // texture. blupiObjectTexture_/blupiObjectEffect_ are
         // deliberately separate from the existing blupiIconTexture_/
-        // blupiIconBatch_ above (that pair is 2D SpriteBatch-coupled for
-        // the HUD indicator, not reusable for this 3D BasicEffect path),
+        // blupiIconBatch_ above (the HUD indicator's),
         // even though both load the same blupi.png file.
         Render::Texture blupiObjectTexture_;
         std::unique_ptr<Render::Material> blupiObjectEffect_;
@@ -1569,17 +1548,15 @@ namespace GalaxyEggbert::App
         // its own effect, same reason as bigDecorEffect_ above. Rebuilt
         // every frame in Draw() (2026-07-09) using each MobileObjSpec's
         // real per-instance phase, same reason and pattern as the
-        // billboard renderers below -- an uploaded GpuMesh has no in-place UV
-        // update API, only construction from mesh data, so a fresh
+        // billboard renderers below -- an uploaded mesh's UVs are not
+        // changed in place, so a fresh
         // mesh each frame is the only way for types 47/48's chenille icon
         // formulas to actually animate (cheap here, only a handful of cube
         // objects).
         std::unique_ptr<Render::Material> objectCubeEffect_;
 
-        // Third-person-mode 3D model (2026-07-09, NEXT.md §3) -- CNA's
-        // generic SkinnedModelEXT/SkinnedEffect path (../cna/docs/
-        // skinned-model-ext.md), loaded via getContentProperty() with its
-        // RootDirectory pointed at avatars3d/ (see LoadContent()).
+        // Third-person-mode 3D model (2026-07-09, NEXT.md §3) from avatars3d/
+        // (Assets/SkinnedModel.hpp).
         // Loads the real Blupi converted from the original Ray Dream scenes
         // (avatars3d/blupi/, tools/rd4_to_gltf/, 2026-10-23) when present,
         // else the temporary CC0/CC-BY placeholder fox
@@ -1726,7 +1703,7 @@ namespace GalaxyEggbert::App
         long long perfModelTriangles_ = 0;
         long long perfModelCulled_ = 0;
         // GALAXY_PERF: an update or a draw over 20 ms named (what is left of the stutter, OR-0074),
-        // and the updates CNA runs back to back to catch up before a draw.
+        // and the updates run back to back to catch up before a draw.
         int perfUpdatesSinceDraw_ = 0;
         long long perfUpdates_ = 0;
         // A sign's painted face (its digit or world picture) as a decal on its model (MR-0006;

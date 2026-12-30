@@ -106,7 +106,7 @@ namespace GalaxyEggbert::Game
         }
         if (w2 != 2 * w1 || h2 != 2 * h1)
         {
-            std::cout << "GalaxyEggbertCNA: warning: " << twice << " is " << w2 << "x" << h2 << ", not twice "
+            std::cout << "GalaxyEggbert: warning: " << twice << " is " << w2 << "x" << h2 << ", not twice "
                       << path << " (" << w1 << "x" << h1 << "); using the 1x texture." << std::endl;
             return path;
         }

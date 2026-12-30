@@ -10,7 +10,7 @@ driver, in real time (the driver writes only what the audio thread mixes as the 
     AUTOPLAY_REALTIME=1 AUTOPLAY_RUN=$PWD/build-probe/audio-check QA_SOUND=1 \
       SDL_AUDIODRIVER=disk SDL_AUDIO_DRIVER=disk \
       SDL_AUDIO_DISK_OUTPUT_FILE=$PWD/build-probe/audio-check/out.raw \
-      tools/autoplay.sh build-cna-opengl3 tools/autoplay/world012.txt 12
+      tools/autoplay.sh build tools/autoplay/world012.txt 12
     python3 tools/audit/sound_pitch.py build-probe/audio-check/out.raw
 
 The recording is S16LE stereo 44100 Hz (the game's mixer format; SDL prints it). Each sound file

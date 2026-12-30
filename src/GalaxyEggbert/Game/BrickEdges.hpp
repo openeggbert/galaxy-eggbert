@@ -54,7 +54,7 @@ namespace GalaxyEggbert::Game::BrickEdges
 
     [[nodiscard]] inline bool IsBrickEdgeIcon(int icon) noexcept { return FindTile(icon) != nullptr; }
 
-    // The four horizontal sides, in CnaEngine::Graphics::BoxFace's order: +Z, -Z, +X, -X.
+    // The four horizontal sides, in Render::BoxFace's order: +Z, -Z, +X, -X.
     enum Side : int
     {
         PositiveZ = 0,

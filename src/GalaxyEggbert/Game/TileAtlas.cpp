@@ -11,10 +11,8 @@ namespace GalaxyEggbert::Game
     namespace
     {
         // Total registered icon slots in object-m.png's grid (20 cols x 22
-        // rows = 440, icons 0..439) -- same row computation TileAtlas's
-        // old Easy3D::TextureAtlas-based constructor used, kept here purely
-        // as a bounds check now that tileUV() itself doesn't validate icon
-        // range.
+        // rows = 440, icons 0..439): a bounds check, since tileUV() itself
+        // doesn't validate the icon's range.
         const int kIconRows = (BlockTypes::kSheetH - BlockTypes::kSheetGap) /
                               (BlockTypes::kTileSize + BlockTypes::kSheetGap);
         const int kIconCount = BlockTypes::kSheetCols * kIconRows;

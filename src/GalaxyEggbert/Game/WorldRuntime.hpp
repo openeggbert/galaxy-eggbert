@@ -17,7 +17,7 @@
 namespace GalaxyEggbert::Game
 {
     // One moving/interactive object loaded from a mobile-eggbert MoveObject
-    // line. Kept engine-agnostic here (plain floats, not a CNA/XNA Vector3)
+    // line. Kept engine-agnostic here (plain floats, not a vector type)
     // to match the serialized MoveObjectRecord and this class's style.
     // Y is the center of the occupied voxel cell, matching
     // MoveObjectRecord: a ground object above a Y=0 floor has Y=1.
@@ -79,7 +79,7 @@ namespace GalaxyEggbert::Game
         std::uint16_t icon = 0;
     };
 
-    // Minimal mobile-eggbert .txt world-file loader for the CNA target.
+    // Minimal mobile-eggbert .txt world-file loader.
     // Parses the tile grid, Blupi spawn point, and MoveObject records into
     // the engine-agnostic Worlds::World / mobileObjects_ list. Nothing here
     // renders yet — see plan.md Phase 5/6 and

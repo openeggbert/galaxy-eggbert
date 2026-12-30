@@ -151,7 +151,7 @@ namespace GalaxyEggbert::App
             NetSetAddress(forced, false);
         else
             NetSetAddress(keptAddress, false);
-        std::cout << "GalaxyEggbertCNA: multiplayer: " << n.name << ", " << n.worlds.size()
+        std::cout << "GalaxyEggbert: multiplayer: " << n.name << ", " << n.worlds.size()
                   << " worlds, content " << std::hex << n.contentHash << std::dec << "." << std::endl;
     }
 
@@ -167,7 +167,7 @@ namespace GalaxyEggbert::App
     void GalaxyEggbertGame::NetNotice(const std::string& text)
     {
         if (!net_) return;
-        std::cout << "GalaxyEggbertCNA: multiplayer: " << text << std::endl;
+        std::cout << "GalaxyEggbert: multiplayer: " << text << std::endl;
         net_->notices.emplace_back(text, kNoticeSeconds);
         while (net_->notices.size() > 4) net_->notices.pop_front();
     }
@@ -209,7 +209,7 @@ namespace GalaxyEggbert::App
             if (n.signedIn && n.session.Online())
             {
                 n.name = Net::CleanText(n.session.LocalName(), Net::kMaxName);
-                std::cout << "GalaxyEggbertCNA: multiplayer: signed in at the server as " << n.name << "." << std::endl;
+                std::cout << "GalaxyEggbert: multiplayer: signed in at the server as " << n.name << "." << std::endl;
                 if (const char* internet = std::getenv("GALAXY_NET_INTERNET"); internet != nullptr && *internet == '1')
                     n.session.SetInternet(true);
             }
@@ -240,7 +240,7 @@ namespace GalaxyEggbert::App
         // Who came: logged; the host shows them its lobby (it takes them at their Hello).
         for (const auto& [id, name] : n.session.TakeJoined())
         {
-            std::cout << "GalaxyEggbertCNA: multiplayer: " << name << " (" << static_cast<int>(id) << ") joined." << std::endl;
+            std::cout << "GalaxyEggbert: multiplayer: " << name << " (" << static_cast<int>(id) << ") joined." << std::endl;
             if (n.session.IsHost() && !n.match) NetBroadcastLobby();
         }
         for (const std::uint8_t id : n.session.TakeLeft()) NetPlayerLeft(id);
@@ -261,7 +261,7 @@ namespace GalaxyEggbert::App
                 hello.contentHash = n.contentHash;
                 hello.name = n.name;
                 n.helloSent = n.session.Send(hello);
-                if (n.helloSent) std::cout << "GalaxyEggbertCNA: multiplayer: hello sent to the host." << std::endl;
+                if (n.helloSent) std::cout << "GalaxyEggbert: multiplayer: hello sent to the host." << std::endl;
             }
         }
         for (auto& received : n.session.TakeReceived()) NetHandle(received.sender, received.message);
@@ -277,7 +277,7 @@ namespace GalaxyEggbert::App
                 if (!peer.present) continue;
                 peer.silence += std::min(dt, 0.25f);
                 if (peer.silence < (peer.hasPose ? kSilentSeconds : kSilentBeforePoseSeconds)) continue;
-                std::cout << "GalaxyEggbertCNA: multiplayer: nothing from " << peer.name << " for "
+                std::cout << "GalaxyEggbert: multiplayer: nothing from " << peer.name << " for "
                           << static_cast<int>(peer.silence) << " s." << std::endl;
                 if (peer.id == n.hostId)
                 {
@@ -351,10 +351,10 @@ namespace GalaxyEggbert::App
             }
             if (m.contentHash != n.contentHash || m.simulationRevision != Net::kProtocolVersion)
             {
-                std::cout << "GalaxyEggbertCNA: multiplayer: " << m.name << " has other content; not taken." << std::endl;
+                std::cout << "GalaxyEggbert: multiplayer: " << m.name << " has other content; not taken." << std::endl;
                 return;
             }
-            std::cout << "GalaxyEggbertCNA: multiplayer: " << m.name << " says hello, place "
+            std::cout << "GalaxyEggbert: multiplayer: " << m.name << " says hello, place "
                       << n.lobby.Add(sender, m.name) << "." << std::endl;
             NetBroadcastLobby();
             if (n.lobby.state.customHash != 0) NetSendCustomWorld(); // (to everyone: the pieces are small)
@@ -393,7 +393,7 @@ namespace GalaxyEggbert::App
             if (auto* p = peer(); p != nullptr && n.match && (!p->hasPose || m.pose.tick > p->pose.tick))
             {
                 if (!p->hasPose)
-                    std::cout << "GalaxyEggbertCNA: multiplayer: " << p->name << " seen at (" << m.pose.x << ", "
+                    std::cout << "GalaxyEggbert: multiplayer: " << p->name << " seen at (" << m.pose.x << ", "
                               << m.pose.y << ", " << m.pose.z << ")." << std::endl;
                 p->previous = p->hasPose ? p->pose : m.pose;
                 p->interval = std::clamp(p->age, 0.02f, 0.25f);
@@ -416,7 +416,7 @@ namespace GalaxyEggbert::App
             if (n.match && n.session.Active() && m.target == n.session.LocalId() && peer() != nullptr)
             {
                 blupi_.StopCloud();
-                std::cout << "GalaxyEggbertCNA: multiplayer: our cloud touched another; it is gone." << std::endl;
+                std::cout << "GalaxyEggbert: multiplayer: our cloud touched another; it is gone." << std::endl;
             }
             return;
         case Net::MessageKind::Sounds:
@@ -509,7 +509,7 @@ namespace GalaxyEggbert::App
         n.typing = false;
         n.screen = NetGame::Screen::Browser;
         n.message = TrFormat("The network game ended: {0}.", {Tr(reason)});
-        std::cout << "GalaxyEggbertCNA: multiplayer: " << n.message << std::endl;
+        std::cout << "GalaxyEggbert: multiplayer: " << n.message << std::endl;
         if (wasMatch)
         {
             interaction_ = InteractionSystem();
@@ -1139,7 +1139,7 @@ namespace GalaxyEggbert::App
         {
             n.message = custom ? TrFormat("The world {0} could not be started.", {n.lobby.state.customName})
                                : TrFormat("Mission #{0} could not be started.", {std::to_string(worldNumber)});
-            std::cout << "GalaxyEggbertCNA: multiplayer: " << n.message << std::endl;
+            std::cout << "GalaxyEggbert: multiplayer: " << n.message << std::endl;
             return;
         }
         n.slot = slot;
@@ -1253,7 +1253,7 @@ namespace GalaxyEggbert::App
                 for (auto& peer : n.peers)
                     if (peer.slot == i && (wire.out > 0)) peer.present = false;
             }
-            std::cout << "GalaxyEggbertCNA: multiplayer: back in the match (" << static_cast<int>(r.lives) << " lives left)."
+            std::cout << "GalaxyEggbert: multiplayer: back in the match (" << static_cast<int>(r.lives) << " lives left)."
                       << std::endl;
             NetNotice(std::string(Tr("Back in the match !")));
         }
@@ -1274,7 +1274,7 @@ namespace GalaxyEggbert::App
         n.typing = false;
         n.screen = NetGame::Screen::None;
         SetPhase(GalaxyEggbert::Def::GamePhase::Play, /*bypassFade=*/true);
-        std::cout << "GalaxyEggbertCNA: multiplayer: "
+        std::cout << "GalaxyEggbert: multiplayer: "
                   << (custom ? "the world " + n.lobby.state.customName : "mission " + std::to_string(worldNumber)) << " starts, "
                   << n.name << " in "
                   << Net::kTeamNames[n.team % Net::kTeams] << " with " << n.peers.size() << " others." << std::endl;
@@ -1289,7 +1289,7 @@ namespace GalaxyEggbert::App
         {
             n.replicator.Apply(event, world, objects);
             if (event.kind == Net::EventKind::ObjectSpawned)
-                std::cout << "GalaxyEggbertCNA: multiplayer: object " << event.a << " of another at (" << event.x << ", "
+                std::cout << "GalaxyEggbert: multiplayer: object " << event.a << " of another at (" << event.x << ", "
                           << event.y << ", " << event.z << ")." << std::endl;
         }
         n.incoming.clear();
@@ -1311,7 +1311,7 @@ namespace GalaxyEggbert::App
             if (n.liftsLogged < 8)
             {
                 ++n.liftsLogged;
-                std::cout << "GalaxyEggbertCNA: multiplayer: lift #" << lift.index << " follows the host's (step "
+                std::cout << "GalaxyEggbert: multiplayer: lift #" << lift.index << " follows the host's (step "
                           << static_cast<int>(lift.step) << ")." << std::endl;
             }
         }
@@ -1332,7 +1332,7 @@ namespace GalaxyEggbert::App
             if (n.soundsLogged < 12)
             {
                 ++n.soundsLogged;
-                std::cout << "GalaxyEggbertCNA: multiplayer: sound " << static_cast<int>(made.channel)
+                std::cout << "GalaxyEggbert: multiplayer: sound " << static_cast<int>(made.channel)
                           << (made.stop ? " stopped" : "") << " of another at (" << made.x << ", " << made.y << ", "
                           << made.z << ")." << std::endl;
             }
@@ -1387,14 +1387,14 @@ namespace GalaxyEggbert::App
         {
             // What this machine changed in the world, as sent (rare: a pickup, a bomb, a wall).
             if (event.kind == Net::EventKind::ObjectSpawned)
-                std::cout << "GalaxyEggbertCNA: multiplayer: object " << event.a << " sent from (" << event.x << ", "
+                std::cout << "GalaxyEggbert: multiplayer: object " << event.a << " sent from (" << event.x << ", "
                           << event.y << ", " << event.z << ")." << std::endl;
             else if (event.kind == Net::EventKind::ObjectRetired)
-                std::cout << "GalaxyEggbertCNA: multiplayer: object #" << event.id << " gone, sent." << std::endl;
+                std::cout << "GalaxyEggbert: multiplayer: object #" << event.id << " gone, sent." << std::endl;
             else if (event.kind == Net::EventKind::SpawnRetired)
-                std::cout << "GalaxyEggbertCNA: multiplayer: object " << std::hex << event.id << std::dec << " gone, sent." << std::endl;
+                std::cout << "GalaxyEggbert: multiplayer: object " << std::hex << event.id << std::dec << " gone, sent." << std::endl;
             else
-                std::cout << "GalaxyEggbertCNA: multiplayer: block (" << event.a << ", " << event.b << ", " << event.c
+                std::cout << "GalaxyEggbert: multiplayer: block (" << event.a << ", " << event.b << ", " << event.c
                           << ") sent." << std::endl;
         }
         for (std::size_t first = 0; first < events.size(); first += Net::kMaxEvents)
@@ -1541,7 +1541,7 @@ namespace GalaxyEggbert::App
             if (places[static_cast<std::size_t>(i)] == 1 && n.scores[static_cast<std::size_t>(i)].played)
                 n.scores[static_cast<std::size_t>(i)].won = true;
         NetNotice(std::string(Tr(Net::kTextTimeUp)));
-        std::cout << "GalaxyEggbertCNA: multiplayer: the time is up." << std::endl;
+        std::cout << "GalaxyEggbert: multiplayer: the time is up." << std::endl;
         if (n.lost || n.won) // already out (his results now final) or won
         {
             NetLogResults();
@@ -1718,7 +1718,7 @@ namespace GalaxyEggbert::App
             StopVehicleMotorSound();
             sound_.Play(GalaxyEggbert::Def::SoundChannel::SoundChannel59);
             blupi_.TriggerDeathLock(GalaxyEggbert::Game::BlupiController::DeathCause::Clear1, true);
-            std::cout << "GalaxyEggbertCNA: multiplayer: " << peer.name << "'s cloud electrocutes us." << std::endl;
+            std::cout << "GalaxyEggbert: multiplayer: " << peer.name << "'s cloud electrocutes us." << std::endl;
             return;
         }
     }
@@ -1787,7 +1787,7 @@ namespace GalaxyEggbert::App
 
     void GalaxyEggbertGame::NetLogResults() const
     {
-        for (const auto& line : NetResultLines()) std::cout << "GalaxyEggbertCNA: multiplayer: result: " << line << std::endl;
+        for (const auto& line : NetResultLines()) std::cout << "GalaxyEggbert: multiplayer: result: " << line << std::endl;
     }
 
     void GalaxyEggbertGame::NetReturnToLobby()
@@ -1828,7 +1828,7 @@ namespace GalaxyEggbert::App
             ready.ready = false;
             n.session.Send(ready);
         }
-        std::cout << "GalaxyEggbertCNA: multiplayer: back in the lobby." << std::endl;
+        std::cout << "GalaxyEggbert: multiplayer: back in the lobby." << std::endl;
     }
 
     int GalaxyEggbertGame::NetSlotOf(std::uint8_t gamerId) const noexcept
@@ -1868,7 +1868,7 @@ namespace GalaxyEggbert::App
         // out no longer follows the world (his step stopped): no hash.
         if (!NetMatchActive() || net_->lost || phase_ != GalaxyEggbert::Def::GamePhase::Play)
         {
-            std::cout << "GalaxyEggbertCNA: multiplayer: no world hash (not playing)." << std::endl;
+            std::cout << "GalaxyEggbert: multiplayer: no world hash (not playing)." << std::endl;
             return;
         }
         std::uint64_t hash = 1469598103934665603ULL;
@@ -1906,7 +1906,7 @@ namespace GalaxyEggbert::App
             for (const int v : o) mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(v)));
         char text[64];
         std::snprintf(text, sizeof(text), "%016llx", static_cast<unsigned long long>(hash));
-        std::cout << "GalaxyEggbertCNA: multiplayer: world hash " << text << " (" << solid << " blocks, " << standing.size()
+        std::cout << "GalaxyEggbert: multiplayer: world hash " << text << " (" << solid << " blocks, " << standing.size()
                   << " objects standing)." << std::endl;
     }
 
@@ -1978,7 +1978,7 @@ namespace GalaxyEggbert::App
             const int index = static_cast<int>(at - playing.begin());
             n.watched = playing[static_cast<std::size_t>(((index + step) % count + count) % count)];
         }
-        std::cout << "GalaxyEggbertCNA: multiplayer: watching " << n.peers[static_cast<std::size_t>(n.watched)].name << "."
+        std::cout << "GalaxyEggbert: multiplayer: watching " << n.peers[static_cast<std::size_t>(n.watched)].name << "."
                   << std::endl;
     }
 
@@ -1986,7 +1986,7 @@ namespace GalaxyEggbert::App
     {
         if (!net_ || !net_->spectating) return;
         net_->spectating = false;
-        std::cout << "GalaxyEggbertCNA: multiplayer: back to the results." << std::endl;
+        std::cout << "GalaxyEggbert: multiplayer: back to the results." << std::endl;
     }
 
     void GalaxyEggbertGame::NetSpectatorStep(float dt)
@@ -2096,7 +2096,7 @@ namespace GalaxyEggbert::App
             if (slot.present && slot.gamerId != n.session.LocalId()) slot.ready = false;
         NetBroadcastLobby();
         NetSendCustomWorld();
-        std::cout << "GalaxyEggbertCNA: multiplayer: the host's world " << n.lobby.state.customName << " ("
+        std::cout << "GalaxyEggbert: multiplayer: the host's world " << n.lobby.state.customName << " ("
                   << n.customBytes.size() << " bytes) chosen and sent." << std::endl;
     }
 
@@ -2140,13 +2140,13 @@ namespace GalaxyEggbert::App
         if (hash == 0) hash = 1;
         if (hash != m.customHash)
         {
-            std::cout << "GalaxyEggbertCNA: multiplayer: the host's world arrived damaged; dropped." << std::endl;
+            std::cout << "GalaxyEggbert: multiplayer: the host's world arrived damaged; dropped." << std::endl;
             n.customAssembling = 0;
             n.customGot.assign(pieces, false);
             return;
         }
         n.customHave = hash;
-        std::cout << "GalaxyEggbertCNA: multiplayer: the host's world received (" << n.customBytes.size() << " bytes)."
+        std::cout << "GalaxyEggbert: multiplayer: the host's world received (" << n.customBytes.size() << " bytes)."
                   << std::endl;
     }
 
@@ -2197,7 +2197,7 @@ namespace GalaxyEggbert::App
         }
         if (slot < 0)
         {
-            std::cout << "GalaxyEggbertCNA: multiplayer: " << hello.name << " asks to join the match in progress; not taken."
+            std::cout << "GalaxyEggbert: multiplayer: " << hello.name << " asks to join the match in progress; not taken."
                       << std::endl;
             return;
         }
@@ -2230,7 +2230,7 @@ namespace GalaxyEggbert::App
         std::istringstream in(bytes ? *bytes : std::string{}, std::ios::in | std::ios::binary);
         if (!bytes || !start.LoadFromVwrStream(in))
         {
-            std::cout << "GalaxyEggbertCNA: multiplayer: the world could not be read again for " << hello.name << "." << std::endl;
+            std::cout << "GalaxyEggbert: multiplayer: the world could not be read again for " << hello.name << "." << std::endl;
             return;
         }
 
@@ -2267,7 +2267,7 @@ namespace GalaxyEggbert::App
                                    events.begin() + static_cast<long>(std::min(events.size(), first + Net::kMaxEvents)));
             n.session.Send(snapshot);
         }
-        std::cout << "GalaxyEggbertCNA: multiplayer: " << hello.name << " is back at place " << slot << " (" << lives
+        std::cout << "GalaxyEggbert: multiplayer: " << hello.name << " is back at place " << slot << " (" << lives
                   << " lives, " << events.size() << " changes of the world sent)." << std::endl;
     }
 

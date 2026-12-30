@@ -139,7 +139,7 @@ namespace GalaxyEggbert::Game
     {
         // Every request, played or not (a channel still sounding is not started again): what
         // tools/verify_death_sounds.sh counts, as fast-stepping runs outpace the sounds themselves.
-        if (logPlays_) std::printf("GalaxyEggbertCNA: sound request %d\n", static_cast<int>(GalaxyEggbert::Def::ToRaw(channel)));
+        if (logPlays_) std::printf("GalaxyEggbert: sound request %d\n", static_cast<int>(GalaxyEggbert::Def::ToRaw(channel)));
         const auto early = SoundDecision(true, replayMuted_, decorSound && blupiHidden_ && MutedWhileHidden(channel),
                                          enabled_, true, false);
         if (early != SoundOutcome::Played) { Record(channel,early,positional,x,y,z); return; }
@@ -202,7 +202,7 @@ namespace GalaxyEggbert::Game
         {
             static const auto first = std::chrono::steady_clock::now();
             const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - first);
-            std::printf("GalaxyEggbertCNA: sound %d at %lld ms\n", channel, static_cast<long long>(ms.count()));
+            std::printf("GalaxyEggbert: sound %d at %lld ms\n", channel, static_cast<long long>(ms.count()));
         }
     }
 

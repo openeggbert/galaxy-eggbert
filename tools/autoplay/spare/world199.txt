@@ -3,7 +3,7 @@
 # in E and the balloon out of it; teleporter 331 from E's west wing back to D's court and D climbed
 # again with its saws still off. Not one of the campaign's playthroughs (tools/autoplay/world*.txt):
 # run it alone,
-#   tools/autoplay.sh build-cna-opengl3 tools/autoplay/spare/world199.txt 199
+#   tools/autoplay.sh build tools/autoplay/spare/world199.txt 199
 wait 30
 expect mission = 199
 # ---- A: the gunfire shaft ----

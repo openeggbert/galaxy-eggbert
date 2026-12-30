@@ -171,7 +171,7 @@ void main()
             }
             catch (const std::exception& error)
             {
-                std::cout << "GalaxyEggbertCNA: 3D effects: no render targets (" << error.what() << "), no glow." << std::endl;
+                std::cout << "GalaxyEggbert: 3D effects: no render targets (" << error.what() << "), no glow." << std::endl;
                 m_failed = true;
                 return false;
             }

@@ -3,10 +3,10 @@
 #
 # Usage: tools/record_demo.sh <build-dir> <out.gdemo> <mission> [game arguments...]
 #   scripted, from a QA autoplay script, cut after 45 s (2700 ticks), under its own Xvfb display:
-#     tools/record_demo.sh build-cna-opengl3 Content/demos/demo001.gdemo 11 \
+#     tools/record_demo.sh build Content/demos/demo001.gdemo 11 \
 #         --autoplay tools/autoplay/world011.txt --demo-ticks 2700 --demo-title "World 1: lifts and mines"
 #   by hand, on this display: play, then press Escape (or close the window) to end the recording:
-#     tools/record_demo.sh build-cna-opengl3 Content/demos/demo002.gdemo 74 --demo-title "Skateboard"
+#     tools/record_demo.sh build Content/demos/demo002.gdemo 74 --demo-title "Skateboard"
 #
 # The recording ends at Escape, at the mission's end (exit, death that leaves Play), at the
 # autoplay's end, after --demo-ticks, or when the window closes; F-keys and Tab are left out.
@@ -46,8 +46,7 @@ for d in Content avatars3d textures3d worlds3d; do
     ln -sfn "$repo/$d" "$run/$d"
 done
 rm -f "$run/savedata.txt" "$run/resume.txt" "$run/autoplay_trace.txt"
-# A hard link, not a symlink: CNA resolves its content roots against the executable's real
-# directory (see qa_live.sh).
+# A hard link: the program runs from the run folder, as it does from a player's folder.
 rm -f "$run/GalaxyEggbert"
 ln "$build/GalaxyEggbert" "$run/GalaxyEggbert"
 

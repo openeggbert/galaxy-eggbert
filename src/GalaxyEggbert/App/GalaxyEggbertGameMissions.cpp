@@ -174,7 +174,7 @@ namespace GalaxyEggbert::App
             std::fclose(autoplayTrace_);
             autoplayTrace_ = nullptr;
             autoplayExitCode_ = autoplay_->Passed() ? 0 : 1;
-            std::cout << "GalaxyEggbertCNA: autoplay " << (autoplay_->Passed() ? "passed" : "FAILED") << " after "
+            std::cout << "GalaxyEggbert: autoplay " << (autoplay_->Passed() ? "passed" : "FAILED") << " after "
                       << state.tick << " ticks (autoplay_trace.txt)." << std::endl;
             Exit();
         }
@@ -264,7 +264,7 @@ namespace GalaxyEggbert::App
         std::istringstream world(bytes ? *bytes : std::string{}, std::ios::in | std::ios::binary);
         if (!bytes || !worldRuntime_.LoadFromVwrStream(world))
         {
-            std::cout << "GalaxyEggbertCNA: LoadMission(" << missionNumber << "): " << path
+            std::cout << "GalaxyEggbert: LoadMission(" << missionNumber << "): " << path
                        << " not found or failed to load — staying on the current mission." << std::endl;
             return;
         }
@@ -355,7 +355,7 @@ namespace GalaxyEggbert::App
             SavePlayerData();
         }
 
-        std::cout << "GalaxyEggbertCNA: LoadMission(" << missionNumber << "): loaded " << path << "."
+        std::cout << "GalaxyEggbert: LoadMission(" << missionNumber << "): loaded " << path << "."
                    << std::endl;
     }
 
@@ -364,7 +364,7 @@ namespace GalaxyEggbert::App
         titleSceneActive_ = false;
         if (!worldRuntime_.LoadFromVwrFile(path.string()))
         {
-            std::cout << "GalaxyEggbertCNA: LoadCustomWorldForEditing(" << path
+            std::cout << "GalaxyEggbert: LoadCustomWorldForEditing(" << path
                        << "): not found or failed to load." << std::endl;
             return;
         }
@@ -393,7 +393,7 @@ namespace GalaxyEggbert::App
         worldEditor_.SetWorldPath(path);
         worldEditor_.ExitBrowser();
 
-        std::cout << "GalaxyEggbertCNA: LoadCustomWorldForEditing(" << path << "): loaded." << std::endl;
+        std::cout << "GalaxyEggbert: LoadCustomWorldForEditing(" << path << "): loaded." << std::endl;
     }
 
     void GalaxyEggbertGame::LoadCustomWorldForPlayTest(const std::filesystem::path& path)
@@ -401,7 +401,7 @@ namespace GalaxyEggbert::App
         titleSceneActive_ = false;
         if (!worldRuntime_.LoadFromVwrFile(path.string()))
         {
-            std::cout << "GalaxyEggbertCNA: LoadCustomWorldForPlayTest(" << path
+            std::cout << "GalaxyEggbert: LoadCustomWorldForPlayTest(" << path
                        << "): not found or failed to load." << std::endl;
             return;
         }
@@ -443,7 +443,7 @@ namespace GalaxyEggbert::App
         editorPlayTestWorldPath_ = path;
         SetPhase(GalaxyEggbert::Def::GamePhase::Play, /*bypassFade=*/true);
 
-        std::cout << "GalaxyEggbertCNA: LoadCustomWorldForPlayTest(" << path << "): loaded." << std::endl;
+        std::cout << "GalaxyEggbert: LoadCustomWorldForPlayTest(" << path << "): loaded." << std::endl;
     }
 
     // ---- xnjttjpo: the world being played in the 3D editor (BD-0118) ----
@@ -456,7 +456,7 @@ namespace GalaxyEggbert::App
         std::error_code error;
         if (mission <= 0 || !std::filesystem::exists(path, error))
         {
-            std::cout << "GalaxyEggbertCNA: xnjttjpo: mission " << mission << " has no world file to edit." << std::endl;
+            std::cout << "GalaxyEggbert: xnjttjpo: mission " << mission << " has no world file to edit." << std::endl;
             return;
         }
         StopVehicleMotorSound();
@@ -480,7 +480,7 @@ namespace GalaxyEggbert::App
                                          keepCopy);
         LoadCustomWorldForEditing(path);
         SetPhase(GalaxyEggbert::Def::GamePhase::Editor, /*bypassFade=*/true);
-        std::cout << "GalaxyEggbertCNA: xnjttjpo: editing mission " << mission << " (" << path.generic_string()
+        std::cout << "GalaxyEggbert: xnjttjpo: editing mission " << mission << " (" << path.generic_string()
                   << ") in the 3D editor; its Stop returns to the mission." << std::endl;
     }
 
@@ -513,7 +513,7 @@ namespace GalaxyEggbert::App
         SetPhase(GalaxyEggbert::Def::GamePhase::Play, /*bypassFade=*/true);
         interaction_.SetLives(editorMissionLives_);
         LoadMission(mission); // from its start, with what was saved
-        std::cout << "GalaxyEggbertCNA: xnjttjpo: back to mission " << mission << "." << std::endl;
+        std::cout << "GalaxyEggbert: xnjttjpo: back to mission " << mission << "." << std::endl;
     }
 
     // ---- The player's own galaxy (BD-0119) ----
@@ -531,7 +531,7 @@ namespace GalaxyEggbert::App
         if (!std::filesystem::exists(GalaxyEggbert::Editor::GalaxyWorldPath(gamer, 1), error))
         {
             // Nothing to play yet: the editor, on the galaxy, to build its main hub.
-            std::cout << "GalaxyEggbertCNA: player " << static_cast<char>('A' + gamer)
+            std::cout << "GalaxyEggbert: player " << static_cast<char>('A' + gamer)
                       << "'s galaxy has no main hub yet: the editor's galaxy screen." << std::endl;
             worldEditor_.EnterBrowser(gamer);
             worldEditor_.ShowGalaxy();
@@ -550,7 +550,7 @@ namespace GalaxyEggbert::App
         LoadMission(mission);
         interaction_.SetLives(lives);
         SetPhase(GalaxyEggbert::Def::GamePhase::Play);
-        std::cout << "GalaxyEggbertCNA: player " << static_cast<char>('A' + gamer) << "'s galaxy: "
+        std::cout << "GalaxyEggbert: player " << static_cast<char>('A' + gamer) << "'s galaxy: "
                   << GalaxyEggbert::Editor::GalaxyMissionName(mission) << "." << std::endl;
     }
 
@@ -559,7 +559,7 @@ namespace GalaxyEggbert::App
         if (galaxyGamer_ < 0) return;
         galaxyGamer_ = -1;
         saveData_.SetGalaxyMode(false);
-        std::cout << "GalaxyEggbertCNA: back from the galaxy to the campaign's menu." << std::endl;
+        std::cout << "GalaxyEggbert: back from the galaxy to the campaign's menu." << std::endl;
     }
 
     void GalaxyEggbertGame::LoadTitleScene()

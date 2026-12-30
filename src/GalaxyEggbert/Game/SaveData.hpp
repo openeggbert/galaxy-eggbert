@@ -10,7 +10,7 @@
 
 namespace GalaxyEggbert::Game
 {
-    // Minimal settings-persistence for GalaxyEggbertCNA (2026-07-13,
+    // The saved settings and progress (2026-07-13,
     // plan.md MENU-067), a small engine-appropriate substitute for the
     // real mobile-eggbert `GameData` -- NOT byte-compatible with it and
     // deliberately so: the real format is a fixed 640-byte blob (3 gamer
@@ -313,8 +313,8 @@ namespace GalaxyEggbert::Game
         }
 
     private:
-        // savedata.txt in the player's folder (UserFolder.hpp: /save on the web, the IDBFS mount
-        // CNA's storage preRun hook persists; the system's per-user folder on the desktop).
+        // savedata.txt in the player's folder (UserFolder.hpp: /save on the web, which the
+        // page keeps in the browser; the system's per-user folder on the desktop).
         [[nodiscard]] static std::string SavePath();
         bool fullscreen_ = false; // desktop preference, shared by all gamer slots
         bool soundEnabled_ = true;

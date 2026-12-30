@@ -334,7 +334,7 @@ namespace GalaxyEggbert::Game
         return surface;
     }
 
-    // From a SkinnedEffect's specular power (Blinn-Phong): roughness sqrt(2 / (power + 2)).
+    // From a skinned model's specular power (Blinn-Phong): roughness sqrt(2 / (power + 2)).
     [[nodiscard]] inline UltraSurface SurfaceFromSpecularPower(float power) noexcept
     {
         UltraSurface surface;

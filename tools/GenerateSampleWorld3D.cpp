@@ -151,7 +151,7 @@ namespace
 // Generates the first genuinely 3D, hand-authored .vwr world: a ground
 // floor, an ascending solid staircase, and a walled room on a raised
 // platform — real Y variation (Y 0-13), unlike the flat (Y=0 only)
-// mobile-eggbert-derived worlds GalaxyEggbertCNA currently loads. Run once
+// worlds made from mobile-eggbert's. Run once
 // to (re)produce the output file; re-run any time to regenerate it.
 //
 // Redesigned 2026-07-10 (user request): this used to be a flat 41x41
@@ -389,7 +389,7 @@ void GenerateDemoWorld(int missionNumber, const std::filesystem::path& outPath)
     // (type 6, 22), chests (type 5, 21), platform lifts (type 1, 20), then
     // smaller numbers of dynamite/skateboard/keys/exit-marker. Positions
     // are raw grid coordinates (same space as fill()'s x/y/z above), NOT
-    // the CNA-side "-kWorldCenterX/Z" render/camera space -- see
+    // the "-kWorldCenterX/Z" render/camera space -- see
     // MoveObjectRecord.hpp's doc comment.
     // ------------------------------------------------------------------
     const auto place = [&world](GalaxyEggbert::Def::ObjectType type, float x, float y, float z)

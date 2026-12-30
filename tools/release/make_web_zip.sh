@@ -4,7 +4,7 @@
 # a README, zipped. It is served as it is from any web server.
 #
 #   tools/release/make_web_zip.sh <web-build-dir> <out-dir>
-#   e.g. tools/release/make_web_zip.sh build-cna-webgl2 build-probe/release/0.1.0
+#   e.g. tools/release/make_web_zip.sh build-web build-probe/release/0.1.0
 #
 # The build dir is the Emscripten build (docs/handbook/03-build-and-run.md, "Web"); it is built here
 # first (an up-to-date one only links nothing), with the emsdk's environment when EMSDK_ENV points at
@@ -19,7 +19,7 @@ grep -q 'Emscripten' "$build/CMakeCache.txt" || { echo "$build is not an Emscrip
 emsdk_env="${EMSDK_ENV:-$HOME/emsdk/emsdk_env.sh}"
 # shellcheck disable=SC1090
 [[ -f "$emsdk_env" ]] && source "$emsdk_env" > /dev/null 2>&1
-cmake --build "$build" --target GalaxyEggbertCNA --parallel "${GALAXY_BUILD_JOBS:-4}"
+cmake --build "$build" --target GalaxyEggbert --parallel "${GALAXY_BUILD_JOBS:-4}"
 name="GalaxyEggbert-$version-web"
 stage="$out/$name"
 rm -rf "$stage" "$out/$name.zip"

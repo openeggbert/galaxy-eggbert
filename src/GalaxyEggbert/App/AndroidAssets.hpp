@@ -15,7 +15,7 @@ namespace GalaxyEggbert::App
     // (logged) when the storage or the manifest cannot be read, or a file cannot be copied.
     bool PrepareAndroidAssets();
 
-    // Sends the process's stdout and stderr (the game's and CNA's reports) to logcat under the tag
+    // Sends the process's stdout and stderr (the game's reports) to logcat under the tag
     // GalaxyEggbert, line by line, from a thread of its own; Android discards them otherwise.
     void RedirectStdioToLogcat();
 }

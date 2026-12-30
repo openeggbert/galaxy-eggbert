@@ -1,7 +1,7 @@
 # Galaxy Eggbert — Windows (x86-64)
 
 Start `GalaxyEggbert.exe` from this extracted folder. Keep it beside `Content\`, `worlds3d\`,
-`textures3d\` and `avatars3d\`, and beside its DLLs (SDL3, SDL3_mixer, libcurl, libwinpthread).
+`textures3d\` and `avatars3d\`. It needs no other DLLs.
 
 The game draws with OpenGL 3.3: a graphics driver that supports it is needed (any GPU of the last ten
 years with its vendor's driver). The network game uses UDP ports 61190 and 61191 on the local network.

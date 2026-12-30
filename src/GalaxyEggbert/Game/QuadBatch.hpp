@@ -15,8 +15,8 @@ namespace GalaxyEggbert::Game::QuadBatch
     // Generic 2D screen-space rect/quad drawing primitives, extracted from
     // InputPad (plan.md EDITOR-106) so the editor's own UI (palette,
     // toolbar) can reuse the exact same drawing approach instead of
-    // inventing a new one. Stateless free functions -- no GraphicsDevice
-    // ownership, no cached textures; callers supply everything each call,
+    // inventing a new one. Stateless free functions,
+    // no cached textures; callers supply everything each call,
     // same shape InputPad's own private helpers already had.
 
     // Axis-aligned rect in whatever 2D space the caller is working in
@@ -47,8 +47,7 @@ namespace GalaxyEggbert::Game::QuadBatch
                       float u0, float v0, float u1, float v1);
 
     // Appends one quad rotated about its own center by rotationDegrees
-    // (positive = clockwise on screen, standard XNA SpriteBatch convention
-    // in this Y-down space).
+    // (positive = clockwise on screen; this space's y points down).
     void AppendRotatedQuadUv(Render::MeshBuilder& mesh,
                              float centerX, float centerY, float halfW, float halfH,
                              float rotationDegrees,

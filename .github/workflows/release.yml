@@ -54,7 +54,7 @@ jobs:
         run: echo "epoch=$(git show -s --format=%ct HEAD)" >> "$GITHUB_OUTPUT"
 
   linux:
-    name: Linux (Debian 13, OPENGL33)
+    name: Linux (Debian 13)
     needs: metadata
     runs-on: ubuntu-24.04
     container: debian:13
@@ -66,7 +66,7 @@ jobs:
       run:
         shell: bash
     steps:
-      # checkout needs git for the sibling submodules, before any source is fetched.
+      # checkout needs git for the submodules, before any source is fetched.
       - name: Install checkout dependencies
         run: |
           apt-get update
@@ -76,6 +76,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: galaxy-eggbert
+          submodules: true # the libraries' own submodules are not needed
 
       # ${{ github.workspace }} names the host's path inside a container; $GITHUB_WORKSPACE is the
       # container's own.
@@ -84,34 +85,29 @@ jobs:
           echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
           echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
 
-      - name: Checkout pinned siblings
-        id: siblings
-        uses: ./galaxy-eggbert/.github/actions/checkout-siblings
+      # Two tests read the original game's levels.
+      - name: Checkout mobile-eggbert's levels
+        uses: actions/checkout@v4
         with:
-          mobile-eggbert: 'true'
+          repository: openeggbert/mobile-eggbert
+          ref: f96f02f2515a9c0a79e986da3b87ab17c8095b49
+          path: mobile-eggbert
+          sparse-checkout: worlds
+          sparse-checkout-cone-mode: true
 
-      # Debian 13 supplies the FFmpeg 7 ABI the owner's Linux releases use.
+      # As in ci.yml, and a Greek locale for the smoke test.
       - name: Install system dependencies
         run: |
           apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build pkg-config ccache python3 \
-            libasound2-dev libpulse-dev libaudio-dev libfribidi-dev libjack-jackd2-dev \
-            libsndio-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            build-essential cmake ninja-build pkg-config ccache python3 python3-numpy python3-pil \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
             libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
-            libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev \
-            libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev \
-            libthai-dev libwayland-dev wayland-protocols libdecor-0-dev \
-            libavcodec-dev libavformat-dev libavutil-dev libswresample-dev \
-            libcurl4-openssl-dev nlohmann-json3-dev libzstd-dev libopus-dev \
+            libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev \
+            libdbus-1-dev libudev-dev libwayland-dev wayland-protocols libdecor-0-dev \
             xvfb xauth libgl1-mesa-dri locales tzdata util-linux
           echo 'el_GR.UTF-8 UTF-8' >> /etc/locale.gen
           locale-gen el_GR.UTF-8
-
-      - name: Cache vendored SDL prebuilt tree
-        uses: actions/cache@v4
-        with:
-          path: cna/.sdl-prebuilt-Linux-x86_64*
-          key: release-sdl-debian13-linux-${{ steps.siblings.outputs.sdl }}-${{ steps.siblings.outputs.sdl-mixer }}
 
       - name: Cache ccache
         uses: actions/cache@v4
@@ -123,18 +119,16 @@ jobs:
 
       - name: Configure
         run: |
-          cmake -S galaxy-eggbert -B galaxy-eggbert/build-cna -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DGALAXY_EGGBERT_BUILD_CNA=ON \
-            -DCNA_GRAPHICS_RENDERER=OPENGL33 \
+          cmake -S galaxy-eggbert -B galaxy-eggbert/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache
 
       - name: Build everything and run ctest
         run: |
-          cmake --build galaxy-eggbert/build-cna --parallel "$GALAXY_BUILD_JOBS"
-          ctest --test-dir galaxy-eggbert/build-cna --parallel "$GALAXY_BUILD_JOBS" --output-on-failure
+          cmake --build galaxy-eggbert/build --parallel "$GALAXY_BUILD_JOBS"
+          ctest --test-dir galaxy-eggbert/build --parallel "$GALAXY_BUILD_JOBS" --output-on-failure
 
       - name: Make Linux archive
-        run: galaxy-eggbert/tools/release/make_release.sh galaxy-eggbert/build-cna galaxy-eggbert/release --no-android
+        run: galaxy-eggbert/tools/release/make_release.sh galaxy-eggbert/build galaxy-eggbert/release --no-android
 
       - name: Smoke test the read-only archive in Greek
         env:
@@ -156,7 +150,7 @@ jobs:
             LANG=el_GR.UTF-8 LC_ALL=el_GR.UTF-8 \
             timeout 40 xvfb-run -a -s '-screen 0 1024x768x24' ./run-galaxy-eggbert) \
             > "$smoke/game.log" 2>&1 || status=$?
-          if [[ "$status" != 124 ]] || ! grep -Fq 'GalaxyEggbertCNA: language el' "$smoke/game.log"; then
+          if [[ "$status" != 124 ]] || ! grep -Fq 'GalaxyEggbert: language el' "$smoke/game.log"; then
             echo "Linux smoke test failed (exit $status)" >&2
             tail -n 100 "$smoke/game.log"
             exit 1
@@ -171,7 +165,7 @@ jobs:
           retention-days: 14
 
   windows:
-    name: Windows (Debian 13, MinGW OPENGL33)
+    name: Windows (Debian 13, MinGW-w64)
     needs: metadata
     runs-on: ubuntu-24.04
     container: debian:13
@@ -192,6 +186,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: galaxy-eggbert
+          submodules: true # the libraries' own submodules are not needed
 
       # ${{ github.workspace }} names the host's path inside a container; $GITHUB_WORKSPACE is the
       # container's own.
@@ -200,43 +195,11 @@ jobs:
           echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
           echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
 
-      - name: Checkout pinned siblings
-        id: siblings
-        uses: ./galaxy-eggbert/.github/actions/checkout-siblings
-
-      # libz-mingw-w64-dev: sharp-runtime's io-compression module finds ZLIB for the target.
       - name: Install cross-build dependencies
         run: |
           apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config ccache python3 \
-            g++-mingw-w64-x86-64 libz-mingw-w64-dev curl unzip zip nlohmann-json3-dev tzdata
-
-      # curl.se retires old downloads; keep the verified archive itself, not just the install.
-      - name: Cache Windows libcurl archive
-        id: curl-cache
-        uses: actions/cache@v4
-        with:
-          path: downloads/curl-8.22.0_3-win64-mingw.zip
-          key: release-curl-8.22.0_3-win64-mingw-f38b0ac2e3a280fd414b607c874a21e6dd4d1ed0e2ae622afbf0020917446561
-
-      - name: Download Windows libcurl
-        if: steps.curl-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p downloads
-          curl --fail --location --retry 3 \
-            https://curl.se/windows/dl-8.22.0_3/curl-8.22.0_3-win64-mingw.zip \
-            -o downloads/curl-8.22.0_3-win64-mingw.zip
-
-      - name: Verify and unpack Windows libcurl
-        run: |
-          echo 'f38b0ac2e3a280fd414b607c874a21e6dd4d1ed0e2ae622afbf0020917446561  downloads/curl-8.22.0_3-win64-mingw.zip' | sha256sum -c -
-          unzip -q downloads/curl-8.22.0_3-win64-mingw.zip -d downloads
-
-      - name: Cache vendored SDL prebuilt tree
-        uses: actions/cache@v4
-        with:
-          path: cna/.sdl-prebuilt-Windows-x86_64*
-          key: release-sdl-debian13-windows-${{ steps.siblings.outputs.sdl }}-${{ steps.siblings.outputs.sdl-mixer }}
+            g++-mingw-w64-x86-64 zip tzdata
 
       - name: Cache ccache
         uses: actions/cache@v4
@@ -246,16 +209,11 @@ jobs:
           restore-keys: |
             release-ccache-debian13-windows-
 
-      # CNA builds SDL at configure time and caches SDL3_DIR/SDL3_mixer_DIR for the DLL fallback.
       - name: Configure
+        working-directory: galaxy-eggbert
         run: |
-          cmake -S galaxy-eggbert -B galaxy-eggbert/build-windows -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/cna/cmake/toolchains/mingw-w64.cmake" \
-            -DCMAKE_BUILD_TYPE=Release -DCNA_GRAPHICS_RENDERER=OPENGL33 \
-            -DCURL_INCLUDE_DIR="$GITHUB_WORKSPACE/downloads/curl-8.22.0_3-win64-mingw/include" \
-            -DCURL_LIBRARY="$GITHUB_WORKSPACE/downloads/curl-8.22.0_3-win64-mingw/lib/libcurl.dll.a" \
-            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache \
-            -DCNA_USE_CCACHE=ON
+          cmake --preset windows -DBUILD_TESTING=OFF \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache
 
       - name: Make Windows zip
         run: galaxy-eggbert/tools/release/make_windows_zip.sh galaxy-eggbert/build-windows galaxy-eggbert/release
@@ -276,13 +234,13 @@ jobs:
           retention-days: 14
 
   web:
-    name: Web (emsdk 6.0.9, WEBGL2)
+    name: Web (WebGL 2)
     needs: metadata
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       SOURCE_DATE_EPOCH: ${{ needs.metadata.outputs.epoch }}
-      EMSDK_VERSION: '6.0.9'
+      EMSDK_VERSION: '7.0.5'
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
     steps:
@@ -290,15 +248,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: galaxy-eggbert
-
-      - name: Checkout pinned siblings
-        id: siblings
-        uses: ./galaxy-eggbert/.github/actions/checkout-siblings
+          submodules: true # the libraries' own submodules are not needed
 
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build ccache python3 zip nlohmann-json3-dev
+          sudo apt-get install -y --no-install-recommends cmake ninja-build ccache python3 zip
 
       - name: Cache emsdk install
         id: emsdk-cache
@@ -319,31 +274,19 @@ jobs:
           cd ~/emsdk
           ./emsdk activate "$EMSDK_VERSION"
 
-      - name: Cache vendored SDL prebuilt tree
-        uses: actions/cache@v4
-        with:
-          path: cna/.sdl-prebuilt-emscripten
-          key: release-sdl-web-6.0.9-${{ steps.siblings.outputs.sdl }}-${{ steps.siblings.outputs.sdl-mixer }}
-
       - name: Cache ccache
         uses: actions/cache@v4
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: release-ccache-web-6.0.9-${{ github.sha }}
+          key: release-ccache-web-7.0.5-${{ github.sha }}
           restore-keys: |
-            release-ccache-web-6.0.9-
+            release-ccache-web-7.0.5-
 
-      # Match the local web tree's WasmFS and disabled threads, tests, Draco and optional modules.
-      # Its system-SDL setting points at a local prebuilt; CI must bootstrap vendored SDL instead.
       - name: Configure
+        working-directory: galaxy-eggbert
         run: |
           source "$HOME/emsdk/emsdk_env.sh"
-          emcmake cmake -S galaxy-eggbert -B galaxy-eggbert/build-web -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DCNA_GRAPHICS_RENDERER=WEBGL2 \
-            -DBUILD_TESTING=OFF -DCNA_ENABLE_DRACO=OFF \
-            -DCNA_DEVICES=OFF -DCNA_CNAEXT=OFF \
-            -DCNA_EMSCRIPTEN_USE_WASMFS=ON -DCNA_ENABLE_EMSCRIPTEN_THREADS=OFF \
-            -DCNA_USE_SYSTEM_SDL=OFF \
+          cmake --preset web -DBUILD_TESTING=OFF \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache
 
       - name: Make web zip
@@ -392,6 +335,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: galaxy-eggbert
+          submodules: true # the libraries' own submodules are not needed
 
       - name: Check signing secrets
         id: signing
@@ -412,11 +356,6 @@ jobs:
             echo 'available=true' >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Checkout pinned siblings
-        if: steps.signing.outputs.available == 'true'
-        id: siblings
-        uses: ./galaxy-eggbert/.github/actions/checkout-siblings
-
       - name: Set up JDK 21 and cache Gradle
         if: steps.signing.outputs.available == 'true'
         uses: actions/setup-java@v4
@@ -432,18 +371,11 @@ jobs:
         if: steps.signing.outputs.available == 'true'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ccache ninja-build nlohmann-json3-dev
+          sudo apt-get install -y --no-install-recommends ccache ninja-build
           # Not reliably on PATH on the runner image; the preinstalled command-line tools are.
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
             'ndk;29.0.14206865' 'cmake;4.1.2' 'platforms;android-35' 'build-tools;35.0.0'
-
-      - name: Cache vendored SDL prebuilt tree
-        if: steps.signing.outputs.available == 'true'
-        uses: actions/cache@v4
-        with:
-          path: cna/.sdl-prebuilt-Android-*
-          key: release-sdl-android-arm64-ndk29-${{ steps.siblings.outputs.sdl }}-${{ steps.siblings.outputs.sdl-mixer }}
 
       - name: Cache ccache
         if: steps.signing.outputs.available == 'true'

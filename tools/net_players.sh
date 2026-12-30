@@ -7,14 +7,14 @@
 # NET_EXPECT file is found.
 #
 # Usage: tools/net_players.sh <build-dir> <host-script> <join-script>...
-#   e.g. NET_LIVES=0 tools/net_players.sh build-cna-opengl3 tools/autoplay/net/four_ann.txt \
+#   e.g. NET_LIVES=0 tools/net_players.sh build tools/autoplay/net/four_ann.txt \
 #            tools/autoplay/net/four_ben.txt tools/autoplay/net/four_cid.txt tools/autoplay/net/four_dan.txt
 # NET_OUT=<dir> the logs and traces (build-probe/net-players by default).
 # NET_EXPECT=<file> lines "Name: extended regex" each to be found in that player's log (# comments).
 # NET_LIVES=<n> starts each player with n reserve lives (GALAXY_NET_LIVES; the original's 10 by default).
 # NET_WORLD=<201-212> is the host's mission (GALAXY_NET_WORLD; the first installed by default).
 # NET_LOSS=<0-1> and NET_LATENCY=<ms> make the network a bad one (GALAXY_NET_LOSS, GALAXY_NET_LATENCY:
-# CNA's simulated loss of the unreliable packets and latency of all, on what each machine sends).
+# a simulated loss of the unreliable packets and latency of all, on what each machine sends).
 # NET_SECONDS=<s> the match's time limit in seconds (GALAXY_NET_SECONDS; the lobby's minutes else).
 # NET_CUSTOM=<file.vwr> the host plays that world as one of his editor's (GALAXY_NET_CUSTOM: sent to the others).
 # NET_TIMEOUT=<s> each instance's limit (240 by default).
@@ -107,7 +107,7 @@ for who in "${logs[@]}"; do
         [[ $other == "${who%2}" ]] && continue
         if ! grep -aq "multiplayer: $other seen at" "$out/$who.log"; then echo "FAIL: $who never saw $other"; status=1; fi
     done
-    grep -a "multiplayer: " "$out/$who.log" | sed "s/^GalaxyEggbertCNA: multiplayer: /$who: /"
+    grep -a "multiplayer: " "$out/$who.log" | sed -E "s/^GalaxyEggbert(CNA)?: multiplayer: /$who: /"
 done
 # The world hashes (autoplay's `hash`): every player who wrote one wrote the same last one.
 hashes=()

@@ -214,7 +214,7 @@ namespace GalaxyEggbert::App
         // Validate before replacing the current mission or settings.
         if (!bytes || !log.MatchesWorld(path, ResumeLog::HashBytes(*bytes)))
         {
-            std::cout << "GalaxyEggbertCNA: resume world differs or is unreadable; falling back to checkpoint."
+            std::cout << "GalaxyEggbert: resume world differs or is unreadable; falling back to checkpoint."
                       << std::endl;
             DeleteResumeFile();
             return false;
@@ -358,8 +358,8 @@ namespace GalaxyEggbert::App
                 replayRepeat_ = 0;
                 ++replayRun_;
             }
-            // At least one tick, at most 600 or about 12 ms. CNA's fixed-step catch-up loop
-            // consumes finite clock debt and draws if any Update does not suppress it.
+            // At least one tick, at most 600 or about 12 ms. The fixed-step loop
+            // (App/FrameClock.hpp) catches up a limited time and draws if any Update does not suppress it.
             if (std::chrono::steady_clock::now() - batchStart >= std::chrono::milliseconds(12)) break;
         }
         if (replayRun_ != resumeLog_.runs.size()) return;
@@ -383,7 +383,7 @@ namespace GalaxyEggbert::App
             instantReplay_.BeginVisible();
             replaySkip_.Hold();
             backReplaying_ = false;
-            std::cout << "GalaxyEggbertCNA: replay plays ticks " << resumeTicks_ << " to " << instantReplay_.End()
+            std::cout << "GalaxyEggbert: replay plays ticks " << resumeTicks_ << " to " << instantReplay_.End()
                       << " again." << std::endl;
             return; // an "honest" typed since then locks again as its letters replay
         }
@@ -592,7 +592,7 @@ namespace GalaxyEggbert::App
             rewindNotice_ = notice;
             if (markedTick_ && target < *markedTick_) markedTick_.reset();
             if (practiceLanding_ && target < *practiceLanding_) practiceLanding_.reset();
-            std::cout << "GalaxyEggbertCNA: " << notice << " removed " << removed << " ticks, replay to " << target << "." << std::endl;
+            std::cout << "GalaxyEggbert: " << notice << " removed " << removed << " ticks, replay to " << target << "." << std::endl;
         }
         else ShowDemoNotice(std::string(notice) + ": world changed; cannot rewind");
     }
@@ -607,7 +607,7 @@ namespace GalaxyEggbert::App
         {
             backReplaying_ = true; // the picture with "Loading.." stays up while it rebuilds
             rewindNotice_ = "replay";
-            std::cout << "GalaxyEggbertCNA: replay rebuilds to tick " << instantReplay_.Start() << " of "
+            std::cout << "GalaxyEggbert: replay rebuilds to tick " << instantReplay_.Start() << " of "
                       << instantReplay_.End() << "." << std::endl;
         }
         else
@@ -673,7 +673,7 @@ namespace GalaxyEggbert::App
         resumeReplayTotal_ = instantReplay_.End();
         sound_.SetReplayMuted(true);
         drawSuppressed_ = true;
-        std::cout << "GalaxyEggbertCNA: replay skipped at tick " << resumeTicks_ << "." << std::endl;
+        std::cout << "GalaxyEggbert: replay skipped at tick " << resumeTicks_ << "." << std::endl;
     }
 
     void GalaxyEggbertGame::FinishInstantReplay()
@@ -725,7 +725,7 @@ namespace GalaxyEggbert::App
             std::ifstream in(UserPathString("savedata.txt"), std::ios::binary);
             warpSaveCheck_ = std::make_pair(std::string((std::istreambuf_iterator<char>(in)), {}), memory.str());
         }
-        std::cout << "GalaxyEggbertCNA: warp to mission " << mission << " (the progress as it is)." << std::endl;
+        std::cout << "GalaxyEggbert: warp to mission " << mission << " (the progress as it is)." << std::endl;
         // As its door would (LoadMission()), with nothing of the player's progress set or saved.
         loadKeepsProgress_ = true;
         LoadMission(mission);
@@ -936,7 +936,7 @@ namespace GalaxyEggbert::App
         if (status != DemoLoadStatus::Ok)
         {
             if (collection) demoSlotsMessage_ = Tr(DemoLoadStatusText(status));
-            std::cout << "GalaxyEggbertCNA: demo " << path << " skipped: " << DemoLoadStatusText(status) << "."
+            std::cout << "GalaxyEggbert: demo " << path << " skipped: " << DemoLoadStatusText(status) << "."
                       << std::endl;
             return false;
         }
@@ -1051,7 +1051,7 @@ namespace GalaxyEggbert::App
         if (!demoVerifying_) demoLastLive_ = ReadDemoLiveInput(false);
         demoSessionLive_ = true;
         if (ownWorld) ShowDemoNotice(std::string(Tr(DemoLoadStatusText(DemoLoadStatus::OwnWorld))));
-        std::cout << "GalaxyEggbertCNA: demo " << path << " \"" << demo_.title << "\": mission " << start.mission
+        std::cout << "GalaxyEggbert: demo " << path << " \"" << demo_.title << "\": mission " << start.mission
                   << ", " << demo_.log.TickCount() << " ticks." << std::endl;
         return true;
     }
@@ -1082,7 +1082,7 @@ namespace GalaxyEggbert::App
         catch (const std::exception& error)
         {
             // A failure inside the replayed game takes the player back to the menu, never further.
-            std::cout << "GalaxyEggbertCNA: demo " << demoNumber_ << " failed: " << error.what() << std::endl;
+            std::cout << "GalaxyEggbert: demo " << demoNumber_ << " failed: " << error.what() << std::endl;
             if (demoVerifying_)
             {
                 std::cout << "DEMO VERIFY " << demoVerifyPath_ << ": failed" << std::endl;
@@ -1145,9 +1145,9 @@ namespace GalaxyEggbert::App
             return;
         }
         if (differences.empty())
-            std::cout << "GalaxyEggbertCNA: demo " << demoNumber_ << " finished." << std::endl;
+            std::cout << "GalaxyEggbert: demo " << demoNumber_ << " finished." << std::endl;
         else
-            std::cout << "GalaxyEggbertCNA: demo " << demoNumber_ << " ended unlike its recording (" << differences
+            std::cout << "GalaxyEggbert: demo " << demoNumber_ << " ended unlike its recording (" << differences
                       << "); tools/verify_demos.sh checks the demos." << std::endl;
         if (demoCollectionPlayback_)
         {
@@ -1214,9 +1214,9 @@ namespace GalaxyEggbert::App
             demoSlotsMode_ = 3;
             demoSlotsMessage_.clear();
             focusNavigator_.Reset();
-            std::cout << "GalaxyEggbertCNA: recording stopped, back to My recordings." << std::endl;
+            std::cout << "GalaxyEggbert: recording stopped, back to My recordings." << std::endl;
         }
-        else std::cout << "GalaxyEggbertCNA: demo stopped, back to the menu." << std::endl;
+        else std::cout << "GalaxyEggbert: demo stopped, back to the menu." << std::endl;
     }
 
     bool GalaxyEggbertGame::UpdateDemoMenu()
@@ -1249,11 +1249,11 @@ namespace GalaxyEggbert::App
         const bool eligible = fadeOutPhase_ == GamePhase::None && active_ && !controlsHelp_.shown &&
                               !menuInputLatched_ && !demoSlotsShown_ && !goodbyeShown_ && !NetScreenShown();
         if (!demoIdleTimer_.Update(demoClockSeconds_, eligible, activity)) return false;
-        std::cout << "GalaxyEggbertCNA: " << GalaxyEggbert::Game::kDemoIdleSeconds
+        std::cout << "GalaxyEggbert: " << GalaxyEggbert::Game::kDemoIdleSeconds
                   << " s without input in the main menu: the demos play." << std::endl;
         demoNumber_ = 0; // DemoStep(): an automatic demo starts with the first
         if (StartNextDemo()) return true;
-        std::cout << "GalaxyEggbertCNA: no demo can be played." << std::endl;
+        std::cout << "GalaxyEggbert: no demo can be played." << std::endl;
         return false;
     }
 
@@ -1264,7 +1264,7 @@ namespace GalaxyEggbert::App
         demoRecordLog_.start = resumeLog_.start; // StartResumeLog() just took it
         demoRecording_ = true;
         demoEndRequested_ = false;
-        std::cout << "GalaxyEggbertCNA: recording demo " << demoRecordPath_ << " from mission "
+        std::cout << "GalaxyEggbert: recording demo " << demoRecordPath_ << " from mission "
                   << demoRecordLog_.start.mission
                   << (demoRecordByPlayer_ ? " (leaving the mission or Play ends it)." : " (Escape ends it).")
                   << std::endl;
@@ -1300,7 +1300,7 @@ namespace GalaxyEggbert::App
         const auto status = ParseDemo(text, kDemoSimulationRevision, check);
         if (status != DemoLoadStatus::Ok)
         {
-            std::cout << "GalaxyEggbertCNA: demo " << demoRecordPath_ << " not written: " << DemoLoadStatusText(status)
+            std::cout << "GalaxyEggbert: demo " << demoRecordPath_ << " not written: " << DemoLoadStatusText(status)
                       << "." << std::endl;
             if (!demoRecordByPlayer_) autoplayExitCode_ = 1;
             return false;
@@ -1308,7 +1308,7 @@ namespace GalaxyEggbert::App
         if (demoRecordByPlayer_)
         {
             // Kept for the save panel (EndPlayerRecording()), written there under its name.
-            std::cout << "GalaxyEggbertCNA: recording ended (mission " << demo.log.start.mission << ", "
+            std::cout << "GalaxyEggbert: recording ended (mission " << demo.log.start.mission << ", "
                       << demo.log.TickCount() << " ticks)." << std::endl;
             pendingRecording_ = std::move(demo);
             return true;
@@ -1322,11 +1322,11 @@ namespace GalaxyEggbert::App
         if (!out || error)
         {
             std::filesystem::remove(temporary, error);
-            std::cout << "GalaxyEggbertCNA: could not write demo " << demoRecordPath_ << "." << std::endl;
+            std::cout << "GalaxyEggbert: could not write demo " << demoRecordPath_ << "." << std::endl;
             autoplayExitCode_ = 1;
             return false;
         }
-        std::cout << "GalaxyEggbertCNA: demo recorded: " << demoRecordPath_ << " (mission " << demo.log.start.mission
+        std::cout << "GalaxyEggbert: demo recorded: " << demoRecordPath_ << " (mission " << demo.log.start.mission
                   << ", " << demo.log.TickCount() << " ticks in " << demo.log.runs.size() << " runs)." << std::endl;
         return true;
     }
@@ -1365,7 +1365,7 @@ namespace GalaxyEggbert::App
 
     void GalaxyEggbertGame::ShowDemoNotice(std::string text)
     {
-        std::cout << "GalaxyEggbertCNA: " << text << std::endl;
+        std::cout << "GalaxyEggbert: " << text << std::endl;
         demoNotice_ = std::move(text);
         demoNoticeSeconds_ = 4.0f;
     }
@@ -1481,7 +1481,7 @@ namespace GalaxyEggbert::App
             std::filesystem::remove(GalaxyEggbert::Game::UserDemoPath(slots.restoreSlot), error);
             demoSlotInfos_ = DemoSlotInfos();
             demoSlotsMessage_ = TrFormat("Position {0} plays its shipped demo again.", {std::to_string(slots.restoreSlot)});
-            std::cout << "GalaxyEggbertCNA: " << demoSlotsMessage_ << std::endl;
+            std::cout << "GalaxyEggbert: " << demoSlotsMessage_ << std::endl;
         }
         else if (slots.cancelPressed)
         {
@@ -1496,7 +1496,7 @@ namespace GalaxyEggbert::App
         goodbyeSeconds_ = 0.0f;
         demoSlotsShown_ = false;
         goodbyeInputWas_ = ReadDemoLiveInput(true); // what closed the menu is not what closes the game
-        std::cout << "GalaxyEggbertCNA: goodbye (a key, a click, a button or a touch closes the game)." << std::endl;
+        std::cout << "GalaxyEggbert: goodbye (a key, a click, a button or a touch closes the game)." << std::endl;
     }
 
     void GalaxyEggbertGame::CancelDemoSlotsStep()
@@ -1573,7 +1573,7 @@ namespace GalaxyEggbert::App
                                 ? TrFormat("Position {0} is named {1}.", {position, name})
                                 : TrFormat("Position {0} could not be named.", {position});
         demoSlotInfos_ = DemoSlotInfos();
-        std::cout << "GalaxyEggbertCNA: " << demoSlotsMessage_ << std::endl;
+        std::cout << "GalaxyEggbert: " << demoSlotsMessage_ << std::endl;
     }
 
     std::vector<GalaxyEggbert::Game::QuadBatch::Rect> GalaxyEggbertGame::DemoSlotsFocusTargets(int w, int h) const
@@ -1814,7 +1814,7 @@ namespace GalaxyEggbert::App
                 else PlaySelectedRecording();
             }
         }
-        if (!demoSlotsMessage_.empty()) std::cout << "GalaxyEggbertCNA: " << demoSlotsMessage_ << std::endl;
+        if (!demoSlotsMessage_.empty()) std::cout << "GalaxyEggbert: " << demoSlotsMessage_ << std::endl;
     }
 
     void GalaxyEggbertGame::HandleDemoSlotClick(int slot)
@@ -1851,7 +1851,7 @@ namespace GalaxyEggbert::App
             demoSlotsMessage_ = GalaxyEggbert::Editor::OfferDownload(exported, name)
                                     ? TrFormat("Demo {0} exported: downloaded as {1}.", {std::to_string(slot), name})
                                     : TrFormat("Demo {0} exported to {1}.", {std::to_string(slot), exported});
-            std::cout << "GalaxyEggbertCNA: " << demoSlotsMessage_ << std::endl;
+            std::cout << "GalaxyEggbert: " << demoSlotsMessage_ << std::endl;
             return;
         }
         if (!SelectedRecording()) return;
@@ -1868,7 +1868,7 @@ namespace GalaxyEggbert::App
             ? TrFormat("Position {0} plays {1} now.", {position, entry.name})
             : TrFormat("{0} cannot be imported: {1}.", {entry.name, Tr(DemoLoadStatusText(status))});
         demoSlotInfos_ = DemoSlotInfos();
-        std::cout << "GalaxyEggbertCNA: " << demoSlotsMessage_ << std::endl;
+        std::cout << "GalaxyEggbert: " << demoSlotsMessage_ << std::endl;
     }
 
     void GalaxyEggbertGame::StartPlayerRecording()
@@ -1902,7 +1902,7 @@ namespace GalaxyEggbert::App
             return;
         }
         SetPhase(GalaxyEggbert::Def::GamePhase::Play, /*bypassFade=*/true);
-        std::cout << "GalaxyEggbertCNA: recording mission " << mission << " again from its start." << std::endl;
+        std::cout << "GalaxyEggbert: recording mission " << mission << " again from its start." << std::endl;
     }
 
     void GalaxyEggbertGame::EndPlayerRecording(bool written)
@@ -1977,13 +1977,13 @@ namespace GalaxyEggbert::App
             const std::string name = SanitizeDemoName(demoNameDraft_).empty() ? recordingSaveDefault_
                                                                              : SanitizeDemoName(demoNameDraft_);
             ShowDemoNotice(TrFormat("Saved in My recordings: {0}.", {name}));
-            std::cout << "GalaxyEggbertCNA: recording saved: " << path << "." << std::endl;
+            std::cout << "GalaxyEggbert: recording saved: " << path << "." << std::endl;
         }
         else
         {
             if (!recordingAutosavedPath_.empty()) std::filesystem::remove(recordingAutosavedPath_, error);
             ShowDemoNotice(std::string(Tr("The recording was discarded.")));
-            std::cout << "GalaxyEggbertCNA: recording discarded." << std::endl;
+            std::cout << "GalaxyEggbert: recording discarded." << std::endl;
         }
         recordingSaveOpen_ = false;
         pendingRecording_.reset();

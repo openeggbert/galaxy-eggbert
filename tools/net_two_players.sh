@@ -3,7 +3,7 @@
 # scenarios of tools/autoplay/net/, the name kept for them and the handbook).
 #
 # Usage: tools/net_two_players.sh <build-dir> <host-script> <join-script> [out-dir]
-#   e.g. tools/net_two_players.sh build-cna-opengl3 tools/autoplay/net/bomb_host.txt \
+#   e.g. tools/net_two_players.sh build tools/autoplay/net/bomb_host.txt \
 #            tools/autoplay/net/bomb_join.txt
 # NET_LIVES, NET_WORLD, NET_LOSS, NET_LATENCY, NET_EXPECT, NET_TIMEOUT: as tools/net_players.sh.
 set -u

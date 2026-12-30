@@ -605,13 +605,13 @@ namespace GalaxyEggbert::Game
 
         // Real Lost-screen spin: the sprite rotates about its own rect
         // CENTER (confirmed via mobile-eggbert's `Misc::RotateAdjust` --
-        // it compensates SpriteBatch's real top-left rotation origin by
+        // it compensates a rotation about the top left corner by
         // shifting the rect so the visual pivot lands on the center
         // instead). Builds one standalone quad directly rather than going
         // through the axis-aligned Quad/FlushQuads path above, since a
         // rotated quad's 4 corners aren't expressible as a single (x0,y0)-
         // (x1,y1) rect. Positive rotationDegrees is clockwise on screen
-        // (standard XNA SpriteBatch convention in this Y-down space).
+        // (this space's y points down).
         // AppendRotatedQuadUv (plan.md EDITOR-106): moved to the shared QuadBatch.
         using QuadBatch::AppendRotatedQuadUv;
 
@@ -1238,7 +1238,7 @@ namespace GalaxyEggbert::Game
         // Hit-testing is pure layout math -- deliberately NOT gated on
         // loaded_ (unlike DrawPlay()/DrawPause() below), so controls still
         // respond even if pad.png somehow failed to load, and so this
-        // logic is testable headless without a GraphicsDevice (see
+        // logic is testable without graphics (see
         // tools/VerifyGEInputPad.cpp).
 
         const ScreenMetrics m = Metrics(viewportW, viewportH);
@@ -1565,12 +1565,9 @@ namespace GalaxyEggbert::Game
         if (vehicleFireEnabled_)
             appendRect(activeControl_==kPlayControlFire || fireTouchHeld_ ? pressedQuads : normalQuads,
                        PlayFireRect(m,jumpRight_),kIconPlayAction);
-        // NonPremultiplied, not AlphaBlend: Texture2D(path) loads PNGs with
-        // straight alpha, while AlphaBlend expects the premultiplied colours
-        // CNA's (and XNA's) content pipeline produces, which Mobile Eggbert
-        // draws. With AlphaBlend every translucent pixel came out too bright:
-        // the menu's dark blue button panel showed whitish (user report,
-        // 2026-10-25).
+        // Alpha, not Premultiplied: the pictures' colours are not multiplied by their alpha. As
+        // Premultiplied every translucent pixel came out too bright: the menu's dark blue button
+        // panel showed whitish (user report, 2026-10-25).
         device.state.blend = Render::Blend::Alpha;
         FlushQuads(device, padMaterial_, padRenderer_, normalQuads, viewportW, viewportH, 1.0f);
         FlushQuads(device, padMaterial_, padPressedRenderer_, pressedQuads, viewportW, viewportH, kPlayPressedAlpha);

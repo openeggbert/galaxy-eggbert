@@ -7,8 +7,7 @@
 // effects layer). The lists keep the order the world has always been drawn in: what is drawn first
 // stays first, so blending and depth come out the same.
 //
-// No GraphicsDevice, effect or GPU mesh here: geometry is XNA math and cna-engine's CPU-side texture
-// rectangles and box faces; the loaded models and textures it names are only pointed at (forward
+// Nothing of the graphics card here: geometry is Math's vectors, texture rectangles and box faces; the loaded models and textures it names are only pointed at (forward
 // declared), never touched.
 
 #include <GalaxyEggbert/Def/ObjectType.hpp>
@@ -93,7 +92,7 @@ namespace GalaxyEggbert::Game
 
     enum class SceneCull : std::uint8_t
     {
-        CounterClockwise, // XNA's default
+        CounterClockwise, // the usual
         Clockwise,        // a mirrored model (its winding turned round)
     };
 

@@ -21,7 +21,7 @@ namespace GalaxyEggbert::Game
 
     inline constexpr TerrainLight kTerrainLight{0.63f, 0.42f, 0.3f, -1.0f, -0.45f};
 
-    // The brightness BasicEffect gives a face with unit normal (nx, ny, nz) under kTerrainLight.
+    // The brightness a Material gives a face with unit normal (nx, ny, nz) under kTerrainLight.
     [[nodiscard]] inline float TerrainFaceBrightness(float nx, float ny, float nz) noexcept
     {
         const auto& light = kTerrainLight;

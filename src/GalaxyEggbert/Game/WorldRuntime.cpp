@@ -751,7 +751,7 @@ namespace GalaxyEggbert::Game
             }
             for (const auto& box : shape)
             {
-                // A quarter turn about +Y as the model's (XNA CreateRotationY: x' = z, z' = -x).
+                // A quarter turn about +Y as the model's (Math::RotationY: x' = z, z' = -x).
                 float minX = box.minX, maxX = box.maxX, minZ = box.minZ, maxZ = box.maxZ;
                 for (int k = 0; k < turns; ++k)
                 {

@@ -1,5 +1,5 @@
 # ED-0004: the editor's first slot, a block placed, the dice (save + play-test), pause, Back to the
-# editor on the same saved world. tools/qa_live.sh build-cna-opengl3 OUT tools/qa_steps/editor_playtest.txt
+# editor on the same saved world. tools/qa_live.sh build OUT tools/qa_steps/editor_playtest.txt
 sleep 14
 focus
 click 710 200

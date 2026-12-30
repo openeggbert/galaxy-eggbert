@@ -85,7 +85,7 @@ void main()
 }
 )";
 
-        // ---- Skinning, as CNA's stock SkinnedEffect: four weights, bone matrices uploaded M11..M44. ----
+        // ---- Skinning, as Assets::SkinnedModel's own shader: four weights, the bones' matrices by rows. ----
         const char* const kSkin = R"(
 uniform mat4 uBones[56];
 mat4 Skin(vec4 indices, vec4 weights)
@@ -112,7 +112,7 @@ void main()
 }
 )";
 
-        // ---- The main pass: the shadow lookup, the point lights and BasicEffect's fog. ----
+        // ---- The main pass: the shadow lookup, the point lights and the material's fog. ----
         const char* const kLighting = R"(
 uniform sampler2D uTexture;
 uniform sampler2D uShadowMap;    // the near cascade (44 blocks round the target)
@@ -231,7 +231,7 @@ vec4 Fogged(vec4 color)
 }
 )";
 
-        // The terrain, lit as BasicEffect with the terrain light; the sun's part shadowed, the corners
+        // The terrain, lit as a Material with the terrain light; the sun's part shadowed, the corners
         // occluded (vertex colour), the point lights added.
         std::string TerrainVertex(bool occluded, bool ultra = false)
         {
@@ -341,7 +341,7 @@ void main()
 }
 )";
 
-        // The models: SkinnedEffect's own lighting (ambient, a key and a fill light, the key's
+        // The models: Assets::SkinnedModel's own lighting (ambient, a key and a fill light, the key's
         // highlight), the key light darkened in the sun's shadow, the point lights added.
         const char* const kModelVertex = R"(
 layout(location = 0) in vec3 aPosition;
@@ -819,7 +819,7 @@ void main()
 }
 )";
 
-        // The billboards (position, uv; the sprites' sheets), unlit as BasicEffect draws them, darkened
+        // The billboards (position, uv; the sprites' sheets), unlit as a Material draws them, darkened
         // where the sun's shadow falls on them: looked up a little toward the sun from the quad, past
         // the shadow the sprite throws itself.
         const char* const kSpriteVertex = R"(
@@ -1003,7 +1003,7 @@ void main()
         }
         catch (const std::exception& error)
         {
-            std::cout << "GalaxyEggbertCNA: 3D effects: no shadow map (" << error.what() << ")." << std::endl;
+            std::cout << "GalaxyEggbert: 3D effects: no shadow map (" << error.what() << ")." << std::endl;
             for (auto& map : m_shadowMaps)
             {
                 map.reset();
@@ -1297,7 +1297,7 @@ void main()
                                                   std::string(kGeometryCommon) + kWaterWavesGlsl + kGeometryWaterFragment);
             m_ultraReady = m_ultraOccluded && m_ultraLit && m_ultraModel && m_geometrySolid && m_geometryCutout &&
                            m_geometrySkinned && m_geometryOccluded && m_geometryLit;
-            // The sprites' and particles': where they do not compile, High's sprite shader and BasicEffect.
+            // The sprites' and particles': where they do not compile, High's sprite shader and the plain material.
             m_ultraSprite = Render::Shader::Compile("Ultra's sprite shader", SpriteUltraVertex(false),
                                                 lighting + kSpriteUltraFragment);
             m_ultraParticle = Render::Shader::Compile("Ultra's particle shader", SpriteUltraVertex(true),

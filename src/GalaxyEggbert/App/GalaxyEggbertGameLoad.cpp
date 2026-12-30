@@ -85,7 +85,7 @@ namespace GalaxyEggbert::App
         const bool loaded = worldRuntime_.LoadFromVwrFile("worlds3d/world001.vwr");
         if (!loaded)
         {
-            std::cout << "GalaxyEggbertCNA: worlds3d/world001.vwr not found or failed to load "
+            std::cout << "GalaxyEggbert: worlds3d/world001.vwr not found or failed to load "
                          "(run the binary from its own build directory)." << std::endl;
             return;
         }
@@ -112,7 +112,7 @@ namespace GalaxyEggbert::App
             }
         }
 
-        std::cout << "GalaxyEggbertCNA: loaded worlds3d/world001.vwr — "
+        std::cout << "GalaxyEggbert: loaded worlds3d/world001.vwr — "
                   << nonAirBlocks << " non-air blocks, Y range [" << minY << ", " << maxY
                   << "]." << std::endl;
 
@@ -122,7 +122,7 @@ namespace GalaxyEggbert::App
         const auto printTileUv = [this](const char* name, int blockType)
         {
             const auto uv = tileAtlas_.GetTileUv(blockType);
-            std::cout << "GalaxyEggbertCNA: tile " << name << " (" << blockType
+            std::cout << "GalaxyEggbert: tile " << name << " (" << blockType
                       << ") UV = (" << uv.u0 << ", " << uv.v0 << ") - ("
                       << uv.u1 << ", " << uv.v1 << ")" << std::endl;
         };
@@ -142,7 +142,7 @@ namespace GalaxyEggbert::App
         const int displayHeight = Platform::DisplayHeight();
         const int wantedTextureScale = GalaxyEggbert::Game::ResolveTextureScale(
             displayHeight, EffectsLevel() >= GalaxyEggbert::Game::SaveData::kEffectsLevelUltra);
-        std::cout << "GalaxyEggbertCNA: textures " << wantedTextureScale << "x (setting "
+        std::cout << "GalaxyEggbert: textures " << wantedTextureScale << "x (setting "
                   << saveData_.GetTextureScale() << ", display " << displayHeight << " px tall, effects level "
                   << EffectsLevel() << ")." << std::endl;
 
@@ -154,7 +154,7 @@ namespace GalaxyEggbert::App
             Render::LoadPng(GalaxyEggbert::Game::ScaledContentPath("Content/icons/object-m.png", &terrainScale));
         GalaxyEggbert::Game::SetTextureScale(&terrainTexture_, terrainScale);
         terrainTileAtlas_ = GalaxyEggbert::Game::TileAtlas(GalaxyEggbert::Game::TileAtlas::Layout::Padded, terrainScale);
-        std::cout << "GalaxyEggbertCNA: terrain texture loaded — "
+        std::cout << "GalaxyEggbert: terrain texture loaded — "
                   << terrainSheet.width << "x"
                   << terrainSheet.height << " px." << std::endl;
         {
@@ -193,7 +193,7 @@ namespace GalaxyEggbert::App
                     return true;
                 };
                 if (!ragged(left, tile.left) || !ragged(right, tile.right))
-                    std::cout << "GalaxyEggbertCNA: warning: brick edge " << tile.icon
+                    std::cout << "GalaxyEggbert: warning: brick edge " << tile.icon
                               << "'s courses differ from BrickEdges::kTiles in this object-m.png." << std::endl;
             }
             // No black where an opaque tile's sprite is clear (TileCoverage.hpp).
@@ -270,7 +270,7 @@ namespace GalaxyEggbert::App
         // textures3d/ (like worlds3d/, see CMakeLists.txt's POST_BUILD
         // step), not from mobile-eggbert's Content/.
         grassTexture_ = Render::Texture(Render::LoadPng("textures3d/grass_top.png"));
-        std::cout << "GalaxyEggbertCNA: grass texture loaded — "
+        std::cout << "GalaxyEggbert: grass texture loaded — "
                   << grassTexture_.Width() << "x"
                   << grassTexture_.Height() << " px." << std::endl;
         grassEffect_ = std::make_unique<Render::Material>();
@@ -295,7 +295,7 @@ namespace GalaxyEggbert::App
         objectEffect_ = std::make_unique<Render::Material>();
         objectEffect_->vertexColors = false;
         objectEffect_->texture = &objectTexture_;
-        std::cout << "GalaxyEggbertCNA: " << worldRuntime_.GetMobileObjects().size()
+        std::cout << "GalaxyEggbert: " << worldRuntime_.GetMobileObjects().size()
                   << " MoveObject(s) parsed for billboard rendering." << std::endl;
 
         // Billboard rendering for object-m.png-sourced MoveObjects
@@ -307,7 +307,7 @@ namespace GalaxyEggbert::App
 
         // Billboard rendering for explo.png-sourced MoveObjects
         // (ObjectDefinitionRegistry, NEXT.md §3) -- explo.png isn't
-        // loaded anywhere else in GalaxyEggbertCNA, so this is a genuinely
+        // loaded anywhere else, so this is a genuinely
         // new texture load (already copied next to this binary at build
         // time, same mechanism as element.png/object-m.png).
         GalaxyEggbert::Game::LoadScaledTexture(exploTexture_, "Content/icons/explo.png");
@@ -335,7 +335,7 @@ namespace GalaxyEggbert::App
         bigDecorEffect_->vertexColors = false;
         bigDecorEffect_->texture = &exploTexture_;
 
-        std::cout << "GalaxyEggbertCNA: " << bigDecorCells_.size()
+        std::cout << "GalaxyEggbert: " << bigDecorCells_.size()
                   << " BigDecor cell(s) parsed for billboard rendering." << std::endl;
 
         // Platform-lift/crate UniformCube object path (NEXT.md §8 task 3) --
@@ -360,7 +360,7 @@ namespace GalaxyEggbert::App
                 cubeObjectCount +=
                     GetObjectDefinition(obj.type).renderMode == ObjectRenderMode::SolidCube ? 1 : 0;
             }
-            std::cout << "GalaxyEggbertCNA: " << cubeObjectCount
+            std::cout << "GalaxyEggbert: " << cubeObjectCount
                       << " platform-lift/crate cube object(s) found." << std::endl;
         }
 
@@ -474,7 +474,7 @@ namespace GalaxyEggbert::App
                         std::string error;
                         if (!objectModelTable_.AddModel(static_cast<int>(objectModels_.size()), icons, &error))
                         {
-                            std::cerr << "GalaxyEggbertCNA: avatars3d/objects/" << name
+                            std::cerr << "GalaxyEggbert: avatars3d/objects/" << name
                                       << "/icons.txt: bad line '" << error << "'" << std::endl;
                         }
                         objectModels_.push_back(
@@ -570,7 +570,7 @@ namespace GalaxyEggbert::App
                             signDecals_[icon] = std::move(decal);
                         }
                     }
-                    std::cout << "GalaxyEggbertCNA: " << objectModels_.size() << " object model(s) draw "
+                    std::cout << "GalaxyEggbert: " << objectModels_.size() << " object model(s) draw "
                               << objectModelTable_.Size() << " sprite icon(s) in 3D." << std::endl;
                     ApplyBlockModels();
                     // A terrain built before the models came leaves the still model icons in its
@@ -579,14 +579,14 @@ namespace GalaxyEggbert::App
                     BuildEnemyBlupiTextures();
                 }
                 blupiModelLoaded_ = true;
-                std::cout << "GalaxyEggbertCNA: third-person model loaded — "
+                std::cout << "GalaxyEggbert: third-person model loaded — "
                           << (blupiModelIsReal_ ? "avatars3d/blupi/" : "avatars3d/blupi_placeholder/")
                           << " (F3 toggles third-/first-person)." << std::endl;
             }
             else
             {
                 cameraMode_ = CameraMode::FirstPerson;
-                std::cout << "GalaxyEggbertCNA: no third-person model found ("
+                std::cout << "GalaxyEggbert: no third-person model found ("
                           << blupiModelManifest
                           << " not found) — third-person camera mode unavailable, staying first-person."
                           << std::endl;
@@ -614,7 +614,7 @@ namespace GalaxyEggbert::App
         // mobile-eggbert Content/ POST_BUILD step, same as icons/
         // backgrounds).
         sound_.LoadContent(mixer_);
-        std::cout << "GalaxyEggbertCNA: sound loaded — " << sound_.LoadedCount() << "/"
+        std::cout << "GalaxyEggbert: sound loaded — " << sound_.LoadedCount() << "/"
                   << Sound::kNumChannels << " channel(s)." << std::endl;
 
         // Minimal settings persistence (2026-07-13, plan.md MENU-067, see
@@ -630,7 +630,7 @@ namespace GalaxyEggbert::App
         // member initializer (now Wait, not Play) and GalaxyEggbert::Def::GamePhase's own
         // class comment for the full reasoning.
 
-        std::cout << "GalaxyEggbertCNA: terrain mesh uploaded — "
+        std::cout << "GalaxyEggbert: terrain mesh uploaded — "
                   << terrainRenderer_->BlockCount() << " blocks ("
                   << terrainRenderer_->AnimatedBlockCount() << " animated, "
                   << terrainRenderer_->WaterBlockCount() << " water/semi-transparent), "
@@ -727,7 +727,7 @@ namespace GalaxyEggbert::App
                     }
                     BuildUltraSky(rgba.data(), width, height);
                 }
-                std::cout << "GalaxyEggbertCNA: background loaded — " << backgroundPath << " ("
+                std::cout << "GalaxyEggbert: background loaded — " << backgroundPath << " ("
                           << backgroundTexture_.Width() << "x"
                           << backgroundTexture_.Height() << " px, region "
                           << worldRuntime_.GetSkyRegion() << ")." << std::endl;
@@ -736,7 +736,7 @@ namespace GalaxyEggbert::App
             {
                 backgroundLoaded_ = false;
                 BuildUltraSky(nullptr, 0, 0);
-                std::cout << "GalaxyEggbertCNA: no background image for region "
+                std::cout << "GalaxyEggbert: no background image for region "
                           << worldRuntime_.GetSkyRegion() << " (" << backgroundPath
                           << " not found) — falling back to flat clear color." << std::endl;
             }
@@ -749,7 +749,7 @@ namespace GalaxyEggbert::App
             RefreshTerrainMeshIfChanged();
             if (perfEnabled_)
             {
-                std::cout << "GalaxyEggbertCNA perf: editor edit presented in "
+                std::cout << "GalaxyEggbert perf: editor edit presented in "
                           << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - editStarted).count()
                           << " ms" << std::endl;
             }
@@ -764,7 +764,7 @@ namespace GalaxyEggbert::App
         terrainReliefWarm_ = false;
         ApplyBlockModels();
         terrainRevision_ = worldRuntime_.GetWorld().blockRevision();
-        std::cout << "GalaxyEggbertCNA: world terrain built — " << terrainRenderer_->BlockCount() << " blocks, "
+        std::cout << "GalaxyEggbert: world terrain built — " << terrainRenderer_->BlockCount() << " blocks, "
                   << terrainRenderer_->VertexCount() << " vertices";
         if (terrainRenderer_->RaggedBrickCount() > 0)
             std::cout << ", " << terrainRenderer_->RaggedBrickCount() << " brick end(s) ragged";
@@ -772,7 +772,7 @@ namespace GalaxyEggbert::App
         std::cout << "." << std::endl;
         if (perfEnabled_)
         {
-            std::cout << "GalaxyEggbertCNA perf: presentation built in "
+            std::cout << "GalaxyEggbert perf: presentation built in "
                       << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - editStarted).count()
                       << " ms" << (editorEdit ? " (an editor edit)" : "") << std::endl;
         }
@@ -795,7 +795,7 @@ namespace GalaxyEggbert::App
                 terrainRevision_ = world.blockRevision();
                 if (perfEnabled_)
                 {
-                    std::cout << "GalaxyEggbertCNA perf: terrain models patched " << changes.cells.size() << " changes in "
+                    std::cout << "GalaxyEggbert perf: terrain models patched " << changes.cells.size() << " changes in "
                               << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - rebuildStart).count()
                               << " ms" << std::endl;
                 }
@@ -808,7 +808,7 @@ namespace GalaxyEggbert::App
                 terrainRevision_ = world.blockRevision();
                 if (perfEnabled_)
                 {
-                    std::cout << "GalaxyEggbertCNA perf: terrain chunks rebuilt for " << changes.cells.size()
+                    std::cout << "GalaxyEggbert perf: terrain chunks rebuilt for " << changes.cells.size()
                               << " changes in "
                               << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - rebuildStart).count()
                               << " ms" << std::endl;
@@ -817,7 +817,7 @@ namespace GalaxyEggbert::App
             }
             if (perfEnabled_)
             {
-                std::cout << "GalaxyEggbertCNA perf: terrain full rebuild causes: known=" << changes.known
+                std::cout << "GalaxyEggbert perf: terrain full rebuild causes: known=" << changes.known
                           << " secretChanged=" << (TerrainDrawSecret() != terrainDrawSecret_) << std::endl;
                 for (const auto& c : changes.cells)
                     std::cout << "  terrain change (" << c.x << ',' << c.y << ',' << c.z << ") "
@@ -837,7 +837,7 @@ namespace GalaxyEggbert::App
             terrainRevision_ = worldRuntime_.GetWorld().blockRevision();
             if (perfEnabled_)
             {
-                std::cout << "GalaxyEggbertCNA perf: terrain rebuilt in "
+                std::cout << "GalaxyEggbert perf: terrain rebuilt in "
                           << std::chrono::duration<double>(std::chrono::steady_clock::now() - rebuildStart).count() * 1000.0
                           << " ms" << std::endl;
             }
@@ -853,7 +853,7 @@ namespace GalaxyEggbert::App
             {
                 const char* dir = std::getenv("GALAXY_TERRAIN_RELIEF_DIR");
                 const int icons = terrainReliefs_.Load(dir != nullptr && *dir != '\0' ? dir : "avatars3d/terrain");
-                std::cout << "GalaxyEggbertCNA: " << icons << " terrain tile(s) drawn as their relief near the camera."
+                std::cout << "GalaxyEggbert: " << icons << " terrain tile(s) drawn as their relief near the camera."
                           << std::endl;
             }
             if (const char* radius = std::getenv("GALAXY_TERRAIN_RELIEF_RADIUS"))
@@ -930,7 +930,7 @@ namespace GalaxyEggbert::App
         ultraAssets_.terrainSurface = ultraTerrainSurface_.get();
         ultraAssets_.terrainAlbedo = ultraTerrainAlbedo_.get(); // nullptr at 2x: the atlas as it is
         const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
-        std::cout << "GalaxyEggbertCNA: Ultra's terrain maps made (" << fine[0] << "x" << fine[1] << " colours, "
+        std::cout << "GalaxyEggbert: Ultra's terrain maps made (" << fine[0] << "x" << fine[1] << " colours, "
                   << width << "x" << height << " normals and surface) in " << ms << " ms." << std::endl;
     }
 

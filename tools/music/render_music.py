@@ -9,7 +9,7 @@ fast as the CPU allows, into 44.1 kHz 16-bit stereo WAV files.
     python3 tools/music/render_music.py <midi...> --out <dir> [--soundfont /usr/share/sounds/sf2/default-GM.sf2] [--ogg]
 
 The output name is music<NNN>.wav from the input's MUSIC<NNN> number (else the input's stem).
-With --ogg (needs ffmpeg) the WAV becomes music<NNN>.ogg (Vorbis q4, what the game ships: CNA
+With --ogg (needs ffmpeg) the WAV becomes music<NNN>.ogg (Vorbis q4, what the game ships: it
 decodes it with stb_vorbis): the trailing silence some files carry (music000 ends with three
 empty minutes) is cut and the loudness normalised (EBU R128, -18 LUFS, -1.5 dBTP), then the
 WAV is removed. A WAV of a track is ~64 MB; its OGG ~3 MB.

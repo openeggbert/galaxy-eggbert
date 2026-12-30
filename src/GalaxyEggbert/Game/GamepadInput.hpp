@@ -5,7 +5,7 @@
 // the keyboard does: the left stick or the D-pad turns and walks (down: the turn-around, as the
 // keyboard's Down), A jumps (and climbs the helicopter), B or X is Action, RB backs up (the
 // keyboard's Right Ctrl), LB crouches (Left Shift), Y looks up (Right Shift), Start pauses.
-// Engine-independent: the host fills GamepadFrame from CNA's GamePadState each frame and presses
+// Engine-independent: the host fills GamepadFrame from Input::GamepadState each frame and presses
 // the keys GamepadKeys() names, so the gamepad drives every phase the keyboard does (the menus'
 // Escape). LT holds open the cheat keyboard (OemPipe in the recorded input).
 
@@ -14,7 +14,7 @@ namespace GalaxyEggbert::Game
     struct GamepadFrame
     {
         bool connected = false;
-        float leftX = 0.0f, leftY = 0.0f; // the left stick, -1..1, Y up positive (XNA's convention)
+        float leftX = 0.0f, leftY = 0.0f; // the left stick, -1..1, Y up positive
         float rightX = 0.0f, rightY = 0.0f;
         float leftTrigger = 0.0f, rightTrigger = 0.0f;
         bool dpadUp = false, dpadDown = false, dpadLeft = false, dpadRight = false;
@@ -27,7 +27,7 @@ namespace GalaxyEggbert::Game
     // as the keyboard's and the on-screen pad's).
     inline constexpr float kGamepadAxisThreshold = 0.5f;
 
-    // The keyboard keys a gamepad frame stands for (the Keys enum's values are XNA's, so the host
+    // The keyboard keys a gamepad frame stands for (Input::Key's values, so the host
     // passes them straight to KeyboardState): bits of GamepadKey.
     enum GamepadKey : unsigned
     {

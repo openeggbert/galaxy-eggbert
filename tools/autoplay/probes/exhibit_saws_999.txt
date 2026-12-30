@@ -1,6 +1,6 @@
 # The showcase's exhibit switch 385 at (3, 1, 19) (OR-0077, OR-0078): into the machine from the aisle,
 # Action turns the saws of its row (4, 6 turning, 8 stopped) on, the second press off.
-# Run: tools/autoplay.sh build-cna-opengl3 <this> 999 --spawn 3,1,20,0
+# Run: tools/autoplay.sh build <this> 999 --spawn 3,1,20,0
 hold 30 up
 wait 10
 expect switches = 0

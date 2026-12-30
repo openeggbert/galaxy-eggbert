@@ -284,7 +284,7 @@ namespace GalaxyEggbert::Game
             if (frame.reportReliefTiming)
             {
                 const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - reliefStart);
-                std::cout << "GalaxyEggbertCNA: relief: " << terrain.ReliefChunksShown() - shownBefore
+                std::cout << "GalaxyEggbert: relief: " << terrain.ReliefChunksShown() - shownBefore
                           << " chunk(s), " << terrain.ReliefTriangleCount() << " triangles built in "
                           << ms.count() << " ms." << std::endl;
             }
@@ -582,7 +582,7 @@ namespace GalaxyEggbert::Game
             }
             catch (const std::exception& error)
             {
-                std::cout << "GalaxyEggbertCNA: Ultra: a model part not made smoother (" << error.what() << ")." << std::endl;
+                std::cout << "GalaxyEggbert: Ultra: a model part not made smoother (" << error.what() << ")." << std::endl;
             }
         }
         return m_smoothParts.emplace(&part, std::move(smooth)).first->second.get();

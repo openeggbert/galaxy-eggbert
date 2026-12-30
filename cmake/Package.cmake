@@ -14,13 +14,6 @@ install(FILES LICENSE VERSION.txt packaging/THIRD_PARTY.txt packaging/RELEASE_NO
     DESTINATION "." COMPONENT Runtime)
 install(FILES packaging/README-linux-bundle.md
     DESTINATION "." RENAME "README-Linux.md" COMPONENT Runtime)
-foreach(_ge_library meta-gl SDL SDL_mixer)
-    install(DIRECTORY "third_party/${_ge_library}/" DESTINATION "licenses/${_ge_library}"
-        COMPONENT Runtime
-        FILES_MATCHING
-        PATTERN "LICENSE*" PATTERN "NOTICE*"
-        PATTERN "*/*" EXCLUDE)
-endforeach()
 
 set(CPACK_GENERATOR "TGZ")
 set(CPACK_PACKAGE_NAME "GalaxyEggbert")

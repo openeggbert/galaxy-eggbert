@@ -1,0 +1,76 @@
+# Builds the game on Linux and runs its tests, on every push and pull request to the main branches.
+#
+# The golden pictures and the golden trace are not checked here: they are compared on the owner's
+# computer (tools/verify_golden_frames.sh, tools/verify_golden_trace.sh), since another version of
+# Mesa's software renderer may draw a pixel differently.
+
+name: Galaxy Eggbert CI
+
+on:
+  # web/ is the static website, deployed by pages.yml; editing it must not
+  # rebuild and retest the game.
+  push:
+    branches: [ develop, master ]
+    paths-ignore: [ 'web/**' ]
+  pull_request:
+    branches: [ develop, master ]
+    paths-ignore: [ 'web/**' ]
+  workflow_dispatch: {}
+
+jobs:
+  build-and-test:
+    name: Build and test (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout galaxy-eggbert and its libraries
+        uses: actions/checkout@v4
+        with:
+          path: galaxy-eggbert
+          submodules: true # the libraries' own submodules are not needed
+
+      # Two tests read the original game's levels. Only worlds/ (a few MB): the whole repository is
+      # about 2.3 GB.
+      - name: Checkout mobile-eggbert's levels
+        uses: actions/checkout@v4
+        with:
+          repository: openeggbert/mobile-eggbert
+          ref: f96f02f2515a9c0a79e986da3b87ab17c8095b49
+          path: mobile-eggbert
+          sparse-checkout: worlds
+          sparse-checkout-cone-mode: true
+
+      # What SDL needs to be built with X11, Wayland, sound and controllers, and a virtual screen for
+      # the tests that start the game. The same list is in docs/handbook/03-build-and-run.md.
+      - name: Install system packages
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config ccache python3 python3-numpy python3-pil \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
+            libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev \
+            libdbus-1-dev libudev-dev libwayland-dev wayland-protocols libdecor-0-dev \
+            xvfb xauth libgl1-mesa-dri
+
+      - name: Keep the compiler's cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-galaxy-eggbert-${{ github.sha }}
+          restore-keys: |
+            ccache-galaxy-eggbert-
+
+      - name: Configure
+        working-directory: galaxy-eggbert
+        run: |
+          cmake --preset linux -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build
+        working-directory: galaxy-eggbert
+        run: cmake --build --preset linux
+
+      - name: Test
+        working-directory: galaxy-eggbert
+        run: ctest --preset linux

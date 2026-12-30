@@ -78,9 +78,10 @@ namespace GalaxyEggbert::Game::QuadBatch
             0.0f, static_cast<float>(viewportW), static_cast<float>(viewportH), 0.0f, 0.0f, 1.0f);
         material.alpha = alpha;
         // A Material multiplies its colour by its alpha, while every overlay here is drawn with
-        // Blend::Alpha over straight-alpha PNGs: the colour was scaled by alpha twice, so the menu's 0.3 panels came out a dark veil where the original's
-        // (premultiplied SpriteBatch) are a light one (2026-10-26, plan §10). Dividing the
-        // diffuse colour by alpha leaves the texture's own colour, scaled once by the blend.
+        // Blend::Alpha over straight-alpha PNGs: the colour was scaled by alpha twice, so
+        // the menu's 0.3 panels came out a dark veil where Mobile Eggbert's are a light one (2026-10-26,
+        // plan §10). Dividing the diffuse colour by alpha leaves the texture's own colour, scaled once
+        // by the blend.
         const auto diffuse = material.diffuse;
         if (alpha > 0.0f && alpha < 1.0f)
         {
