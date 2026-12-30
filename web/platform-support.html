@@ -79,7 +79,7 @@
     <tr><td>Linux desktop (x86-64)</td><td><span class="badge badge-done">Verified</span></td><td>Every mission has an automated playthrough; its pictures and course were compared with version 0.5.0's when the game left CNA. OpenGL ES 3.0 and desktop OpenGL 3.3.</td></tr>
     <tr><td>Linux runtime bundle</td><td><span class="badge badge-done">Builds</span></td><td>The <code>package</code> target produces <code>GalaxyEggbert-&lt;version&gt;-linux-x86_64.tar.gz</code> reproducibly. Every release's archive (0.1.0 and later) needs glibc 2.38 or newer (Debian 13, Ubuntu 24.04 and later) and the distribution's FFmpeg; no archive for glibc 2.35 exists yet (<a href="releases.html">Releases</a>). Starting it on other distributions is a check of the host, not part of CI or a release gate.</td></tr>
     <tr><td>Web (Emscripten, WebGL 2)</td><td><span class="badge badge-wip">Manually verified</span></td><td>Built and run in headless Chrome (2026-11-09: demos, recording, galaxies, the kept world edits, persistence over a reload). Compared picture by picture with 0.5.0's (2026-12-30). Not in CI; a web zip is one of every release's packages (0.1.0 and later). No multiplayer in the browser.</td></tr>
-    <tr><td>Android (APK)</td><td><span class="badge badge-wip">Partial</span></td><td>Every release (0.1.0 and later) has a signed arm64 APK for Android 7.0 (API 24) or newer. Builds APKs for <code>arm64-v8a</code> and <code>x86_64</code> and starts in the emulator, where the 3D models draw. On 2026-11-09 a release APK was installed on a phone: the assets were copied, <code>world001</code> loaded and the title screen drew. It has not been played further on a device. The maintainer reported from the phone that the accelerometer did not react and that the game sometimes froze; neither is reproduced yet.</td></tr>
+    <tr><td>Android (APK)</td><td><span class="badge badge-wip">Partial</span></td><td>Every release (0.1.0 and later) has a signed arm64 APK for Android 7.0 (API 24) or newer. Builds APKs for <code>arm64-v8a</code> and <code>x86_64</code> and starts in the emulator, where the 3D models draw. On 2026-11-09 a release APK was installed on a phone: the assets were copied, <code>world001</code> loaded and the title screen drew. It has not been played further on a device. The maintainer reported from the phone that the accelerometer did not react and that the game sometimes froze; neither is reproduced yet. Since the move off CNA (2026-12-30) the debug APK has been played on a virtual phone with Android 15: menu, a mission by touch, Setup, the background and back; not yet on a real phone.</td></tr>
     <tr><td>Windows (MinGW)</td><td><span class="badge badge-wip">Packaged</span></td><td>A MinGW cross-build from Linux (<code>WINDOWS.md</code>), zipped in every release since 0.1.0 and tried in Wine (OpenGL 3.3); not yet tested on Windows itself.</td></tr>
     <tr><td>macOS</td><td><span class="badge badge-planned">Not a target</span></td><td>No build is documented or tried.</td></tr>
   </table>
@@ -92,7 +92,7 @@
     <tr><td>OpenGL ES 3.0</td><td>Linux (first choice), Android</td><td><span class="badge badge-done">Verified</span> on Linux</td></tr>
     <tr><td>Desktop OpenGL 3.3 core</td><td>Windows; Linux (second choice, or <code>GALAXY_GRAPHICS=gl33</code>)</td><td><span class="badge badge-done">Verified</span> on Linux; in Wine for Windows</td></tr>
     <tr><td>WebGL 2</td><td>the browser</td><td><span class="badge badge-done">Verified</span> in headless Chrome</td></tr>
-    <tr><td>OpenGL ES 3.0 through ANGLE</td><td>possible on Windows without OpenGL drivers, later on Apple's systems</td><td><span class="badge badge-planned">Not tried</span></td></tr>
+    <tr><td>OpenGL ES 3.0 through ANGLE</td><td>possible on Windows without OpenGL drivers, later on Apple's systems</td><td><span class="badge badge-wip">Runs on Linux</span> (2026-12-30), its pictures a little different; nothing of ANGLE is in the packages</td></tr>
   </table>
   <p>One renderer serves all of them (<a href="engine-integration.html">Foundations</a>). Where a shader of the 3D effects
     does not compile, the effect leaves itself out and fog, soft shadows and particles remain
@@ -102,7 +102,7 @@
   <table>
     <tr><th>Feature</th><th>Linux</th><th>Web</th><th>Android</th></tr>
     <tr><td>3D effects Off to High</td><td>Checked</td><td>Checked (High played in headless Chrome)</td><td>Not run</td></tr>
-    <tr><td>3D effects Ultra</td><td>Checked</td><td>Shaders compile in headless Chrome (2026-11-09)</td><td>Not run</td></tr>
+    <tr><td>3D effects Ultra</td><td>Checked</td><td>Checked in headless Chrome (2026-12-30)</td><td>Not run</td></tr>
     <tr><td>2x textures (Setup "Textures")</td><td>Auto, 1x, 2x</td><td>Always 1x</td><td>Always 1x (left out of the APK)</td></tr>
     <tr><td>Frame rate above 60 (Setup)</td><td>120, 144, 240: drawn between the 60 simulation steps</td><td colspan="2">Not separately verified</td></tr>
   </table>

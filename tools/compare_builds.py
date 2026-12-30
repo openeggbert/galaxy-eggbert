@@ -77,7 +77,7 @@ def compare(script, options):
     pictures = [{p.name for p in (folder / "autoplay_shots").glob("*.png")} for folder in folders]
     if pictures[0] != pictures[1]:
         problems.append(f"{len(pictures[0])} and {len(pictures[1])} pictures")
-    different, most, step, allowed = 0, 0, 0, 0
+    different, most, step, allowed, allowed_pixels = 0, 0, 0, 0, 0
     for picture in sorted(pictures[0] & pictures[1]):
         a, b = (np.asarray(Image.open(folder / "autoplay_shots" / picture).convert("RGBA"), dtype=np.int16)
                 for folder in folders)
@@ -86,6 +86,7 @@ def compare(script, options):
         by = int(np.abs(a - b).max()) if same_size else 255
         if changed and changed <= options.allow and by <= 1:
             allowed += 1
+            allowed_pixels += changed
         elif changed:
             different += 1
             most, step = max(most, changed), max(step, by)
@@ -94,7 +95,7 @@ def compare(script, options):
     if different:
         problems.append(f"{different} pictures differ, in at most {most} pixels, by at most {step}")
     summary = (f"exit {codes[0]}, trace {len((traces[0] or '').splitlines())} lines, {len(sounds[0])} sounds, "
-               f"{len(pictures[0])} pictures" + (f", {allowed} within the allowance" if allowed else ""))
+               f"{len(pictures[0])} pictures" + (f", {allowed} within the allowance ({allowed_pixels} pixels)" if allowed else ""))
     return name, mission, "FAIL" if problems else "PASS", summary, "; ".join(problems)
 
 
