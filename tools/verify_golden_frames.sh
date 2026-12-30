@@ -1,23 +1,16 @@
 #!/usr/bin/env bash
-# INFRA-002 (plan.md §7, "Correctness Infrastructure" vision): golden-image
-# diffing on top of INFRA-001's deterministic capture mode.
+# The golden frames: runs the game with --golden-capture (GalaxyEggbertGame::EnableGoldenCaptureMode)
+# and compares its pictures with the approved ones in tests/golden/. Every pixel must be the same: the
+# capture is deterministic, so any difference is a real change of what is drawn.
 #
-# Runs GalaxyEggbertCNA --golden-capture (see main.cpp / GalaxyEggbertGame::
-# EnableGoldenCaptureMode()) and byte-compares the freshly captured
-# golden_frame_NNNN.png files against the approved reference copies committed
-# under tests/golden/. Exact byte comparison, not a perceptual/fuzzy diff --
-# INFRA-001 already proved the capture is fully deterministic (2 independent
-# runs produced byte-identical PNGs), so any difference here is a real,
-# unintended rendering change, not run-to-run noise.
+# The pixels are compared, not the files: the same picture can be packed into a PNG in many ways.
 #
-# Needs a real display/GL context (xvfb-run or a real X session) -- same
-# precondition as the existing live-headless-check step, which is why this
-# is a standalone script, not wired into the default `ctest` run (see
-# NEXT.md §7 for the equivalent reasoning on INFRA-001 itself).
+# The approved pictures are from desktop OpenGL and Mesa's software renderer, so that is what this
+# runs. Another driver, or OpenGL ES, rounds some pixels differently by a little.
 #
-# Usage: tools/verify_golden_frames.sh <build-dir>
-#   e.g. tools/verify_golden_frames.sh build-cna
-#        xvfb-run -a tools/verify_golden_frames.sh build-cna
+# Needs a display (xvfb-run or a real one), and Python's numpy and Pillow.
+#
+#   xvfb-run -a tools/verify_golden_frames.sh build
 
 set -euo pipefail
 
@@ -33,9 +26,12 @@ binary="${build_dir}/GalaxyEggbert"
 
 if [[ ! -x "${binary}" ]]; then
     echo "FAIL: ${binary} not found or not executable -- build it first:" >&2
-    echo "  cmake --build ${build_dir} --target GalaxyEggbertCNA -j2" >&2
+    echo "  cmake --build ${build_dir} --target GalaxyEggbert --parallel 4" >&2
     exit 2
 fi
+
+export GALAXY_GRAPHICS="${GALAXY_GRAPHICS:-gl33}" LIBGL_ALWAYS_SOFTWARE="${LIBGL_ALWAYS_SOFTWARE:-1}"
+export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-dummy}"
 
 frames=(golden_frame_0060.png golden_frame_0120.png golden_frame_0180.png)
 
@@ -49,7 +45,7 @@ check_level() {
     for f in "${frames[@]}"; do
         rm -f "${build_dir}/${f}"
     done
-    (cd "${build_dir}" && GALAXY_USER_DIR=. GALAXY_EFFECTS="${level}" timeout 90 "./GalaxyEggbert" --golden-capture) > /dev/null 2>&1 || true
+    (cd "${build_dir}" && GALAXY_USER_DIR=. GALAXY_EFFECTS="${level}" timeout 180 "./GalaxyEggbert" --golden-capture) > /dev/null 2>&1 || true
     for f in "${frames[@]}"; do
         fresh="${build_dir}/${f}"
         reference="${reference_dir}/${f}"
@@ -64,7 +60,7 @@ check_level() {
         elif [[ ! -f "${reference}" ]]; then
             echo "FAIL: ${label} has no reference copy at ${reference}"
             all_ok=0
-        elif cmp -s "${fresh}" "${reference}"; then
+        elif python3 "${repo_root}/tools/compare_pictures.py" "${reference}" "${fresh}"; then
             echo "PASS: ${label} matches the approved reference"
         else
             echo "FAIL: ${label} differs from the approved reference (${reference})"

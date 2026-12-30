@@ -16,8 +16,8 @@
 #include <iostream>
 #include <set>
 #include <string>
-#include <utility>
 #include <unordered_set>
+#include <utility>
 
 // Scripted, non-interactive verification of InputPad (2026-07-13,
 // plan.md MENU-021..027/028..039) -- proves the on-screen D-pad/Jump/
@@ -54,7 +54,7 @@ int main()
         using GalaxyEggbert::Input::Key;
         using GalaxyEggbert::Input::KeyboardState;
         CheatKeyboard k;
-        const auto keys = [](std::initializer_list<Key> down) { return KeyboardState(std::unordered_set<Key>(down)); };
+        const auto keys = [](std::initializer_list<Key> down) { return KeyboardState(down); };
         const auto tick = [&](const KeyboardState& down = {}, std::vector<CheatKeyboard::Pointer> points = {}, bool allowed = true) {
             return k.Update(allowed,800,360,down,points);
         };
@@ -181,7 +181,7 @@ int main()
         using GalaxyEggbert::Input::KeyboardState;
         using GalaxyEggbert::Input::Key;
         const auto keys = [](std::initializer_list<Key> held) {
-            return KeyboardState(std::unordered_set<Key>(held));
+            return KeyboardState(held);
         };
         const auto onFoot=VehicleFireKeyboard(keys({Key::LeftControl}),false);
         const auto armed=VehicleFireKeyboard(keys({Key::LeftControl,Key::Up}),true);

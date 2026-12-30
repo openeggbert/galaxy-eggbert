@@ -185,12 +185,21 @@ int main()
         }
         const auto& whole = mesh.Mesh();
         const auto parts = GalaxyEggbert::Game::SplitMeshData(whole, 50);
+        // Each list as long as the positions or empty, whole triangles, and corners that exist.
+        const auto sound = [](const GalaxyEggbert::Render::MeshData& part)
+        {
+            const std::size_t count = part.VertexCount();
+            const auto fits = [count](std::size_t size) { return size == 0 || size == count; };
+            return fits(part.normals.size()) && fits(part.colors.size()) && fits(part.texCoords.size()) &&
+                   part.indices.size() % 3 == 0 &&
+                   std::ranges::all_of(part.indices, [count](std::uint32_t index) { return index < count; });
+        };
         bool within = parts.size() > 1;
         std::vector<GalaxyEggbert::Math::Vec3> corners;
         std::vector<GalaxyEggbert::Math::Vec2> uvs;
         for (const auto& part : parts)
         {
-            within = within && part.VertexCount() <= 50 && part.Validate().empty() &&
+            within = within && part.VertexCount() <= 50 && sound(part) &&
                      part.normals.size() == part.positions.size();
             for (const std::uint32_t index : part.indices)
             {
@@ -230,7 +239,7 @@ int main()
             return true;
         };
         GalaxyEggbert::Render::MeshBuilder box = GalaxyEggbert::Game::MakeLitTexturedMeshBuilder();
-        box.AddBox(Vec3(0.0f, 0.0f, 0.0f), Vec3(1.0f, 1.0f, 1.0f));
+        box.AddBox(Vec3(0.0f, 0.0f, 0.0f), Vec3(1.0f, 1.0f, 1.0f), GalaxyEggbert::Render::BoxFaces());
         check(frontFacesAgreeWithNormals(box.Mesh()), "the builder's box: cross(b - a, c - a) points against the normal");
         const GalaxyEggbert::Render::UvRect tile{0.0f, 0.0f, 1.0f, 1.0f};
         for (int frame = 0; frame < GalaxyEggbert::Game::kLavaFrames; ++frame)
