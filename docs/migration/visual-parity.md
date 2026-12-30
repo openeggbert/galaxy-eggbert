@@ -59,6 +59,7 @@ use of it, at most 5 in one picture; with OpenGL ES 3.0 the same number as with 
 | Setup, *Frame rate*, in a window the player made larger or smaller | the window's size | The original put the window back to 800x480 when this was changed; the new version leaves it as it is |
 | Multiplayer | the *Server* button is missing | There is no internet play yet ([handover.md](handover.md)) |
 | The web page around the game | no black outline; it follows the window's size | A new page (`cmake/web/shell.html`) |
+| Linux without `GALAXY_GRAPHICS` | a mean of 0.17 of 255 against OpenGL 3.3 | The program now asks for OpenGL ES 3.0 first. With the same OpenGL the pictures are the same as the original's |
 | Main menu | the date of the build | |
 
 The world played by the program was compared too: positions, events, sounds and the end agree in every
