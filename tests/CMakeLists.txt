@@ -152,6 +152,6 @@ if(NOT EMSCRIPTEN)
     add_executable(GalaxyEggbertNetTests
         GalaxyEggbert/Net/LanProtocolTests.cpp
         GalaxyEggbert/Net/LanSessionTests.cpp)
-    target_link_libraries(GalaxyEggbertNetTests PRIVATE galaxy_game GTest::gtest_main)
+    target_link_libraries(GalaxyEggbertNetTests PRIVATE galaxy_game enet GTest::gtest_main)
     gtest_discover_tests(GalaxyEggbertNetTests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60 PROPERTIES RESOURCE_LOCK lan)
 endif()

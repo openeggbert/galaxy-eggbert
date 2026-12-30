@@ -1,5 +1,6 @@
 // Network games between sessions of this one program, over the machine's own network address.
 
+#include <GalaxyEggbert/Net/Enet.hpp>
 #include <GalaxyEggbert/Net/LanSession.hpp>
 
 #include <gtest/gtest.h>
@@ -8,6 +9,8 @@
 #include <functional>
 #include <future>
 #include <initializer_list>
+#include <memory>
+#include <random>
 #include <stdexcept>
 #include <thread>
 
@@ -71,6 +74,85 @@ namespace
     }
 
     using Strings = std::vector<std::string>;
+
+    // A program that is not the game: whatever it likes, over the same connection. As @p port of its own when
+    // it plays the host, otherwise 0.
+    class Stranger
+    {
+    public:
+        explicit Stranger(std::uint16_t port = 0)
+        {
+            StartEnet();
+            const ENetAddress address{ENET_HOST_ANY, port};
+            enet_.reset(enet_host_create(&address, 4, 2, 0, 0));
+        }
+
+        void Connect(std::uint16_t port)
+        {
+            ENetAddress address{};
+            enet_address_set_host_ip(&address, "127.0.0.1");
+            address.port = port;
+            other_ = enet_host_connect(enet_.get(), &address, 2, 0);
+            connected_ = false;
+        }
+
+        void Send(const Bytes& bytes)
+        {
+            if (connected_)
+            {
+                enet_peer_send(other_, 0, enet_packet_create(bytes.data(), bytes.size(), ENET_PACKET_FLAG_RELIABLE));
+            }
+        }
+
+        // One of the game's packets as far as its first byte says; the rest is anything.
+        void SendNonsense(std::mt19937& random)
+        {
+            Bytes bytes(1 + random() % 60);
+            for (std::uint8_t& byte : bytes)
+            {
+                byte = static_cast<std::uint8_t>(random() % (random() % 2 == 0 ? 256 : 4));
+            }
+            constexpr Tag kTags[] = {Tag::Hello, Tag::Welcome, Tag::Joined, Tag::Left, Tag::State, Tag::Settings,
+                                     Tag::GameData, Tag{0x05}, Tag{0xFF}};
+            bytes.front() = static_cast<std::uint8_t>(kTags[random() % std::size(kTags)]);
+            Send(bytes);
+        }
+
+        void Update()
+        {
+            ENetEvent event{};
+            while (enet_host_service(enet_.get(), &event, 0) > 0)
+            {
+                if (event.type == ENET_EVENT_TYPE_CONNECT)
+                {
+                    other_ = event.peer;
+                    connected_ = true;
+                }
+                else if (event.type == ENET_EVENT_TYPE_DISCONNECT)
+                {
+                    connected_ = false;
+                }
+                else if (event.type == ENET_EVENT_TYPE_RECEIVE)
+                {
+                    ++received;
+                    enet_packet_destroy(event.packet);
+                }
+            }
+        }
+
+        [[nodiscard]] bool Connected() const { return connected_; }
+        [[nodiscard]] std::uint16_t Port() const { return enet_->address.port; }
+        int received = 0;
+
+    private:
+        struct Destroy
+        {
+            void operator()(ENetHost* host) const { enet_host_destroy(host); }
+        };
+        std::unique_ptr<ENetHost, Destroy> enet_;
+        ENetPeer* other_ = nullptr;
+        bool connected_ = false;
+    };
 }
 
 TEST(LanSession, EveryoneKnowsWhoIsThere)
@@ -235,4 +317,81 @@ TEST(LanSearch, FindsAGameAndWhatItIs)
     EXPECT_EQ(ours.front().announce.freePlaces, 2);
     EXPECT_EQ(ours.front().announce.properties, properties);
     EXPECT_FALSE(ours.front().address.empty());
+}
+
+TEST(LanSession, AStrangersNonsenseDoesNotDisturbTheGame)
+{
+    const Pointer ann = HostGame();
+    const Pointer ben = JoinGame("Ben", *ann);
+    std::mt19937 random(1);
+    int visits = 0;
+    {
+        Stranger stranger;
+        for (int i = 0; i < 1500; ++i)
+        {
+            if (!stranger.Connected() && i % 20 == 0)
+            {
+                stranger.Connect(ann->Port()); // the host may have shown him out
+                ++visits;
+            }
+            if (random() % 10 == 0)
+            {
+                stranger.Send(Encode(Hello{{"Eve"}}));
+            }
+            stranger.SendNonsense(random);
+            stranger.Update();
+            ann->Update();
+            ben->Update();
+        }
+        EXPECT_GT(stranger.received, 0); // he was let in at least once, else this shows nothing
+    }
+    EXPECT_GT(visits, 1);
+    EXPECT_FALSE(ann->Ended());
+    EXPECT_FALSE(ben->Ended());
+
+    (void)ann->TakeReceived();
+    ben->Send({7, 7, 7}, true);
+    std::vector<Session::Received> got;
+    ASSERT_TRUE(UpdateUntil({ann.get(), ben.get()}, [&] {
+        for (auto& message : ann->TakeReceived())
+        {
+            got.push_back(std::move(message));
+        }
+        return !got.empty();
+    }));
+    EXPECT_EQ(got.front().sender, ben->LocalId());
+    EXPECT_EQ(got.front().bytes, (Bytes{7, 7, 7}));
+}
+
+TEST(LanSession, AHostsNonsenseDoesNotHarmTheGuest)
+{
+    Stranger host;
+    FoundGame game;
+    game.address = "127.0.0.1";
+    game.announce.port = host.Port();
+    auto joining = std::async(std::launch::async, [&] { return Session::Join("Ben", game); });
+    bool answered = false;
+    while (joining.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready)
+    {
+        host.Update();
+        if (host.received > 0 && !answered)
+        {
+            answered = true;
+            host.Send(Encode(Welcome{{1}, {{0, "Mallory", true}}, {}, State::Lobby}));
+        }
+    }
+    const Pointer ben = joining.get();
+    std::mt19937 random(2);
+    for (int i = 0; i < 3000; ++i)
+    {
+        host.SendNonsense(random);
+        host.Update();
+        ben->Update();
+        for (const Session::Received& message : ben->TakeReceived())
+        {
+            EXPECT_NE(message.sender, ben->LocalId());
+        }
+    }
+    EXPECT_FALSE(ben->Ended());
+    EXPECT_LE(ben->Players().size(), 256u);
 }
