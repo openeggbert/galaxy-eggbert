@@ -456,7 +456,7 @@ namespace GalaxyEggbert::Game
                 m_scene.SetPartMaterial(model.partMaterials != nullptr && i < model.partMaterials->size()
                                             ? &(*model.partMaterials)[i]
                                             : nullptr);
-                DrawModelPart(device, shader, part);
+                DrawModelPart(device, shader, part, m_scene.UltraActive());
                 if (model.counted)
                 {
                     m_statistics.modelTriangles += static_cast<long long>(part.mesh->TriangleCount());
@@ -540,9 +540,10 @@ namespace GalaxyEggbert::Game
         }
     }
 
-    void WorldRenderer::DrawModelPart(Render::Device& device, Render::Paint& paint, const Assets::ModelPart& part)
+    void WorldRenderer::DrawModelPart(Render::Device& device, Render::Paint& paint, const Assets::ModelPart& part,
+                                      bool smoother)
     {
-        const Render::Mesh* smooth = m_scene.UltraActive() ? SmoothPart(part) : nullptr;
+        const Render::Mesh* smooth = smoother ? SmoothPart(part) : nullptr;
         (smooth != nullptr ? *smooth : *part.mesh).Draw(device, paint);
     }
 
@@ -611,7 +612,7 @@ namespace GalaxyEggbert::Game
             {
                 continue;
             }
-            DrawModelPart(device, material, part); // Ultra: over the same smoother mesh, not inside it
+            DrawModelPart(device, material, part, m_scene.UltraActive()); // Ultra: over the same smoother mesh, not inside it
         }
         material.diffuse = diffuse;
         material.alpha = alpha;

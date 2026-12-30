@@ -90,7 +90,7 @@ namespace GalaxyEggbert::Game
                        const WorldRenderAssets& assets);
         void DrawModel(Render::Device& device, const SceneFrame& frame,
                        Render::Material& effect, const SceneModel& model);
-        void DrawModelPart(Render::Device& device, Render::Paint& paint, const Assets::ModelPart& part);
+        void DrawModelPart(Render::Device& device, Render::Paint& paint, const Assets::ModelPart& part, bool smoother);
         // Ultra's smoother model part (ModelSubdivision.hpp), made the first time it is asked for; nullptr
         // where it cannot be (the part is drawn as it is then).
         [[nodiscard]] const Render::Mesh* SmoothPart(const Assets::ModelPart& part);

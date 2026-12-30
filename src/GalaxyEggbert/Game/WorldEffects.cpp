@@ -339,7 +339,7 @@ namespace GalaxyEggbert::Game
                 {
                     continue;
                 }
-                DrawModelPart(device, *shader, part); // smoother, as the main pass draws it
+                DrawModelPart(device, *shader, part, true); // smoother, as the main pass will draw it
             }
         };
         if (assets.models != nullptr)
