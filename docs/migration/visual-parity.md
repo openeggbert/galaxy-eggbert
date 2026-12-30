@@ -34,7 +34,7 @@ Mesa's software renderer.
 | Golden frames, 5 levels | the web version in Chrome against the released 0.5.0 | same; Ultra with a steady clock, see below |
 | First three pictures of all 78 worlds, 5 levels | card, OpenGL 3.3 and ES 3.0 | same, 780 of 780 runs |
 | All 78 worlds played through, 5 levels, 27 020 pictures | card, OpenGL 3.3 | still running with the final program; an earlier one of the same day: 387 of 390 runs the same |
-| All 78 worlds played through | card, OpenGL ES 3.0 | Off, Low and High the same; Medium but for worlds 41 and 113, see below; Ultra still running |
+| All 78 worlds played through, 5 levels, 27 020 pictures | card, OpenGL ES 3.0 | 388 of 390 runs the same; the two others below. High and Ultra: no pixel different |
 | Menus, Setup, HUD, pause, cheats, editor | llvmpipe, OpenGL ES 3.0, Off and Medium | same, 81 pictures |
 | Menus, Setup, HUD, pause, cheats | llvmpipe, OpenGL 3.3 | same, 47 pictures |
 | Menus, Setup, HUD, cheats in windows of 1280x720 and 1000x1000 | llvmpipe, OpenGL 3.3 | same, but for one pixel by 1 of 255 in one picture |
@@ -45,7 +45,8 @@ Mesa's software renderer.
 | Editor | llvmpipe, OpenGL 3.3 | the highlighted cube differs, see below |
 
 The played worlds were compared with an allowance: a picture passes when at most 64 pixels differ, each by
-1 of 255. How much of it was used is in the table; High and Ultra needed none of it.
+1 of 255. High and Ultra needed none of it. In Off, Low and Medium 102 pixels in 84 of the 27 020 pictures made
+use of it, at most 5 in one picture; with OpenGL ES 3.0 the same number as with OpenGL 3.3.
 
 ## Where they differ
 
