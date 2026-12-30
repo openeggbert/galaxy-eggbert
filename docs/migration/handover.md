@@ -32,6 +32,8 @@ The game no longer needs CNA. This is what is missing, what nobody has looked at
 - On the web, leaving for another tab during a mission does not keep the mission, as in 0.5.0.
 - A tap shorter than one picture is lost, as in 0.5.0. It matters only at a few pictures a second.
 - Without a usable OpenGL the program ends with a message and an abort, not with a window that explains it.
+- On the AMD card with Low or Medium, about one picture in twelve thousand has a spot of a few pixels, with 0.5.0 too
+  ([visual-parity.md](visual-parity.md), *Where they differ*).
 - `src/GalaxyEggbert/Worlds/test_worlds.cpp` is in no build; it was not in the original's either.
 - `InteractionSystem.cpp`, `BlupiController.cpp` and the `GalaxyEggbertGame*.cpp` files are long. They were moved
   as they were, so that the behaviour could be compared line by line.

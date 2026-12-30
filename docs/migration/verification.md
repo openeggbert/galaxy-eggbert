@@ -22,12 +22,13 @@ State of 2026-12-30. "The original" is described in [baseline.md](baseline.md), 
 | What | Result |
 |---|---|
 | `ctest`, Linux, Release | PASS, 170 of 170 |
-| `ctest`, Linux, address and undefined-behaviour sanitizers | PASS, 168 of 168, and the two network tests added afterwards |
+| `ctest`, Linux, address and undefined-behaviour sanitizers | PASS, 170 of 170. GCC warns ten times there, inside its own `std::regex` |
 | `ctest`, Linux, clang 19, Debug | PASS, 168 of 168 (before those two), no warning in the game's code |
 | `ctest`, Windows program in Wine | PASS, 167 of 168; one is skipped there by itself (it needs a full disk) |
 | `ctest`, web, in Node | PASS, 37 of 37 |
 | The original's own `ctest` | PASS, 131 of 131 |
 | `tools/verify_golden_frames.sh`, `verify_golden_trace.sh` | PASS, 0 pixels different |
+| Whole worlds after the last change of the program (the setting `-fPIC` taken away, a default value) | repeated with OpenGL ES 3.0: High 78 of 78 the same, Medium 76, with world 41 as before and one spot in world 60 ([visual-parity.md](visual-parity.md)) |
 | Compiler warnings in the game's own code | none on Linux, Windows and the web |
 
 No test of the original was switched off. Those that tested CNA itself went with it.
@@ -69,7 +70,34 @@ in the packages.
 
 ## Speed and memory
 
-Not measured yet: it needs a computer that does nothing else.
+The menu and its demos in real time, 135 seconds, every picture drawn, with the card and OpenGL 3.3. The game shows
+60 pictures a second, one every 16.7 ms:
+
+| Level | Version | Middle | 99 % within | 99.9 % within | Longest | Pictures later than 20 ms |
+|---|---|---|---|---|---|---|
+| High | original | 16.7 ms | 19.0 ms | 25.0 ms | 82 ms | 24 of 7 967 |
+| High | new | 16.7 ms | 17.7 ms | 24.4 ms | 76 ms | 9 of 8 022 |
+| Ultra | original | 16.8 ms | 18.7 ms | 22.3 ms | 286 ms | 19 of 7 857 |
+| Ultra | new | 16.7 ms | 17.6 ms | 25.1 ms | 241 ms | 9 of 7 991 |
+
+The longest is the loading of a world, in Ultra mostly the light from around it (`BakeGlobalIllumination`). The
+next ones, about 26 ms, are the moments when a treasure is taken and the whole world is searched for doors to open.
+
+World 34 played as fast as it goes (`tools/measure_builds.py`, the middle of three rounds), OpenGL 3.3; world 11 and
+OpenGL ES 3.0 give the same picture:
+
+| Level | Version | First picture after | A picture, middle | 99 % within | Most memory |
+|---|---|---|---|---|---|
+| Off | original | 1.8 s | 3.4 ms | 10.6 ms | 605 MB |
+| Off | new | 1.2 s | 1.7 ms | 8.8 ms | 180 MB |
+| High | original | 2.1 s | 7.3 ms | 15.2 ms | 643 MB |
+| High | new | 1.3 s | 3.5 ms | 14.6 ms | 233 MB |
+| Ultra | original | 3.4 s | 13.4 ms | 25.2 ms | 1 295 MB |
+| Ultra | new | 2.4 s | 11.2 ms | 23.4 ms | 286 MB |
+
+In this fast play the new version loads the last world more slowly (0.31 against 0.19 s in Ultra). The card is
+busier then (96 against 83 %) and the processor's clock lower; in real time, above, it is not so. The computer
+was not quite idle, so take the numbers as a comparison of the two versions, not as exact values.
 
 ## No old library is left
 
@@ -109,7 +137,7 @@ needed.
 | MetaGL as a pinned submodule, used by a fresh clone | holds | `.gitmodules`; v0.4.2, `52d12d09` |
 | Every feature and asset kept | holds **but for internet play through a server** (*open*) | [handover.md](handover.md); no asset was changed |
 | The same behaviour, shown by tests | holds | traces, sounds and ends of all worlds; the tests |
-| The same pictures at every level, differences explained | holds | [visual-parity.md](visual-parity.md) |
+| The same pictures at every level, differences explained | holds, but for rare spots of a few pixels on the card, seen with both versions and not explained for certain | [visual-parity.md](visual-parity.md) |
 | Saves, worlds, recordings, network games | holds | above, *The game against the original* |
 | Linux and the web built and run | holds | *Platforms* |
 | Windows and Android: their state told as it is | Wine and a virtual phone only; real ones *open* | *Platforms*, *Not run* |
