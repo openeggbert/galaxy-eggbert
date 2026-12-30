@@ -44,6 +44,6 @@ cmake -S . -B build-cna-opengles3 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCNA_GRAP
 - `tools/verify_golden_frames.sh` and `tools/verify_golden_trace.sh`: passed.
 - Its pictures are the same from run to run at every quality level, Ultra too, on the graphics card
   and on llvmpipe, once both runs are given the same random numbers
-  (`tools/fixed_random_device.cpp`). So a comparison may ask for equality. The web version's Ultra is
-  the one exception: there two runs of the original differ (see [visual-parity.md](visual-parity.md)).
+  (`tools/fixed_random_device.cpp`). So a comparison may ask for equality. The web version's Ultra needs a
+  steady clock for it as well (see [visual-parity.md](visual-parity.md)).
 - The web version compared with is the released 0.5.0, as it is on galaxyeggbert.com.

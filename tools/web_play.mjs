@@ -24,7 +24,10 @@
 //     "get /a.png"        writes that file of the game's into the output folder
 //
 // GAME_ARGS="--golden-capture ..." and GAME_ENV="GALAXY_EFFECTS=ultra ..." start the game with these, as
-// on the other systems.
+// on the other systems. STEADY_CLOCK=1 lets the page's time go on by a sixtieth of a second with every picture,
+// however long it took: then every run draws the same pictures. Ultra moves each picture by its own fraction of
+// a pixel, so two versions agree only when they have drawn equally many: SKIP_PICTURES=1 leaves one out at the
+// start (0.5.0 draws one less than the versions after it).
 //
 // Node from the Emscripten SDK is enough; CHROME names another browser than google-chrome, CHROME_FLAGS
 // other settings than those by which Chrome draws with a Linux computer's graphics card. The sound is off.
@@ -245,6 +248,23 @@ try {
             module.arguments = ${args};
             module.preRun = [].concat(module.preRun ?? [], () => { Object.assign(ENV, ${variables}); });
         } }); }` });
+    if (process.env.STEADY_CLOCK === '1') await send('Page.addScriptToEvaluateOnNewDocument', { source: `{
+        const next = window.requestAnimationFrame.bind(window);
+        let time = 0, asked = 0, pictures = 0, picture;
+        window.requestAnimationFrame = draw => next(shown => {
+            if (shown !== picture) {
+                picture = shown;
+                ++pictures;
+                const skip = pictures > 20 && pictures <= 20 + ${Number(process.env.SKIP_PICTURES ?? 0)};
+                time += (skip ? 2 : 1) * (1000 / 60 + 0.001);
+                asked = 0;
+            }
+            draw(time);
+        });
+        // Whoever waits for the time to pass, asking again and again, is not kept for ever.
+        performance.now = () => ++asked > 100000 ? ++time : time;
+        const started = Date.now();
+        Date.now = () => started + Math.floor(performance.now()); }` });
     await send('Page.navigate', { url: page });
     for (const step of steps) {
         const [name, ...rest] = step.split(' ');

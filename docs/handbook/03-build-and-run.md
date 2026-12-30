@@ -78,7 +78,13 @@ it asks for the preferred one and takes the other when the computer does not hav
 one build is enough to try both. The log's second line says what it got.
 
 **ANGLE** (OpenGL ES over Direct3D, Vulkan or Metal) needs nothing in the build: put its `libEGL` and
-`libGLESv2` where the system's loader finds them first and ask for `gles3`. Nobody has tried it yet.
+`libGLESv2` where the system's loader finds them first and ask for `gles3`. On Linux, SDL can be told where they
+are instead (tried on 2026-12-30, [verification.md](../migration/verification.md#angle)):
+
+```bash
+GALAXY_GRAPHICS=gles3 SDL_VIDEO_FORCE_EGL=1 SDL_EGL_LIBRARY=<folder>/libEGL.so \
+SDL_OPENGL_LIBRARY=<folder>/libGLESv2.so ./GalaxyEggbert
+```
 
 ## Build-hygiene rules
 
