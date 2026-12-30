@@ -81,7 +81,7 @@ namespace GalaxyEggbert::Platform
         if (!open)
         {
             SDL_QuitSubSystem(SDL_INIT_VIDEO);
-            throw std::runtime_error("OpenGL ES 3.0 or OpenGL 3.3 is needed, but the graphics driver offers neither:" +
+            throw std::runtime_error("The graphics driver does not offer the OpenGL the game needs (OpenGL 3.3 or OpenGL ES 3.0):" +
                                      error);
         }
         const metagl::Capabilities& card = metagl::GetCapabilities();

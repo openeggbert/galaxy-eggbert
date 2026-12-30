@@ -122,8 +122,8 @@ TEST(BlockMetadataTest, GenericBitGetterReturnsExpectedValues) {
 TEST(BlockMetadataTest, GenericBitGetterRejectsInvalidIndex) {
     const BlockMetadata metadata;
 
-    EXPECT_THROW(metadata.bit(4), std::out_of_range);
-    EXPECT_THROW(metadata.bit(255), std::out_of_range);
+    EXPECT_THROW((void)metadata.bit(4), std::out_of_range);
+    EXPECT_THROW((void)metadata.bit(255), std::out_of_range);
 }
 
 TEST(BlockMetadataTest, GenericSetBitSetsAndClearsSelectedBits) {

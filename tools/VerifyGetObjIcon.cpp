@@ -124,7 +124,7 @@ int main()
 
     // Independently checked against mobile-eggbert Tables.cpp:1578-1590;
     // ScaleDiv(1) is 1 at the original 20 Hz (Decor.cpp:8254).
-    for (const auto [phase, icon] : std::vector<std::pair<int, int>>{
+    for (const auto& [phase, icon] : std::vector<std::pair<int, int>>{
              {0, 253}, {1, 252}, {2, 254}, {5, 255}, {50, 253}, {99, 255}, {100, 253}})
     {
         check(GetObjIcon(ObjectType::ObjectType56, phase) == icon,

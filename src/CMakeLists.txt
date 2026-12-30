@@ -181,11 +181,6 @@ target_sources(GalaxyEggbert PRIVATE
     GalaxyEggbert/App/NetSession.cpp)
 target_link_libraries(GalaxyEggbert PRIVATE galaxy_game SDL3::SDL3)
 
-if(MINGW)
-    # A single .exe that needs no compiler's DLLs beside it.
-    target_link_options(GalaxyEggbert PRIVATE -static)
-endif()
-
 if(EMSCRIPTEN)
     set(_ge_web "${PROJECT_SOURCE_DIR}/cmake/web")
     set_target_properties(GalaxyEggbert PROPERTIES

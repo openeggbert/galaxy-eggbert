@@ -51,6 +51,11 @@ if(EMSCRIPTEN)
     add_link_options(-sSTACK_SIZE=4MB -sALLOW_MEMORY_GROWTH=1)
 endif()
 
+if(MINGW)
+    # The programs need no DLL of the compiler beside them.
+    add_link_options(-static)
+endif()
+
 include(CTest) # the option BUILD_TESTING
 
 # --- Options --------------------------------------------------------------------------------------

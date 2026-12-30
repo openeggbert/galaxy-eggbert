@@ -7,5 +7,6 @@ mortal
 wander 6000 seed 1 until phase != Play
 wait 3000
 hash
-wait 60
+# The others may be a little behind her, their worlds loaded later: the game goes on until they are done.
+wait 600
 end

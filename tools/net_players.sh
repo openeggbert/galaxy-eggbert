@@ -50,7 +50,8 @@ run() { # <name> <mode> <script> [log name]
     for d in Content avatars3d textures3d worlds3d; do ln -sfn "$repo/$d" "$dir/$d"; done
     local program=(./GalaxyEggbert) userdir="$dir" video=x11 script="$3"
     if [[ " ${NET_WINDOWS_PLAYERS:-} " == *" $1 "* ]]; then
-        for f in "$NET_WINDOWS"/GalaxyEggbert.exe "$NET_WINDOWS"/*.dll; do rm -f "$dir/$(basename "$f")"; ln "$f" "$dir/"; done
+        rm -f "$dir/GalaxyEggbert.exe"
+        ln "$NET_WINDOWS/GalaxyEggbert.exe" "$dir/"
         program=(wine GalaxyEggbert.exe)
         userdir="Z:${dir//\//\\}"
         script="Z:${script//\//\\}"
