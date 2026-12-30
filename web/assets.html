@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -126,8 +126,8 @@
     <li><code>rd4_to_gltf.py</code> converts one animated scene into a skinned glTF (<code>gltf.py</code> writes it), one joint per scene object.</li>
     <li><code>scene_render.py</code>, <code>render_cna.py</code> and <code>verify_sprites.py</code> render with the original game camera and compare with the
       sprite icons by silhouette IoU (intersection over union).</li>
-    <li><code>export_cna_avatar.py</code> runs CNA's own converter (<code>tools/avatar_asset_pipeline/convert_avatar.py</code> in the CNA repository)
-      to write CNA's <code>SkinnedModelEXT</code> directory, then fixes winding and per-part colours and textures.</li>
+    <li><code>export_model.py</code> writes the folder the game reads: the mesh in parts, the bones, the clips, colours
+      and textures. Its first lines describe the files.</li>
   </ol>
   <ul>
     <li><strong>Blupi</strong>: <code>match_icons.py</code> finds the scene frame each icon of <code>blupi.png</code> came from;
@@ -141,7 +141,7 @@
       <code>saw_upper_half.py</code>, <code>lower_spheres.py</code>.</li>
   </ul>
   <p>
-    These tools need sibling checkouts: the original scenes (<code>speedyblupi-data</code>), Mobile Eggbert's sheets and CNA. Without them
+    These tools need sibling checkouts: the original scenes (<code>speedyblupi-data</code>) and Mobile Eggbert's sheets. Without them
     you can still build, play and test the game, but not regenerate models.
   </p>
 
@@ -181,7 +181,7 @@
     <li>The models are generated from the original Ray Dream scenes, which the repository labels "GPLv3, &copy; Daniel Roux &amp; EPSITEC SA".</li>
     <li>The music's MIDI source and the soundfont used for rendering are not recorded.</li>
     <li>The fox placeholder's rig and animation are CC BY 4.0 and need attribution (recorded in its README).</li>
-    <li>Engine dependencies are sibling checkouts, not vendored: CNA (Ms-PL), cna-engine, easy-gl, sharp-runtime (MIT), SDL3 and SDL3_mixer (zlib).</li>
+    <li>The libraries are git submodules in <code>third_party/</code>: MetaGL and ENet (MIT), SDL3 and SDL3_mixer (zlib).</li>
   </ul>
   <p>
     The open questions are listed in <code>docs/provenance/README.md</code> and <code>licences.md</code>; per-asset detail is in

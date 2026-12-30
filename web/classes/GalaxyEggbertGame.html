@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GalaxyEggbertGame — Galaxy Eggbert Docs</title>
-<meta name="description" content="GalaxyEggbertGame is the XNA Game subclass that hosts Galaxy Eggbert: phases, the fixed 1/60 s tick, mission loading, drawing, cheats, demos and the editor hand-off.">
+<meta name="description" content="GalaxyEggbertGame is the class that runs Galaxy Eggbert: phases, the fixed 1/60 s tick, mission loading, drawing, cheats, demos and the editor hand-off.">
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -67,11 +67,11 @@
 <main id="content">
   <div class="breadcrumb"><a href="../index.html">Home</a> <span>/</span> <a href="index.html">Classes</a> <span>/</span> GalaxyEggbertGame</div>
   <h1>GalaxyEggbertGame</h1>
-  <p class="subtitle">The application host: one XNA <code>Game</code> that owns every subsystem, runs the phases and the fixed 60 Hz tick, and draws each frame.</p>
+  <p class="subtitle">The program's one large class: it owns every subsystem, runs the phases and the fixed 60 Hz tick, and draws each frame.</p>
 
   <h2>Location</h2>
   <table>
-    <tr><th>Header</th><td><code>src/GalaxyEggbertCNA/GalaxyEggbertGame.hpp</code></td></tr>
+    <tr><th>Header</th><td><code>src/GalaxyEggbert/App/GalaxyEggbertGame.hpp</code></td></tr>
     <tr><th>Sources</th><td>
       <code>GalaxyEggbertGame.cpp</code> (input capture, cheats, vehicles, death and pickup resolution, music),
       <code>GalaxyEggbertGameUpdate.cpp</code> (<code>Update</code>, <code>UpdateTick</code> and its stages),
@@ -79,16 +79,16 @@
       <code>GalaxyEggbertGameScene.cpp</code> (<code>BuildSceneFrame</code>: what the 3D world draws),
       <code>GalaxyEggbertGameLoad.cpp</code> (<code>LoadContent</code>, world presentation),
       <code>GalaxyEggbertGameMissions.cpp</code> (missions, phases, editor and galaxy worlds, autoplay steps),
-      <code>GalaxyEggbertGameDemo.cpp</code> (resume log, main-menu demos, recordings) &mdash; all in <code>src/GalaxyEggbertCNA/</code>.
+      <code>GalaxyEggbertGameDemo.cpp</code> (resume log, main-menu demos, recordings) &mdash; all in <code>src/GalaxyEggbert/App/</code>.
       Shared file-local helpers: <code>GameHelpers.hpp</code>, <code>GameInternal.hpp</code>. Entry point: <code>main.cpp</code>.</td></tr>
-    <tr><th>Namespace</th><td><code>GalaxyEggbert::CNA</code></td></tr>
-    <tr><th>Base class</th><td><code>Microsoft::Xna::Framework::Game</code> (CNA)</td></tr>
-    <tr><th>Engine dependency</th><td>Yes: CNA (graphics, audio, input, windowing) and cna-engine (<code>Camera</code>, debug drawing). This is the only class tree that is allowed to know about the platform.</td></tr>
+    <tr><th>Namespace</th><td><code>GalaxyEggbert::App</code></td></tr>
+    <tr><th>Base class</th><td>None</td></tr>
+    <tr><th>Engine dependency</th><td>Yes: the window, <code>Render</code>, <code>Input</code> and <code>Audio</code>. It is the only class that sees all of them.</td></tr>
   </table>
   <p>Until 2026-11-09 nearly all of this lived in one <code>GalaxyEggbertGame.cpp</code> of about 8&nbsp;400 lines; it was then split by topic into the seven files above (a refactor only). Older pages called the class <code>GalaxyEggbertCnaGame</code>.</p>
 
   <h2>Purpose</h2>
-  <p><code>GalaxyEggbertGame</code> is the glue between the engine-independent game code and CNA. It loads the content, owns the
+  <p><code>GalaxyEggbertGame</code> is the glue between the game's rules and the window, pictures, sound and input. It loads the content, owns the
   world (<a href="WorldRuntime.html">WorldRuntime</a>), Blupi (<a href="BlupiController.html">BlupiController</a>), the objects'
   rules (<a href="InteractionSystem.html">InteractionSystem</a>), the renderers, the HUD, sound, menus, save data and the editor,
   and calls them in a fixed order once per 1/60&nbsp;s step. It decides which <em>phase</em> the game is in (menus, Play, Pause,
@@ -106,12 +106,11 @@
   </ul>
   <h3>Used by</h3>
   <ul>
-    <li><code>src/GalaxyEggbertCNA/main.cpp</code> only: it picks the player's folder, creates one instance, applies the command-line flags and calls <code>Run()</code>.</li>
+    <li><code>src/GalaxyEggbert/App/main.cpp</code> only: it picks the player's folder, creates one instance, applies the command-line flags and calls <code>Run()</code>.</li>
   </ul>
 
   <h2>Key members</h2>
-  <p>The public interface is small: the XNA overrides plus the start-up switches that <code>main.cpp</code> sets before
-  <code>Run()</code>. The rest of the header (about 1&nbsp;500 lines) is private state and helpers; the table names a selection of
+  <p>The public interface is small: <code>Run()</code> and the start-up switches that <code>main.cpp</code> sets before it. The rest of the header (about 1&nbsp;500 lines) is private state and helpers; the table names a selection of
   both, verified against <code>GalaxyEggbertGame.hpp</code> as of 2026-11-10.</p>
   <table>
     <tr><th>Member</th><th>Signature</th><th>What it does</th></tr>
@@ -196,7 +195,7 @@ if (terrainRenderer_ &amp;&amp; UpdateTickWorld(dt, simDt, padPlayInput, inputPa
   <h2>Rules and invariants</h2>
   <ul>
     <li><strong>Platform code stays here.</strong> Android asset copying (<code>AndroidAssets.cpp</code>), Emscripten storage and the
-      executable hash for the resume log's build identity live in <code>src/GalaxyEggbertCNA/</code>; the game and editor layers below do
+      executable hash for the resume log's build identity live in <code>src/GalaxyEggbert/App/</code>; the game and editor layers below do
       not know which platform they run on.</li>
     <li><strong>Determinism.</strong> The tick is a fixed 1/60&nbsp;s; randomness comes from <code>InteractionSystem</code>'s generator,
       seeded per mission and recorded in the resume log and demos. Wall-clock time paces frames and drives the menu's demo idle
@@ -222,7 +221,7 @@ if (terrainRenderer_ &amp;&amp; UpdateTickWorld(dt, simDt, padPlayInput, inputPa
   <h2>Related pages</h2>
   <ul>
     <li><a href="../architecture.html">Architecture</a> and <a href="../game-loop.html">Game Loop</a></li>
-    <li><a href="../internals/startup.html">Startup</a> and <a href="../engine-integration.html">Engine Integration</a></li>
+    <li><a href="../internals/startup.html">Startup</a> and <a href="../engine-integration.html">Foundations</a></li>
     <li><a href="../rendering.html">Rendering</a>, <a href="../input.html">Input</a>, <a href="../save-system.html">Save Data &amp; Resume</a></li>
     <li><a href="../cheats.html">Cheats &amp; Diagnostics</a>, <a href="../running.html">Running the Game</a></li>
     <li><a href="WorldRuntime.html">WorldRuntime</a>, <a href="BlupiController.html">BlupiController</a>, <a href="InteractionSystem.html">InteractionSystem</a>, <a href="WorldEditor.html">WorldEditor</a></li>

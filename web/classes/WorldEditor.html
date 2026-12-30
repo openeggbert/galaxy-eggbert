@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -74,7 +74,7 @@
     <tr><th>Header</th><td><code>src/GalaxyEggbert/Editor/WorldEditor.hpp</code></td></tr>
     <tr><th>Sources</th><td><code>src/GalaxyEggbert/Editor/WorldEditor.cpp</code> (browser, session, drawing), <code>src/GalaxyEggbert/Editor/WorldEditorUpdate.cpp</code> (per-frame input, camera, aiming, placement, history)</td></tr>
     <tr><th>Namespace</th><td><code>GalaxyEggbert::Editor</code></td></tr>
-    <tr><th>Engine dependency</th><td>Uses CNA (XNA <code>KeyboardState</code>, <code>MouseState</code>, <code>GraphicsDevice</code>) and cna-engine (<code>Camera</code>, <code>DebugDraw</code>). It does not own a <code>WorldRuntime</code>: the host loads or creates the world and passes the <code>World</code> in every frame.</td></tr>
+    <tr><th>Engine dependency</th><td>Uses <code>Input</code> (<code>KeyboardState</code>, <code>MouseState</code>) and <code>Render</code> (<code>Device</code>, <code>Camera</code>, <code>Lines</code>). It does not own a <code>WorldRuntime</code>: the host loads or creates the world and passes the <code>World</code> in every frame.</td></tr>
   </table>
 
   <h2>Purpose</h2>
@@ -103,7 +103,7 @@
   <p><strong>Used by</strong>: <a href="GalaxyEggbertGame.html">GalaxyEggbertGame</a> (member <code>worldEditor_</code>) and the editor verifiers in <code>tools/</code>.</p>
 
   <h2>Key members</h2>
-  <p>A selection of the public API of <code>WorldEditor.hpp</code>, as of 2026-11-10. XNA and cna-engine namespaces are left out of the signatures for space.</p>
+  <p>A selection of the public API of <code>WorldEditor.hpp</code>, as of 2026-11-10. The namespaces are left out of the signatures for space.</p>
   <table>
     <tr><th>Member</th><th>Signature</th><th>What it does</th></tr>
     <tr><td><code>EnterBrowser</code></td><td><code>void EnterBrowser(int gamerSlot)</code></td><td>Starts browsing for player 0-2: seeds slot 1 from the showcase world and a free slot from the gallery world, rescans both screens.</td></tr>
@@ -112,7 +112,7 @@
     <tr><td><code>UpdateBrowsing</code></td><td><code>BrowserRequest UpdateBrowsing(const MouseState&amp; mouse, int viewportWidth, int viewportHeight, bool backPressed = false)</code></td><td>Drives the active screen. Returns a <code>BrowserRequest</code>: <code>shouldOpen</code>/<code>openPath</code>, <code>shouldCreateNew</code>/<code>createPath</code>, <code>galaxyMission</code>, <code>galaxyImported</code>, <code>shouldReturnToMenu</code>. The host does the loading.</td></tr>
     <tr><td><code>ExitBrowser</code>, <code>EnterEditing</code></td><td><code>void ExitBrowser() noexcept</code>, <code>void EnterEditing(float startX, float startY, float startZ) noexcept</code></td><td>Leave browsing; reset the camera (render space) and the session state, including the undo history.</td></tr>
     <tr><td><code>SetWorldPath</code>, <code>GetWorldPath</code></td><td><code>void SetWorldPath(std::filesystem::path path) noexcept</code>, <code>const std::filesystem::path&amp; GetWorldPath() const noexcept</code></td><td>The file that Enter saves and the dice play-tests.</td></tr>
-    <tr><td><code>Update</code></td><td><code>void Update(const KeyboardState&amp; keyboard, const MouseState&amp; mouse, float dt, int viewportWidth, int viewportHeight, CnaEngine::Graphics::Camera&amp; camera, Worlds::World&amp; world, const Navigation&amp; navigation = {})</code></td><td>One editing frame: camera, palette, aim, then the first handler that takes the input (extended selection, clipboard, placement, removal, save/undo/stop, box fill, background, music, turn, variant, object editing).</td></tr>
+    <tr><td><code>Update</code></td><td><code>void Update(const KeyboardState&amp; keyboard, const MouseState&amp; mouse, float dt, int viewportWidth, int viewportHeight, Render::Camera&amp; camera, Worlds::World&amp; world, const Navigation&amp; navigation = {})</code></td><td>One editing frame: camera, palette, aim, then the first handler that takes the input (extended selection, clipboard, placement, removal, save/undo/stop, box fill, background, music, turn, variant, object editing).</td></tr>
     <tr><td><code>ConsumeNeedsPresentationRebuild</code></td><td><code>bool ConsumeNeedsPresentationRebuild() noexcept</code></td><td>True once after an edit changed the world; the host rebuilds the presentation.</td></tr>
     <tr><td><code>ConsumePlayTestRequested</code></td><td><code>bool ConsumePlayTestRequested() noexcept</code></td><td>True once after the dice saved the world, but only after the save's thumbnail was taken.</td></tr>
     <tr><td><code>ConsumeThumbnailRequest</code></td><td><code>std::filesystem::path ConsumeThumbnailRequest() noexcept</code></td><td>The PNG the host writes the editor's view to after drawing this frame; empty when none.</td></tr>
@@ -131,7 +131,7 @@
     <li>The main menu's Galaxy button when the player's galaxy has no main hub yet (<code>StartGalaxy()</code>), or the world screen's Galaxy button: the galaxy screen.</li>
     <li>The <code>xnjttjpo</code> cheat typed in Play (<code>OpenMissionInEditor()</code>): for a campaign world <code>BeginOutsideSession(CampaignBackupsDir(), CampaignEditsDir())</code> after keeping the shipped original; for a galaxy world backups stay beside the file. Stop returns to the mission, which restarts from its beginning with what was saved.</li>
   </ul>
-  <p>Each tick in the <code>Editor</code> phase the host either drives the browser and acts on its request, or runs an editing frame and acts on the editor's one-shot signals (from <code>src/GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp</code>, shortened):</p>
+  <p>Each tick in the <code>Editor</code> phase the host either drives the browser and acts on its request, or runs an editing frame and acts on the editor's one-shot signals (from <code>src/GalaxyEggbert/App/GalaxyEggbertGameUpdate.cpp</code>, shortened):</p>
   <pre><code>if (worldEditor_.IsBrowsing())
 {
     const auto request = worldEditor_.UpdateBrowsing(

@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html" class="active">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -69,18 +69,17 @@
   <p class="subtitle">How a frame is drawn: the simulation is read into a <code>SceneFrame</code> draw list, <code>WorldRenderer</code> draws it, the HUD goes on top (as of 2026-11-10).</p>
 
   <p>
-    There is one renderer. It is built on CNA's XNA 4.0 graphics API with cna-engine's helpers
-    (<code>MeshBuilder</code>, <code>GpuMesh</code>, <code>TextureAtlas</code> rectangles); see
-    <a href="engine-integration.html">Engine Integration</a>. Everything that changes how the game looks is
+    There is one renderer. It is built on the small classes in <code>src/GalaxyEggbert/Render/</code>
+    (<a href="engine-integration.html">Foundations</a>), the only code that calls OpenGL. Everything that changes how the game looks is
     presentation only: the simulation never reads anything back from the renderer. This page is the
     technical view; <a href="graphics.html">3D Effects &amp; Graphics</a> describes what a player sees and sets.
   </p>
 
   <h2>A frame, step by step</h2>
-  <p><code>GalaxyEggbertGame::DrawFrame()</code> in <code>src/GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp</code>:</p>
+  <p><code>GalaxyEggbertGame::DrawFrame()</code> in <code>src/GalaxyEggbert/App/GalaxyEggbertGameDraw.cpp</code>:</p>
   <ol>
     <li><strong>Clear</strong> colour and depth to dark navy RGB(0, 35, 98), the corner colour of the menu pictures.</li>
-    <li><strong>Build the draw list</strong>: <code>BuildSceneFrame()</code> (<code>src/GalaxyEggbertCNA/GalaxyEggbertGameScene.cpp</code>).
+    <li><strong>Build the draw list</strong>: <code>BuildSceneFrame()</code> (<code>src/GalaxyEggbert/App/GalaxyEggbertGameScene.cpp</code>).
       Skipped where no world is shown: the Wait and Init phases (unless the title scene is behind the menu),
       both Setup screens and the editor's slot browser.</li>
     <li><strong>Shadow map</strong> (effects High and up): <code>WorldRenderer::RenderShadowMap()</code> draws the casters from the sun into their own targets.</li>
@@ -92,8 +91,8 @@
     <li><strong>Captures</strong>: <code>DrawFrameCaptures()</code> (screenshots, editor thumbnails, autoplay shots, golden frames).</li>
   </ol>
   <p>
-    The game draws on CNA's 800&nbsp;&times;&nbsp;480 logical surface, which CNA scales to the window. Only Ultra
-    draws the world at the window's own pixels; the HUD stays on the logical surface. The simulation steps 60
+    The game draws on a logical surface of 800&nbsp;&times;&nbsp;480, fitted into the window at the window's own pixels
+    (<code>Render/ScreenLayout.hpp</code>). The Medium and High effects are computed at 800&nbsp;&times;&nbsp;480, Ultra's at the window's own pixels. The simulation steps 60
     times a second; at the Setup's higher frame rates (120, 144, 240) the camera, Blupi, moving objects and
     particles are interpolated between steps.
   </p>
@@ -195,8 +194,8 @@
 
   <h2>3D models</h2>
   <p>
-    All models are CNA <code>SkinnedModelEXT</code> directories drawn with one <code>SkinnedEffect</code> (or the effects'
-    model shader). They are converted from the original Ray Dream scenes (<a href="assets.html">Assets &amp; Tools</a>).
+    All models are folders read by <code>Assets::SkinnedModel</code> and drawn with the standard <code>Material</code> (or the
+    effects' model shader). They are converted from the original Ray Dream scenes (<a href="assets.html">Assets &amp; Tools</a>).
   </p>
   <ul>
     <li><strong>Models in the terrain</strong> (<code>BlockModels.hpp</code>): the fans, the vanishing saucer, the crusher, the slime
@@ -226,8 +225,8 @@
   <h2>Effect levels, technically</h2>
   <p>
     The Setup's "3D effects" (<code>effectsLevel=0..4</code>, off by default; <code>GALAXY_EFFECTS=0-4|off|low|medium|high|ultra</code>)
-    sets <code>SceneEffects</code>. Shaders are GLSL 3.30 or GLSL ES 3.00 compiled at run time through CNA's
-    <code>ShaderEffect</code>; where they do not compile, that part falls back to the stock effects by itself.
+    sets <code>SceneEffects</code>. Shaders are GLSL 3.30 or GLSL ES 3.00 compiled when the game runs (<code>Render::Shader</code>); where one does not compile, that part falls back to the
+    standard material by itself.
   </p>
   <table>
     <tr><th>Level</th><th>Adds</th><th>Code</th></tr>

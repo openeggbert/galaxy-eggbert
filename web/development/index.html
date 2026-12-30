@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -99,7 +99,7 @@
   <h2>Branches and workflow</h2>
   <ul>
     <li><code>develop</code> is the working branch; <code>master</code> is the main branch. CI
-      (<code>.github/workflows/cna-ci.yml</code>) builds and tests on pushes and pull requests to either;
+      (<code>.github/workflows/ci.yml</code>) builds and tests on pushes and pull requests to either;
       changes that touch only <code>web/</code> (this website) are ignored by it.</li>
     <li>One discrete task per commit, with the checks that apply run first
       (<a href="testing.html">Testing &amp; QA</a>, "Which checks for which change"). Stage by path, so
@@ -140,15 +140,12 @@
 
   <h2>Repository boundaries</h2>
   <ul>
-    <li>The sibling repositories (<code>cna</code>, <code>cna-engine</code>, <code>easy-gl</code>,
-      <code>sharp-runtime</code>, <code>meta-gl</code>, <code>mobile-eggbert</code>) are not modified from
-      here unless a task is explicitly scoped to them. A defect found there is written down as an
-      upstream bug (below); a bug in cna-engine that blocks the game is fixed in cna-engine, with a test,
-      rather than worked around here.</li>
+    <li><code>mobile-eggbert</code>, the reference, and the libraries in <code>third_party/</code> are not modified from here. A
+      defect found there is written down as an upstream bug (below).</li>
     <li><code>InteractionSystem</code> stays free of controller, camera and graphics dependencies; it
       reports events and requests (<a href="../classes/InteractionSystem.html">InteractionSystem</a>).</li>
     <li>The engine-independent model (<code>include/GalaxyEggbert/</code>,
-      <code>src/GalaxyEggbert/Worlds/</code>) has no CNA or cna-engine includes.</li>
+      <code>src/GalaxyEggbert/Worlds/</code>) has no graphics, sound or SDL includes.</li>
     <li>No backend-specific branches in game logic. Reuse existing engine-independent code and its tests
       before re-deriving math or reference behaviour (<code>missing.md</code> records cases where that
       was missed).</li>
@@ -178,16 +175,14 @@
   comments also cite task ids of <code>plan.md</code> (<code>E3D-MIG-</code>, <code>BB3D-</code>,
   <code>INFRA-</code>, <code>TEST-</code>, <code>EDITOR-</code>...).</p>
 
-  <h2>Bugs in sibling repositories: <code>upstream_bugs.md</code></h2>
-  <p>A defect found in CNA, cna-engine, easy-gl, sharp-runtime or a data repository goes at the end of
+  <h2>Bugs in the libraries: <code>upstream_bugs.md</code></h2>
+  <p>A defect found in a library or a data repository goes at the end of
   <code>upstream_bugs.md</code> as the next <code>UB-NNN</code>, in English: repository, file and line,
   the date and how it was found; the problem, a minimal reproduction and the suggested fix; the
   workaround used here, if any; and the status. When it is fixed upstream, the entry stays, the fixing
-  commit is added, and the workaround is removed only after re-verifying. As of 2026-11-10 the file holds
-  UB-001 to UB-010, all marked fixed upstream (UB-005 in cna-engine, the others in CNA).</p>
-  <p>CI checks out the siblings at pinned revisions. After verifying a build against newer siblings,
-  <code>python3 tools/ci_pin_siblings.py</code> updates the pins (<code>--check</code> reports drift
-  without writing).</p>
+  commit is added, and the workaround is removed only after re-verifying. UB-001 to UB-014 are about CNA, the engine used until 0.5.0, and are kept as history.</p>
+  <p>A newer version of a library is a commit of its own: check out the release in <code>third_party/</code>, build, run
+  every check, then commit the submodule and the version in <code>packaging/THIRD_PARTY.txt</code>.</p>
 
   <h2>Commit messages</h2>
   <p>The history uses conventional subjects, <code>type(scope): subject</code>, in English, usually under

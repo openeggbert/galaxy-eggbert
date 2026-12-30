@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -80,7 +80,7 @@
     <tr><td><a href="../classes/BlockDefinitionRegistry.html">BlockDefinitionRegistry</a></td><td>block type = icon in <code>object-m.png</code>, 0-440</td><td><code>include/GalaxyEggbert/BlockDefinitionRegistry.hpp</code>, <code>src/GalaxyEggbert/BlockDefinitionRegistry.cpp</code></td></tr>
     <tr><td><a href="../classes/ObjectDefinitionRegistry.html">ObjectDefinitionRegistry</a></td><td><code>Def::ObjectType</code>, 0-203</td><td><code>src/GalaxyEggbert/Game/ObjectDefinitionRegistry.hpp</code>, <code>.cpp</code></td></tr>
   </table>
-  <p>Both are built once in their constructor, are free of CNA types, and are read through
+  <p>Both are built once in their constructor, are free of graphics types, and are read through
   <code>GetBlockDefinition(type)</code> and <code>GetObjectDefinition(type)</code>. Consumers must not keep
   parallel lists of type numbers; that was the point of centralising them (July 2026) and of the final object
   audit, which left only distinct state machines and explicitly scoped cheat commands as code branches.</p>
@@ -176,9 +176,9 @@ for (const auto icon : kSolidIn3DDecor)
   </ul>
 
   <h3>Refresh the CSV and run the guards</h3>
-  <pre><code>cmake --build build-cna-opengl3 --target DumpBlockDefinitions VerifyDefinitionRegistries
-build-cna-opengl3/DumpBlockDefinitions &gt; tools/data/blocks.csv      # from the repository root
-ctest --test-dir build-cna-opengl3 -R "VerifyBlockDefinitionsCsv|VerifyDefinitionRegistries|VerifyBlupiMovement"</code></pre>
+  <pre><code>cmake --build build --target DumpBlockDefinitions VerifyDefinitionRegistries
+build/DumpBlockDefinitions &gt; tools/data/blocks.csv      # from the repository root
+ctest --test-dir build -R "VerifyBlockDefinitionsCsv|VerifyDefinitionRegistries|VerifyBlupiMovement"</code></pre>
   <p><code>VerifyBlockDefinitionsCsv</code> runs <code>DumpBlockDefinitions --check tools/data/blocks.csv</code>
   and fails while the committed CSV differs from the C++ table. <code>VerifyDefinitionRegistries</code> recomputes
   every mask from the quarter-cell table plus <code>kSolidIn3DDecor</code>.</p>

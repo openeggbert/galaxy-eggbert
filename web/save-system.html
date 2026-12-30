@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -70,11 +70,11 @@
 
   <h2>The player's folder</h2>
   <p>Since 2026-11-10 every file the player creates lives in one folder, chosen by the host at start
-  (<code>ChooseUserFolder()</code> in <code>src/GalaxyEggbertCNA/main.cpp</code>) and handed to
+  (<code>ChooseUserFolder()</code> in <code>src/GalaxyEggbert/App/main.cpp</code>) and handed to
   <code>src/GalaxyEggbert/Game/UserFolder.hpp</code>, which the save, resume, demo and editor code ask for paths.</p>
   <table>
     <tr><th>Where the game runs</th><th>Folder</th></tr>
-    <tr><td>Linux desktop</td><td><code>$XDG_DATA_HOME/Galaxy Eggbert</code>, else <code>~/.local/share/Galaxy Eggbert</code> (CNA's <code>StorageDevice</code> root)</td></tr>
+    <tr><td>Linux desktop</td><td><code>$XDG_DATA_HOME/Galaxy Eggbert</code>, else <code>~/.local/share/Galaxy Eggbert</code> </td></tr>
     <tr><td>Windows desktop</td><td><code>%LOCALAPPDATA%\Galaxy Eggbert</code> (implemented; the Windows build is not verified)</td></tr>
     <tr><td>Any desktop, chosen</td><td><code>--user DIR</code> on the command line, or the <code>GALAXY_USER_DIR</code> environment variable (the test scripts point it at their run folder)</td></tr>
     <tr><td>Web</td><td><code>/save</code>, stored in the browser's IndexedDB</td></tr>
@@ -162,7 +162,7 @@ gamer2.doorsUnlocked=0000000000...</code></pre>
   <h2>Mission resume: resume.txt</h2>
   <p>An interrupted mission continues from the exact moment it stopped. The original saved the moment's state; Galaxy
   saves the mission's start plus every tick's input and replays it (<a href="classes/ResumeLog.html">ResumeLog</a>,
-  <code>src/GalaxyEggbert/Game/ResumeLog.hpp</code>; host code in <code>src/GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp</code>).
+  <code>src/GalaxyEggbert/Game/ResumeLog.hpp</code>; host code in <code>src/GalaxyEggbert/App/GalaxyEggbertGameDemo.cpp</code>).
   This works because the simulation is deterministic (<a href="game-loop.html">Game Loop</a>).</p>
   <ol>
     <li><strong>Mission start.</strong> When a mission begins in Play, <code>StartResumeLog()</code> records the start: the
@@ -245,12 +245,12 @@ END &lt;FNV-1a 64 of everything above&gt;</code></pre>
   <h2>Web and Android</h2>
   <ul>
     <li><strong>Web.</strong> <code>/save</code> is an Emscripten IDBFS file system (the build links <code>-lidbfs.js</code>);
-      CNA's storage start-up hook mounts it and persists it to IndexedDB. Exports become downloads and imports use the
+      the page (<code>cmake/web/shell.html</code>) mounts it and the game keeps it in IndexedDB. Exports become downloads and imports use the
       browser's file picker (<code>src/GalaxyEggbert/Editor/PlatformFiles.hpp</code>). Verified on 2026-11-09 in headless
       Chrome: a recording and an edited shipped world survived a page reload. Clearing the site's data in the browser deletes
       the saves.</li>
     <li><strong>Android.</strong> Before the game starts, <code>PrepareAndroidAssets()</code>
-      (<code>src/GalaxyEggbertCNA/AndroidAssets.cpp</code>) copies the APK's assets into internal storage and makes it the
+      (<code>src/GalaxyEggbert/App/AndroidAssets.cpp</code>) copies the APK's assets into internal storage and makes it the
       working folder; the player's files are written beside them. The APK builds and runs in the emulator but has not been
       played on a device.</li>
   </ul>

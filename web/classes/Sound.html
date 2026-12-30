@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -78,17 +78,17 @@
 
   <h2>Purpose</h2>
   <p>
-    <code>Sound</code> owns one CNA <code>SoundEffect</code> and at most one <code>SoundEffectInstance</code> per channel. Channel <var>n</var> is
+    <code>Sound</code> owns one <code>Audio::Clip</code> and at most one <code>Audio::Voice</code> per channel. Channel <var>n</var> is
     <code>Content/sounds/sound<var>NNN</var>.wav</code>; a missing file makes that channel a silent no-op. Every play takes the channel's
     volume and pitch from <code>kVolumePitch</code>, ported with approval from Mobile Eggbert's <code>tableVolumePitch</code>, times the
     player's effects volume. A channel already playing is not restarted, except channel 10, as in the original. Music is not part of this
-    class: the host plays it with CNA's <code>MediaPlayer</code> (<a href="../audio.html">Audio &amp; Music</a>).
+    class: the host plays it with <code>Audio::Music</code> (<a href="../audio.html">Audio &amp; Music</a>).
   </p>
 
   <h2>Collaborators</h2>
   <ul>
     <li><code>Def::SoundChannel</code>: the original's channel numbers 0-92 (0 reserved, never renumber).</li>
-    <li>CNA's <code>Microsoft::Xna::Framework::Audio</code>: <code>SoundEffect</code>, <code>SoundEffectInstance</code>, <code>SoundState</code>.</li>
+    <li><code>src/GalaxyEggbert/Audio/Audio.hpp</code>: <code>Mixer</code>, <code>Clip</code>, <code>Voice</code>.</li>
     <li><a href="InteractionSystem.html">InteractionSystem</a> receives a <code>Sound&amp;</code> and plays the world's sounds (doors, pickups, enemies, voyages).</li>
     <li><a href="GalaxyEggbertGame.html">GalaxyEggbertGame</a> owns <code>sound_</code>: loads it, sets the listener and the hidden flag every frame,
       plays Blupi's and the vehicles' sounds, applies the Setup's switch and volume.</li>
@@ -118,7 +118,7 @@
   </table>
 
   <h2>How it is used</h2>
-  <p>Each frame of play, in <code>src/GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp</code>:</p>
+  <p>Each frame of play, in <code>src/GalaxyEggbert/App/GalaxyEggbertGameUpdate.cpp</code>:</p>
   <pre><code>sound_.SetBlupiHidden(phase_ == GalaxyEggbert::Def::GamePhase::Play &amp;&amp; blupi_.IsHidden());
 ...
 sound_.SetListener(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ());</code></pre>
@@ -128,8 +128,8 @@ sound_.SetListener(blupi_.GetX(), blupi_.GetY(), blupi_.GetZ());</code></pre>
     <li>A looped channel (a vehicle motor) is started with <code>Play(channel, true)</code> and ended with <code>Stop(channel)</code>; the host's
       <code>UpdateVehicleMotorSound()</code> and <code>StopVehicleMotorSound()</code> do this for channels 15-18 and 28-31.</li>
     <li>Inside the audible box a sound plays at full table volume; there is no distance fade and no stereo balance (GP-0412).</li>
-    <li>The pitch is applied as the original applies it (XNA octaves, clamped at 0 below); before 2026-11-02 it was missing (BD-0031).</li>
-    <li>An instance's looping flag is set only when the instance is created: XNA forbids changing it after the first play.</li>
+    <li>The pitch is applied as the original applies it (octaves, clamped at 0 below); before 2026-11-02 it was missing (BD-0031).</li>
+    <li>A sound is told whether it repeats when it is started, not later.</li>
   </ul>
 
   <h2>Tests</h2>

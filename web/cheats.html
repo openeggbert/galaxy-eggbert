@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -74,15 +74,15 @@
     2026-11-10 the parser knows 33 words (<code>help</code> and <code>cheats</code> are the same one). The list is
     <code>InputPad::TypedCheatWords()</code> in <code>src/GalaxyEggbert/Game/InputPad.cpp</code>; the effects are
     applied in <code>GalaxyEggbertGame::ApplyTypedCheat()</code> and <code>ApplyCheat()</code>
-    (<code>src/GalaxyEggbertCNA/GalaxyEggbertGame.cpp</code>).
+    (<code>src/GalaxyEggbert/App/GalaxyEggbertGame.cpp</code>).
   </p>
 
   <h2>Typing a cheat</h2>
   <ul>
     <li>Type the word <strong>during play</strong>, without Enter. Words are not read in menus, Pause or the editor.</li>
-    <li>Letters are read as ordered key presses through CNA's <code>Keyboard::KeyDownEXT</code>, so even very fast
+    <li>Letters are read from the key presses in their order, so even very fast
       typing between two frames is kept, on every device, including keyboards used with touch screens. No IME or
-      on-screen keyboard is needed. (This needs CNA <code>594eb28dc</code> or newer.)</li>
+      on-screen keyboard is needed. </li>
     <li>The game keeps the last 32 letters. A word fires when they end with it; if one word ends with another, the
       longer wins. The letters are cleared after a word, except after <code>quick</code>, so that
       <code>quicklollypop</code> can still be typed. Slow typing works too.</li>
@@ -190,8 +190,8 @@
   <h2>Building without cheats</h2>
   <p>The CMake option <code>GALAXY_EGGBERT_ENABLE_CHEATS</code> (default <code>ON</code>) sets the macro of the same
     name, read in <code>src/GalaxyEggbert/Game/CheatConfig.hpp</code> as <code>kCheatsEnabled</code>:</p>
-  <pre><code>cmake -S . -B build-cna-opengl3 -DGALAXY_EGGBERT_ENABLE_CHEATS=OFF
-cmake --build build-cna-opengl3 --target GalaxyEggbertCNA</code></pre>
+  <pre><code>cmake -S . -B build -DGALAXY_EGGBERT_ENABLE_CHEATS=OFF
+cmake --build build --target GalaxyEggbert</code></pre>
   <p>With it <code>OFF</code> every typed word (<code>help</code>, <code>compass</code>, <code>debug</code> and
     <code>xnjttjpo</code> included), F12, the hidden menu and the application of cheats are compiled out; the F1 panel
     says "Cheats disabled" and no longer lists F12 and F7/F8. <code>fairplay</code> cannot turn them back on. Both

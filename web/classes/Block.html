@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -119,7 +119,7 @@ raw = (type &lt;&lt; 4) | metadata          raw 0 = Air</code></pre>
   </table>
 
   <h2>Usage</h2>
-  <p>Opening a hub's completed world sign, from <code>GalaxyEggbertGame::AdaptHubDoors()</code> (<code>src/GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp</code>):</p>
+  <p>Opening a hub's completed world sign, from <code>GalaxyEggbertGame::AdaptHubDoors()</code> (<code>src/GalaxyEggbert/App/GalaxyEggbertGameMissions.cpp</code>):</p>
   <pre><code>terrain.setBlock(x, y, z, GalaxyEggbert::Worlds::Block::make(
                               GalaxyEggbert::CompletedWorldSignIcon(terrain.getBlock(x, y, z).type())));</code></pre>
   <p>Reading a type for a registry lookup, from <code>BlupiController</code>:</p>

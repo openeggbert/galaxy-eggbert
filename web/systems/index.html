@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -97,7 +97,7 @@
         <td><code>Game/BlupiController</code></td>
         <td><a href="../gameplay.html">Gameplay</a></td></tr>
     <tr><td>Vehicles: jeep, tank, helicopter, skateboard, and others</td>
-        <td><code>Game/BlupiController</code> (driving), <code>GalaxyEggbertCNA/GalaxyEggbertGame.cpp</code> (entering, leaving, wrecking, motor sounds), <code>Game/TankShot.hpp</code></td>
+        <td><code>Game/BlupiController</code> (driving), <code>GalaxyEggbert/GalaxyEggbertGame.cpp</code> (entering, leaving, wrecking, motor sounds), <code>Game/TankShot.hpp</code></td>
         <td><a href="../gameplay.html">Gameplay</a></td></tr>
     <tr><td>Objects, enemies and hazards</td>
         <td><code>Game/InteractionSystem</code>, <code>Game/EnemyBlupi.hpp</code>, <code>Game/FanGeometry.hpp</code>, <code>Game/LavaHeight.hpp</code></td>
@@ -112,13 +112,13 @@
         <td><code>Game/InteractionSystem</code> (patrols), <code>Game/LiftVisual.hpp</code></td>
         <td><a href="../classes/ObjectDefinitionRegistry.html">ObjectDefinitionRegistry</a></td></tr>
     <tr><td>Switches, bridges, doors and teleporters</td>
-        <td><code>Game/InteractionSystem</code>, <code>Game/WorldRuntime</code>, <code>GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp</code>; block changes patch the terrain through the world's change journal</td>
+        <td><code>Game/InteractionSystem</code>, <code>Game/WorldRuntime</code>, <code>GalaxyEggbert/GalaxyEggbertGameUpdate.cpp</code>; block changes patch the terrain through the world's change journal</td>
         <td><a href="../classes/World.html">World</a>, <a href="../classes/TerrainRenderer.html">TerrainRenderer</a></td></tr>
     <tr><td>Hubs, mission doors and progression</td>
-        <td><code>HubDoors.cpp</code>, <code>GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp</code>, <code>Game/SaveData</code></td>
+        <td><code>HubDoors.cpp</code>, <code>GalaxyEggbert/GalaxyEggbertGameMissions.cpp</code>, <code>Game/SaveData</code></td>
         <td><a href="../classes/HubDoors.html">HubDoors</a>, <a href="../levels.html">Campaign &amp; Worlds</a></td></tr>
     <tr><td>Chase camera and camera shake</td>
-        <td><code>Game/ChaseCameraYaw</code>, <code>Game/CameraShake</code>, cna-engine's <code>Camera</code></td>
+        <td><code>Game/ChaseCameraYaw</code>, <code>Game/CameraShake</code>, <code>Render::Camera</code></td>
         <td><a href="../game-loop.html">Game Loop</a></td></tr>
   </table>
 
@@ -126,7 +126,7 @@
   <table>
     <tr><th>System</th><th>Main code</th><th>Read</th></tr>
     <tr><td>World drawing</td>
-        <td><code>GalaxyEggbertCNA/GalaxyEggbertGameScene.cpp</code> &rarr; <code>Game/SceneFrame.hpp</code> &rarr; <code>Game/WorldRenderer</code></td>
+        <td><code>GalaxyEggbert/GalaxyEggbertGameScene.cpp</code> &rarr; <code>Game/SceneFrame.hpp</code> &rarr; <code>Game/WorldRenderer</code></td>
         <td><a href="../rendering.html">Rendering</a></td></tr>
     <tr><td>Terrain and reliefs</td>
         <td><code>Game/TerrainRenderer</code>, <code>Game/TerrainRelief</code>, <code>Game/TileAtlas</code></td>
@@ -138,7 +138,7 @@
         <td><code>Game/Hud</code>, <code>Game/TrainingHints</code>, <code>Game/ObjectiveHint.hpp</code>, <code>HintZoneRecord</code></td>
         <td><a href="../classes/Hud.html">Hud</a></td></tr>
     <tr><td>Sound and music</td>
-        <td><code>Game/Sound</code>; music and vehicle motors in <code>GalaxyEggbertCNA/GalaxyEggbertGame.cpp</code></td>
+        <td><code>Game/Sound</code>; music and vehicle motors in <code>GalaxyEggbert/GalaxyEggbertGame.cpp</code></td>
         <td><a href="../audio.html">Audio &amp; Music</a></td></tr>
   </table>
 
@@ -146,7 +146,7 @@
   <table>
     <tr><th>System</th><th>Main code</th><th>Read</th></tr>
     <tr><td>Phases, menus and Setup</td>
-        <td><code>Def/GamePhase.hpp</code>, <code>Game/InputPad</code>, <code>GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp</code></td>
+        <td><code>Def/GamePhase.hpp</code>, <code>Game/InputPad</code>, <code>GalaxyEggbert/GalaxyEggbertGameUpdate.cpp</code></td>
         <td><a href="../classes/GalaxyEggbertGame.html">GalaxyEggbertGame</a>, <a href="../input.html">Input</a></td></tr>
     <tr><td>Input devices</td>
         <td><code>Game/ControlInput.hpp</code>, <code>Game/GamepadInput.hpp</code>, <code>Game/InputPad</code></td>
@@ -155,19 +155,19 @@
         <td><code>Game/SaveData</code>, <code>Game/UserFolder</code></td>
         <td><a href="../save-system.html">Save Data &amp; Resume</a></td></tr>
     <tr><td>Resuming an interrupted mission</td>
-        <td><code>Game/ResumeLog</code>, <code>GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp</code></td>
+        <td><code>Game/ResumeLog</code>, <code>GalaxyEggbert/GalaxyEggbertGameDemo.cpp</code></td>
         <td><a href="../classes/ResumeLog.html">ResumeLog</a></td></tr>
     <tr><td>Demos and recordings</td>
-        <td><code>Game/DemoReplay</code>, <code>GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp</code></td>
+        <td><code>Game/DemoReplay</code>, <code>GalaxyEggbert/GalaxyEggbertGameDemo.cpp</code></td>
         <td><a href="../demos.html">Demos &amp; Recordings</a></td></tr>
     <tr><td>Cheats and diagnostics</td>
-        <td><code>Game/InputPad</code> (typed words), <code>GalaxyEggbertCNA/GalaxyEggbertGame.cpp</code> (<code>ApplyCheat</code>, <code>ApplyTypedCheat</code>), <code>Game/DebugOverlay.hpp</code>, <code>Game/CheatConfig.hpp</code></td>
+        <td><code>Game/InputPad</code> (typed words), <code>GalaxyEggbert/GalaxyEggbertGame.cpp</code> (<code>ApplyCheat</code>, <code>ApplyTypedCheat</code>), <code>Game/DebugOverlay.hpp</code>, <code>Game/CheatConfig.hpp</code></td>
         <td><a href="../cheats.html">Cheats &amp; Diagnostics</a></td></tr>
     <tr><td>3D world editor</td>
         <td><code>Editor/</code></td>
         <td><a href="../editor.html">3D World Editor</a>, <a href="../classes/WorldEditor.html">WorldEditor</a></td></tr>
     <tr><td>The player's galaxy</td>
-        <td><code>Editor/GalaxyBrowserScreen</code>, <code>Editor/CustomWorldStorage</code>, <code>GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp</code></td>
+        <td><code>Editor/GalaxyBrowserScreen</code>, <code>Editor/CustomWorldStorage</code>, <code>GalaxyEggbert/GalaxyEggbertGameMissions.cpp</code></td>
         <td><a href="../galaxy.html">Your Own Galaxy</a></td></tr>
     <tr><td>Scripted playthroughs (QA)</td>
         <td><code>Game/Autoplay</code>, <code>tools/autoplay/</code></td>

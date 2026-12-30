@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -86,7 +86,7 @@
     and the Python world checkers all read it; none of them keeps its own list of icons. If you change
     what a block does, change its entry here and let the consumers follow (see
     <a href="../tutorials/first-object.html">Tutorial: changing a block or object behaviour</a>).
-    The structure contains no CNA or cna-engine types.
+    The structure contains no graphics, sound or input types.
   </p>
   <p>Its sibling for MoveObjects is the <a href="ObjectDefinitionRegistry.html">ObjectDefinitionRegistry</a>.</p>
 
@@ -199,7 +199,7 @@ DumpBlockDefinitions --check tools/data/blocks.csv      # PASS/FAIL, used by cte
 
   <h2>Tests</h2>
   <ul>
-    <li><code>tools/VerifyDefinitionRegistries.cpp</code> (ctest, built with the CNA target): every icon keeps its id, render modes match the expected classification, cross billboards are alpha-blended, every mask equals the original table except the solid-in-3D list, <code>mobileTransparent</code> and hazards agree with <code>BlockTypes</code>, icon 441 is unsupported, the saw/stopped-saw animations; and the same for the object registry.</li>
+    <li><code>tools/VerifyDefinitionRegistries.cpp</code> (ctest): every icon keeps its id, render modes match the expected classification, cross billboards are alpha-blended, every mask equals the original table except the solid-in-3D list, <code>mobileTransparent</code> and hazards agree with <code>BlockTypes</code>, icon 441 is unsupported, the saw/stopped-saw animations; and the same for the object registry.</li>
     <li><code>VerifyBlockDefinitionsCsv</code> (the CSV gate above).</li>
     <li><code>tools/VerifyTerrainAnimDivisor.cpp</code>: animation divisors per tile.</li>
     <li>Consumers' tests exercise it too: <code>VerifyBlupiMovement</code> (collision), <code>VerifyTileFaces</code>, <code>VerifySceneEffects</code>, <code>VerifyUltra</code>.</li>

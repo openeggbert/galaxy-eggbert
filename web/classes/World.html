@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -79,8 +79,7 @@
 
   <h2>Purpose</h2>
   <p>
-    <code>World</code> is the single data model of a Galaxy Eggbert level. It has no CNA or
-    cna-engine dependency: the game, the in-game editor, the renderers, the command-line
+    <code>World</code> is the single data model of a Galaxy Eggbert level. It knows nothing of graphics, sound or input: the game, the in-game editor, the renderers, the command-line
     verifiers and the unit tests all use the same class. Every campaign world in
     <code>worlds3d/</code>, every player's custom world and every galaxy world is one
     <code>World</code> saved as a <code>.vwr</code> file.
@@ -150,7 +149,7 @@ return loaded.getBlock(10, 5, 10) == grass ? 0 : 1;</code></pre>
   <p>
     When a door opens, a bridge crumbles or a switch flips the saws, the game changes blocks through
     <code>setBlock()</code>. Each frame <code>GalaxyEggbertGame::RefreshTerrainMeshIfChanged()</code>
-    (<code>src/GalaxyEggbertCNA/GalaxyEggbertGameLoad.cpp</code>) compares revisions and asks for the
+    (<code>src/GalaxyEggbert/App/GalaxyEggbertGameLoad.cpp</code>) compares revisions and asks for the
     changes since its last build:
   </p>
   <pre><code>if (terrainRenderer_ &amp;&amp; (worldRuntime_.GetWorld().blockRevision() != terrainRevision_ || ...))

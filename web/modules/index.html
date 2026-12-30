@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -72,14 +72,13 @@
   <p>
     The code has about 66 000 lines: 178 source files under <code>src/</code> and 31 headers under
     <code>include/</code>. It is layered: an engine-independent world model at the bottom, the game
-    and the editor above it, and a thin CNA application host on top
-    (<a href="../architecture.html">Architecture</a>). The groups below are a reading aid, not
-    separate libraries. Most of them live in the same directory, <code>src/GalaxyEggbert/Game/</code>
+    and the editor above it, and the program on top
+    (<a href="../architecture.html">Architecture</a>). The groups below are a reading aid; what the build makes of them is in <code>src/CMakeLists.txt</code>. Most of them live in the same directory, <code>src/GalaxyEggbert/Game/</code>
     (namespace <code>GalaxyEggbert::Game</code>).
   </p>
 
   <table>
-    <tr><th>Module</th><th>Where</th><th>Depends on CNA?</th></tr>
+    <tr><th>Module</th><th>Where</th><th>Uses graphics or SDL?</th></tr>
     <tr><td><a href="#model">World data model</a></td><td><code>include/GalaxyEggbert/</code>, <code>src/GalaxyEggbert/Worlds/</code>, <code>src/GalaxyEggbert/*.cpp</code></td><td>No (enforced)</td></tr>
     <tr><td><a href="#simulation">Game simulation</a></td><td><code>src/GalaxyEggbert/Game/</code></td><td>Mostly no</td></tr>
     <tr><td><a href="#rendering">Rendering</a></td><td><code>src/GalaxyEggbert/Game/</code></td><td>Yes (pure helpers excepted)</td></tr>
@@ -87,13 +86,13 @@
     <tr><td><a href="#ui">UI, input and audio</a></td><td><code>src/GalaxyEggbert/Game/</code></td><td>Yes</td></tr>
     <tr><td><a href="#persistence">Persistence and replay</a></td><td><code>src/GalaxyEggbert/Game/</code></td><td>Mostly no</td></tr>
     <tr><td><a href="#editor">Editor</a></td><td><code>src/GalaxyEggbert/Editor/</code></td><td>Partly</td></tr>
-    <tr><td><a href="#host">Application host</a></td><td><code>src/GalaxyEggbertCNA/</code></td><td>Yes</td></tr>
+    <tr><td><a href="#host">Application host</a></td><td><code>src/GalaxyEggbert/App/</code></td><td>Yes</td></tr>
     <tr><td><a href="#tools">Tools and tests</a></td><td><code>tools/</code>, <code>tests/</code></td><td>Some <code>Verify*</code> tools link the game</td></tr>
   </table>
 
   <h2 id="model">World data model</h2>
   <p>
-    The voxel world and the original's data, with no CNA or cna-engine include, so it can be unit-tested
+    The voxel world and the original's data, with no graphics, sound or SDL include, so it can be unit-tested
     without a window. Namespaces <code>GalaxyEggbert::Worlds</code> and <code>GalaxyEggbert</code>.
   </p>
   <table>
@@ -191,7 +190,7 @@
 
   <h2 id="host">Application host</h2>
   <p>
-    <code>src/GalaxyEggbertCNA/</code> holds the XNA <code>Game</code> subclass
+    <code>src/GalaxyEggbert/App/</code> holds the class
     <a href="../classes/GalaxyEggbertGame.html"><code>GalaxyEggbertGame</code></a> and everything
     platform-specific. It is split by concern:
   </p>

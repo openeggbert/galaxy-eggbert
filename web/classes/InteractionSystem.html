@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -74,7 +74,7 @@
     <tr><th>Header</th><td><code>src/GalaxyEggbert/Game/InteractionSystem.hpp</code></td></tr>
     <tr><th>Sources</th><td><code>src/GalaxyEggbert/Game/InteractionSystem.cpp</code> (with <code>CratePush.hpp</code>, <code>TankShot.hpp</code>, <code>ObjectVerticalPlacement.hpp</code>)</td></tr>
     <tr><th>Namespace</th><td><code>GalaxyEggbert::Game</code></td></tr>
-    <tr><th>Engine dependency</th><td>None for its logic. The header includes only <code>ObjectiveHint.hpp</code>, <code>Sound.hpp</code>, <code>WorldRuntime.hpp</code> and <code>Def/BlupiAction.hpp</code>. Through <a href="Sound.html">Sound</a> it links against CNA's audio types, but it plays sounds only by channel number and its tests never load an audio device.</td></tr>
+    <tr><th>Engine dependency</th><td>None for its logic. The header includes only <code>ObjectiveHint.hpp</code>, <code>Sound.hpp</code>, <code>WorldRuntime.hpp</code> and <code>Def/BlupiAction.hpp</code>. Through <a href="Sound.html">Sound</a> it links against <code>Audio</code>, but it plays sounds only by channel number and its tests never load an audio device.</td></tr>
   </table>
 
   <h2>Purpose</h2>
@@ -175,7 +175,7 @@ if (FindInteractionEvent(InteractionSystem::EventKind::EnemyNearMiss) &amp;&amp;
 {
     blupi_.ArmOuf(BlupiController::AnimState::Ouf4);
 }</code></pre>
-  <p>(from <code>GalaxyEggbertGame::UpdateTickEvents</code>, <code>src/GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp</code>).</p>
+  <p>(from <code>GalaxyEggbertGame::UpdateTickEvents</code>, <code>src/GalaxyEggbert/App/GalaxyEggbertGameUpdate.cpp</code>).</p>
 
   <h2>Rules and invariants</h2>
   <ul>

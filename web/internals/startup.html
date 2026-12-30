@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -70,20 +70,18 @@
   <p class="subtitle">From <code>main()</code> to the main menu, step by step, as of 2026-11-10.</p>
 
   <p>
-    The files involved are <code>src/GalaxyEggbertCNA/main.cpp</code> (entry point and flags),
+    The files involved are <code>src/GalaxyEggbert/App/main.cpp</code> (entry point and flags),
     <code>GalaxyEggbertGame.cpp</code> (constructor), <code>GalaxyEggbertGameLoad.cpp</code>
     (<code>LoadContent()</code>), <code>GalaxyEggbertGameUpdate.cpp</code> (the first updates) and
     <code>GalaxyEggbertGameMissions.cpp</code> (title scene, missions). The host class is
-    <a href="../classes/GalaxyEggbertGame.html">GalaxyEggbertGame</a>, a
-    <code>Microsoft::Xna::Framework::Game</code> from CNA.
+    <a href="../classes/GalaxyEggbertGame.html">GalaxyEggbertGame</a>, one large class.
   </p>
 
   <h2>1. <code>main()</code></h2>
   <p>
     <code>main()</code> only calls <code>RunGame()</code> inside a <code>try</code>. An escaping exception
-    is printed (<code>GalaxyEggbertCNA: fatal exception: ...</code>) and rethrown, because in the
-    browser it would otherwise arrive as a bare pointer with no text. On Android CNA's
-    <code>Entrypoint.hpp</code> renames <code>main()</code> so the Java side can start it.
+    is printed (<code>GalaxyEggbert: fatal exception: ...</code>) and rethrown, because in the
+    browser it would otherwise arrive as a bare pointer with no text. On Android <code>SDL_main.h</code> renames <code>main()</code> so the Java side can start it.
   </p>
   <p><code>RunGame()</code> first does the platform-specific preparation:</p>
   <ul>
@@ -96,7 +94,7 @@
   <ol>
     <li><code>--user DIR</code> on the command line, else</li>
     <li>the environment variable <code>GALAXY_USER_DIR</code> (the test scripts use their run folder), else</li>
-    <li>CNA's <code>StorageDevice</code> root for the application name "Galaxy Eggbert" (<code>~/.local/share/Galaxy Eggbert</code> or <code>$XDG_DATA_HOME</code> on Linux, <code>%LOCALAPPDATA%\Galaxy Eggbert</code> on Windows).</li>
+    <li>the system's folder for a user's files (<code>Platform::PlayerFolder</code>), "Galaxy Eggbert" in it (<code>~/.local/share/Galaxy Eggbert</code> or <code>$XDG_DATA_HOME</code> on Linux, <code>%LOCALAPPDATA%\Galaxy Eggbert</code> on Windows).</li>
   </ol>
   <p>
     In the default case the files an earlier build kept in the working folder are copied over once
@@ -113,7 +111,7 @@
     <li>reads <code>GALAXY_PERF=1</code> (timing output) and <code>GALAXY_MODEL_CULL=0</code> (disable model culling);</li>
     <li>creates the <code>GraphicsDeviceManager</code> and selects the <code>HiDef</code> profile (the screenshot and golden-capture paths use <code>GetBackBufferData</code>, a HiDef operation);</li>
     <li>loads <code>savedata.txt</code> (<code>saveData_.Load()</code>, <a href="../classes/SaveData.html">SaveData</a>) and applies its full-screen preference;</li>
-    <li>subscribes to CNA's <code>Keyboard::KeyDownEXT</code> for ordered key presses: demo key events, the editor's command keys and text entry, demo names, and typed cheat letters in Play.</li>
+    <li>asks <code>Input::InputDevices</code> to report key presses in their order: demo key events, the editor's command keys and text entry, demo names, and typed cheat letters in Play.</li>
   </ul>
   <p>Members such as <code>Sound</code>, <code>Hud</code>, <code>InputPad</code>, <code>WorldRuntime</code>, <code>InteractionSystem</code> and <code>WorldEditor</code> are plain value members, constructed with the game.</p>
 
@@ -135,11 +133,10 @@
 
   <h2>5. <code>Run()</code> and <code>LoadContent()</code></h2>
   <p>
-    <code>game-&gt;Run()</code> enters CNA's loop. As in XNA, CNA's <code>Game::DoInitialize()</code>
-    creates the graphics device, then calls <code>Initialize()</code>, which calls
-    <code>LoadContent()</code>. <code>GalaxyEggbertGame</code> does not override
-    <code>Initialize()</code>; everything happens in <code>LoadContent()</code>
-    (<code>GalaxyEggbertGameLoad.cpp</code>), synchronously, in this order:
+    The window and its OpenGL context were made by <code>main.cpp</code> before the game (<code>Platform::Window</code>).
+    <code>game-&gt;Run()</code> (<code>GalaxyEggbertGameLoop.cpp</code>) shows the window, calls <code>LoadContent()</code>
+    (<code>GalaxyEggbertGameLoad.cpp</code>) and starts the loop. <code>LoadContent()</code> does everything at once, in this
+    order:
   </p>
   <ol>
     <li><strong>A first world.</strong> <code>worldRuntime_.LoadFromVwrFile("worlds3d/world001.vwr")</code>, the main hub. If it is missing the function prints a hint ("run the binary from its own build directory") and returns: the game needs its data next to the executable.</li>

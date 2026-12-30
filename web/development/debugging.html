@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -89,7 +89,7 @@
   those.</p>
 
   <h2>Command-line flags</h2>
-  <p>Parsed in <code>src/GalaxyEggbertCNA/main.cpp</code>. Run the game from its build directory, where a
+  <p>Parsed in <code>src/GalaxyEggbert/App/main.cpp</code>. Run the game from its build directory, where a
   post-build step stages its assets.</p>
   <table>
     <tr><th>Flag</th><th>Effect</th></tr>
@@ -126,7 +126,7 @@
   <h2>Headless runs</h2>
   <p>The game needs a GL context. Under Xvfb, keep it silent with the dummy audio driver, as the QA scripts
   do:</p>
-  <pre><code>cd build-cna-opengl3
+  <pre><code>cd build
 SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=x11 xvfb-run -a -s "-screen 0 1280x720x24" \
     ./GalaxyEggbert --user qa-user --mission 12 --spawn 48,1,68,0</code></pre>
   <p>For anything you want to repeat, prefer the scripts: <code>tools/autoplay.sh</code> for gameplay and
@@ -149,24 +149,23 @@ SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=x11 xvfb-run -a -s "-screen 0 1280x720x24"
   </ol>
 
   <h2>Context loss (F9)</h2>
-  <p>On native desktop builds, CNA's runtime maps F9 to a simulated GL context loss and recreation. Use it to
-  check that textures and meshes come back. The black distant floor seen after F9 was a CNA defect
-  (<code>upstream_bugs.md</code> UB-009: only the base mip level was restored), fixed in CNA; the game has no
-  workaround of its own.</p>
+  <p>A phone or a browser may take the graphics context away; everything on the card then makes itself again
+  (<code>src/GalaxyEggbert/Render/GpuResource.hpp</code>). To try it, <code>tools/web_play.mjs</code> loses and restores the
+  WebGL context of the web version. (Until 0.5.0 F9 did it on the desktop.)</p>
 
   <h2>Logs</h2>
   <ul>
-    <li>The game writes its messages to standard output, prefixed <code>GalaxyEggbertCNA:</code> (for example
+    <li>The game writes its messages to standard output, prefixed <code>GalaxyEggbert:</code> (for example
       the relief count and <code>3D effects:</code> lines when a shader or render target cannot be made).</li>
     <li>The QA scripts keep the game's output as <code>game.log</code> in their run directory, next to
       <code>autoplay_trace.txt</code>.</li>
-    <li>Android: <code>adb logcat -s SDL SDL/APP GalaxyEggbert</code> shows the game's and CNA's output
+    <li>Android: <code>adb logcat -s SDL SDL/APP GalaxyEggbert</code> shows the game's output
       (<code>ANDROID.md</code>).</li>
   </ul>
 
   <h2>API documentation (Doxygen)</h2>
   <p>When CMake finds Doxygen, it adds the target <code>GalaxyEggbertDocs</code>
-  (<code>cmake --build build-cna-opengl3 --target GalaxyEggbertDocs</code>), which runs Doxygen in the build
+  (<code>cmake --build build --target GalaxyEggbertDocs</code>), which runs Doxygen in the build
   directory with a configured copy of the repository's <code>Doxyfile</code>. That file leaves
   <code>INPUT</code> empty and <code>RECURSIVE = NO</code>, so as committed it does not point Doxygen at the
   sources; the output has not been checked for this page. The headers' own comments (and the

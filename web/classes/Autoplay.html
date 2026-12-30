@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -72,9 +72,9 @@
   <h2>Location</h2>
   <table>
     <tr><th>Header</th><td><code>src/GalaxyEggbert/Game/Autoplay.hpp</code> (its top comment is the authoritative description of the script language)</td></tr>
-    <tr><th>Sources</th><td><code>src/GalaxyEggbert/Game/Autoplay.cpp</code>; host side <code>GalaxyEggbertGame::EnableAutoplay()</code> in <code>src/GalaxyEggbertCNA/GalaxyEggbertGame.cpp</code> and <code>StepAutoplay()</code> in <code>src/GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp</code></td></tr>
+    <tr><th>Sources</th><td><code>src/GalaxyEggbert/Game/Autoplay.cpp</code>; host side <code>GalaxyEggbertGame::EnableAutoplay()</code> in <code>src/GalaxyEggbert/App/GalaxyEggbertGame.cpp</code> and <code>StepAutoplay()</code> in <code>src/GalaxyEggbert/App/GalaxyEggbertGameMissions.cpp</code></td></tr>
     <tr><th>Namespace</th><td><code>GalaxyEggbert::Game</code></td></tr>
-    <tr><th>Engine dependency</th><td>None. It includes only <code>GalaxyEggbert/Def/GamePhase.hpp</code> and the standard library, so <code>VerifyAutoplay</code> tests it without CNA.</td></tr>
+    <tr><th>Engine dependency</th><td>None. It includes only <code>GalaxyEggbert/Def/GamePhase.hpp</code> and the standard library, so <code>VerifyAutoplay</code> tests it without a window.</td></tr>
   </table>
 
   <div class="note"><strong>Not a player feature.</strong> Autoplay exists to check that every mission can
@@ -197,7 +197,7 @@ until y &gt;= 12.95 max 300</code></pre>
 
   <h2>Rules and invariants</h2>
   <ul>
-    <li>Keep it engine-independent: no CNA or cna-engine include in <code>Autoplay.{hpp,cpp}</code>.</li>
+    <li>Keep it engine-independent: no graphics, sound or SDL include in <code>Autoplay.{hpp,cpp}</code>.</li>
     <li>Scripts depend on gameplay timing (20 Hz tick tables of lifts, crates and creatures). A gameplay
       change can break a script with no compile error; if one fails after an engine change, first check
       the mechanic against the reference, and give a real defect a test before "fixing" the script.</li>

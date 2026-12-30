@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -181,9 +181,9 @@ gamer2.doorsUnlocked=0000...0000</code></pre>
   <h3>Where the file lives</h3>
   <p>Since 2026-11-10 the player's files (<code>savedata.txt</code>, <code>resume.txt</code>,
   <code>demos/</code>, <code>customworlds/</code>) live in a per-user folder chosen at start
-  (<code>ChooseUserFolder()</code> in <code>src/GalaxyEggbertCNA/main.cpp</code>):</p>
+  (<code>ChooseUserFolder()</code> in <code>src/GalaxyEggbert/App/main.cpp</code>):</p>
   <ul>
-    <li>Desktop: CNA's storage root for "Galaxy Eggbert", i.e. <code>$XDG_DATA_HOME</code> or
+    <li>Desktop: the system's folder for a user's files (<code>Platform/PlayerFolder.hpp</code>), i.e. <code>$XDG_DATA_HOME</code> or
       <code>~/.local/share/Galaxy Eggbert</code> on Linux and <code>%LOCALAPPDATA%\Galaxy Eggbert</code> on Windows.
       <code>--user DIR</code> or the environment variable <code>GALAXY_USER_DIR</code> overrides it (the test scripts use their run folder).</li>
     <li>Web: <code>/save</code>, the browser-persisted (IDBFS) mount.</li>
@@ -199,7 +199,7 @@ gamer2.doorsUnlocked=0000...0000</code></pre>
     <code>GalaxyEggbertGame::SavePlayerData()</code>, which refuses to write while a resume log is being
     reconstructed or a main-menu demo plays: both run the normal simulation with someone else's
     settings, and neither may change the player's profile. The checkpoint at the end of a mission
-    looks like this (<code>src/GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp</code>):
+    looks like this (<code>src/GalaxyEggbert/App/GalaxyEggbertGameUpdate.cpp</code>):
   </p>
   <pre><code>if (interaction_.GameOverCount() &gt; gameOverCountBeforeUpdate)
 {

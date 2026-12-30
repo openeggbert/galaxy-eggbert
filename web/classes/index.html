@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -78,7 +78,7 @@
   </p>
 
   <h2>World data model (engine-independent)</h2>
-  <p>Namespaces <code>GalaxyEggbert::Worlds</code> and <code>GalaxyEggbert</code>; no CNA dependency.</p>
+  <p>Namespaces <code>GalaxyEggbert::Worlds</code> and <code>GalaxyEggbert</code>; no graphics, sound or SDL.</p>
   <table>
     <tr><th>Class</th><th>Header</th><th>Purpose</th></tr>
     <tr><td><a href="World.html">World</a></td><td><code>include/GalaxyEggbert/Worlds/World.hpp</code></td><td>The 100&times;100&times;100 voxel world: chunks, sparse metadata, the block change journal, <code>.vwr</code> load and save.</td></tr>
@@ -95,7 +95,7 @@
   <p>Namespace <code>GalaxyEggbert::Game</code> (<code>src/GalaxyEggbert/Game/</code>), except the host.</p>
   <table>
     <tr><th>Class</th><th>Header</th><th>Purpose</th></tr>
-    <tr><td><a href="GalaxyEggbertGame.html">GalaxyEggbertGame</a></td><td><code>src/GalaxyEggbertCNA/GalaxyEggbertGame.hpp</code></td><td>The XNA <code>Game</code> subclass: phases, input capture, the per-tick update, loading missions, drawing.</td></tr>
+    <tr><td><a href="GalaxyEggbertGame.html">GalaxyEggbertGame</a></td><td><code>src/GalaxyEggbert/App/GalaxyEggbertGame.hpp</code></td><td>The program's class: phases, input capture, the per-tick update, loading missions, drawing.</td></tr>
     <tr><td><a href="WorldRuntime.html">WorldRuntime</a></td><td><code>WorldRuntime.hpp</code></td><td>The loaded world at run time: the voxel world, the objects as <code>MobileObjSpec</code>s, the animation clock.</td></tr>
     <tr><td><a href="BlupiController.html">BlupiController</a></td><td><code>BlupiController.hpp</code></td><td>Blupi's movement, collision and animation state, engine-independent.</td></tr>
     <tr><td><a href="InteractionSystem.html">InteractionSystem</a></td><td><code>InteractionSystem.hpp</code></td><td>Objects, enemies, hazards, pickups, lifts and projectiles. It reports events and has no controller, camera or graphics dependency.</td></tr>
@@ -134,7 +134,7 @@
     <tr><td><code>GEBlupiController</code></td><td><a href="BlupiController.html">BlupiController</a></td></tr>
     <tr><td><code>GETerrainRenderer</code></td><td><a href="TerrainRenderer.html">TerrainRenderer</a></td></tr>
     <tr><td><code>GETileAtlas</code></td><td><a href="TileAtlas.html">TileAtlas</a></td></tr>
-    <tr><td><code>Easy3D::CubeMesh</code>, <code>Easy3D::CubeMeshRenderer</code></td><td>Removed with easy-3d on 2026-10-20. Terrain meshes are built with cna-engine's <code>MeshBuilder</code> and drawn as <code>GpuMesh</code>es (<a href="TerrainRenderer.html">TerrainRenderer</a>).</td></tr>
+    <tr><td><code>Easy3D::CubeMesh</code>, <code>Easy3D::CubeMeshRenderer</code></td><td>Removed on 2026-10-20. Terrain meshes are built with <code>Render::MeshBuilder</code> and drawn as <code>Render::Mesh</code>es (<a href="TerrainRenderer.html">TerrainRenderer</a>).</td></tr>
   </table>
 
   <div class="page-nav">

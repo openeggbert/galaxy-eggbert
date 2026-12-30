@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -69,16 +69,13 @@
   <p class="subtitle">Starting each build, every command-line flag, where the player's files live, and headless runs.</p>
 
   <h2>Desktop: run from the build directory</h2>
-<pre><code>cd build-cna-opengl3
+<pre><code>cd build
 ./GalaxyEggbert</code></pre>
   <p>
-    The game reads its assets by paths relative to its working directory, and CNA resolves the model
-    folder (<code>avatars3d/</code>) against the executable's real location. After each build a
+    The game reads its assets by paths relative to its working directory. After each build a
     post-build step copies <code>Content/</code>, <code>worlds3d/</code>, <code>textures3d/</code> and
     <code>avatars3d/</code> next to the executable, so the build directory is a complete run folder.
-    Starting it from anywhere else, or through a symbolic link to the executable, finds no assets.
-    (The project's QA scripts that run elsewhere use a hard link to the executable plus symlinked asset
-    folders for this reason.)
+    Starting it from anywhere else finds no assets.
   </p>
   <p>
     The window opens windowed on the first run; <strong>F11</strong> or the main menu's upper-left
@@ -102,9 +99,9 @@
   </p>
 
   <h2>Web build</h2>
-<pre><code>emrun build-cna-webgl2/GalaxyEggbert.html
+<pre><code>emrun build-web/GalaxyEggbert.html
 # or any static HTTP server, for example:
-python3 -m http.server --directory build-cna-webgl2 8000
+python3 -m http.server --directory build-web 8000
 # then open http://localhost:8000/GalaxyEggbert.html</code></pre>
   <ul>
     <li>Serve it over HTTP; opening the file as a <code>file:</code> URL does not work.</li>
@@ -122,8 +119,7 @@ adb shell am start -n org.openeggbert.galaxyeggbert/org.openeggbert.speedyblupi.
 adb logcat -s SDL SDL/APP GalaxyEggbert</code></pre>
   <p>
     The first start copies the assets (about 125 MB) from the APK into the app's internal storage and
-    runs there; later starts copy again only when the assets changed. The game's and CNA's console
-    output appears in logcat under the tag <code>GalaxyEggbert</code>. An APK built for a single ABI
+    runs there; later starts copy again only when the assets changed. The game's console output appears in logcat under the tag <code>GalaxyEggbert</code>. An APK built for a single ABI
     with <code>-Pandroid.injected.build.abi</code> is test-only: install it with
     <code>adb install -t -r</code>. The app runs in landscape. Emulator notes are in
     <code>ANDROID.md</code>; without hardware acceleration (KVM) the emulator is too slow to play.
@@ -131,7 +127,7 @@ adb logcat -s SDL SDL/APP GalaxyEggbert</code></pre>
 
   <h2>Command-line flags</h2>
   <p>
-    All parsed in <code>src/GalaxyEggbertCNA/main.cpp</code>, on the desktop builds. They are
+    All parsed in <code>src/GalaxyEggbert/App/main.cpp</code>, on the desktop builds. They are
     development and QA tools; a player needs none of them. Unknown arguments are ignored.
   </p>
   <table>
@@ -175,8 +171,7 @@ adb logcat -s SDL SDL/APP GalaxyEggbert</code></pre>
     <tr><td>Android</td><td>The app's private internal storage (its working folder, beside the copied assets); removed when the app is uninstalled</td></tr>
   </table>
   <ul>
-    <li>The desktop folder is CNA's per-user storage root for the name "Galaxy Eggbert"
-      (<code>StorageDevice::GetStorageRootEXT()</code>). The game prints the folder it uses at start.</li>
+    <li>The desktop folder is the system's folder for a user's files (<code>src/GalaxyEggbert/Platform/PlayerFolder.hpp</code>). The game prints the folder it uses at start.</li>
     <li><strong>Moving from an older build.</strong> Builds before 2026-11-10 kept these files in the
       working folder (the build directory). On the first start without <code>--user</code> or
       <code>GALAXY_USER_DIR</code>, if the per-user folder has no <code>savedata.txt</code> and the
@@ -190,7 +185,7 @@ adb logcat -s SDL SDL/APP GalaxyEggbert</code></pre>
     The game always needs a GL context. On a machine without a display, run it under Xvfb, silence the
     audio and give it its own player folder:
   </p>
-<pre><code>cd build-cna-opengl3
+<pre><code>cd build
 GALAXY_USER_DIR=. SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=x11 \
   xvfb-run -a -s "-screen 0 1280x720x24" ./GalaxyEggbert --golden-capture</code></pre>
   <p>

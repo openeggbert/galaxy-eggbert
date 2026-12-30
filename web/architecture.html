@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Architecture — Galaxy Eggbert Docs</title>
-<meta name="description" content="How Galaxy Eggbert is layered: CNA and cna-engine, the GalaxyEggbertCNA host, the game and editor, the engine-independent model, the event boundary and the SceneFrame render seam.">
+<meta name="description" content="How Galaxy Eggbert is layered: the libraries and foundations, the game and editor, the program, the engine-independent model, the event boundary and the SceneFrame render seam.">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html" class="active">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -66,66 +66,46 @@
 
 <main id="content">
   <h1>Architecture</h1>
-  <p class="subtitle">The layers of the game, the rules that keep them apart, and how the parts talk to each other (as of 2026-11-10).</p>
+  <p class="subtitle">The layers of the game, the rules that keep them apart, and how the parts talk to each other (as of 2026-12-30).</p>
 
-  <p>Galaxy Eggbert has exactly one game target, the CMake target <code>GalaxyEggbertCNA</code> (the
-  executable is called <code>GalaxyEggbert</code>). It is written directly against <strong>CNA</strong>, a C++
-  implementation of the XNA 4.0 API, and uses two strict modules of <strong>cna-engine</strong> as helpers.
-  Above them the code is layered so that most of the game's rules can be compiled and tested without a
-  window, a GPU or CNA at all.</p>
+  <p>Galaxy Eggbert has exactly one game target, the CMake target <code>GalaxyEggbert</code> (the
+  executable is called <code>GalaxyEggbert</code>). It is plain C++23 over four libraries, without an engine. The code is layered so that most of the game's
+  rules can be tested without a window or a graphics card.</p>
 
   <h2>The layers</h2>
-<pre><code>+--------------------------------------------------------------+
-| CNA: the XNA 4.0 API in C++ (Game loop, GraphicsDevice,      |  ../cna
-|      Input, Audio, Media, Storage; SDL3 underneath)          |  (sibling repo)
-| cna-engine strict modules: CnaEngine::Core, ::Graphics       |  ../cna-engine
-|      (Camera, MeshBuilder, GpuMesh, UvRect)                  |  (sibling repo)
-+--------------------------------------------------------------+
-                              |
-+--------------------------------------------------------------+
-| GalaxyEggbertCNA host               src/GalaxyEggbertCNA/    |
-|   GalaxyEggbertGame : Microsoft::Xna::Framework::Game        |
-|   phases, input capture, the tick order, SceneFrame building,|
-|   the frame, resume log and demos, platform glue             |
-+--------------------------------------------------------------+
-               |                                |
-+-----------------------------+  +-----------------------------+
-| Game                        |  | Editor                      |
-| src/GalaxyEggbert/Game/     |  | src/GalaxyEggbert/Editor/   |
-| BlupiController,            |  | WorldEditor, palette,       |
-| InteractionSystem,          |  | undo/redo, clipboard,       |
-| WorldRuntime, Hud, InputPad,|  | CustomWorldStorage, the     |
-| Sound, WorldRenderer, ...   |  | world and galaxy screens    |
-+-----------------------------+  +-----------------------------+
-               |                                |
-+--------------------------------------------------------------+
-| Engine-independent model   include/GalaxyEggbert/,           |
-|   src/GalaxyEggbert/Worlds/, src/GalaxyEggbert/*.cpp         |
-|   World, Chunk, Block, records, HubDoors,                    |
-|   BlockDefinitionRegistry, Def/ (the original's enums)       |
-+--------------------------------------------------------------+</code></pre>
+<pre><code>App/                      the program: loop, phases, input, tick order,
+   |                      what is drawn (SceneFrame), resume log and demos
+Game/, Editor/            rules, world and screen drawing; the editor
+   |
+Render/ Input/ Audio/     OpenGL; keyboard to gamepad; sounds and music
+Platform/ Assets/ Net/    the window; the model files; the network game
+   |
+Math/, Worlds/,           vectors and matrices; the voxel world, its records,
+include/GalaxyEggbert/    the block registry, the original's enums
+   |
+third_party/              MetaGL, SDL3, SDL3_mixer, ENet</code></pre>
 
   <table>
     <tr><th>Layer</th><th>Where</th><th>Namespace</th><th>May use</th></tr>
-    <tr><td>Engine and helpers</td><td>sibling repositories <code>cna</code>, <code>cna-engine</code></td>
-        <td><code>Microsoft::Xna::Framework</code>, <code>CnaEngine::Graphics</code></td><td>SDL3, SDL3_mixer, GL/WebGL</td></tr>
-    <tr><td>Host</td><td><code>src/GalaxyEggbertCNA/</code></td><td><code>GalaxyEggbert::CNA</code></td>
-        <td>everything below it; the only place with platform code (Android assets, Emscripten paths, executable hashing)</td></tr>
+    
+    <tr><td>Program</td><td><code>src/GalaxyEggbert/App/</code></td><td><code>GalaxyEggbert::App</code></td>
+        <td>everything below it; most platform code (Android assets, the browser's loop, executable hashing)</td></tr>
     <tr><td>Game</td><td><code>src/GalaxyEggbert/Game/</code></td><td><code>GalaxyEggbert::Game</code></td>
-        <td>the model; CNA and cna-engine where it draws, plays sound or reads devices</td></tr>
+        <td>the model; the foundations where it draws, plays sound or reads devices</td></tr>
     <tr><td>Editor</td><td><code>src/GalaxyEggbert/Editor/</code></td><td><code>GalaxyEggbert::Editor</code></td>
         <td>the model and the game's registries and drawing helpers</td></tr>
+    <tr><td>Foundations</td><td><code>src/GalaxyEggbert/{Math,Platform,Render,Input,Audio,Assets,Net}/</code></td>
+        <td><code>GalaxyEggbert::Math</code>, <code>::Render</code>, ...</td><td>MetaGL, SDL3, SDL3_mixer, ENet</td></tr>
     <tr><td>Model</td><td><code>include/GalaxyEggbert/</code>, <code>src/GalaxyEggbert/Worlds/</code>, <code>src/GalaxyEggbert/*.cpp</code></td>
         <td><code>GalaxyEggbert</code>, <code>GalaxyEggbert::Worlds</code>, <code>GalaxyEggbert::Def</code></td>
         <td>the C++ standard library only</td></tr>
   </table>
 
-  <p>The game layer is mixed on purpose: about 75 of its files include nothing from CNA or cna-engine
+  <p>The game layer is mixed on purpose: about 75 of its files draw nothing, play nothing and read no device
   (<code>BlupiController</code>, <code>WorldRuntime</code>, <code>SaveData</code>, <code>ResumeLog</code>,
   <code>DemoReplay</code>, <code>Autoplay</code>, <code>ObjectDefinitionRegistry</code>, ...), while the renderers,
-  <code>Hud</code>, <code>InputPad</code> and <code>Sound</code> do. The file names of the host are listed on
-  <a href="project-structure.html">Project Structure</a>; the engine side is described on
-  <a href="engine-integration.html">Engine Integration</a>.</p>
+  <code>Hud</code>, <code>InputPad</code> and <code>Sound</code> do. The program's files are listed on <a href="project-structure.html">Project Structure</a>; the lowest layer is described on
+  <a href="engine-integration.html">Foundations</a>.</p>
 
   <h2>The rules that shape the code</h2>
   <p>These come from the project's own rules (<code>CURRENT.md</code> "Non-negotiable boundaries",
@@ -139,13 +119,12 @@
     <li><strong>The editor exception.</strong> The in-game 3D world editor is the one approved exception: its
       user interface may be invented, but it must not add gameplay mechanics.</li>
     <li><strong>An engine-independent model.</strong> <code>include/GalaxyEggbert/</code> and
-      <code>src/GalaxyEggbert/Worlds/</code> include nothing from CNA or cna-engine. CMake compiles them as
-      <code>GE_SHARED_SOURCES</code> into the game, the tools and the GoogleTest suite alike.</li>
+      <code>src/GalaxyEggbert/Worlds/</code> include no graphics, sound or SDL. CMake makes the library <code>galaxy_world</code> of them, which the game,
+      the tools and the tests link.</li>
     <li><strong><code>InteractionSystem</code> has no controller, camera or graphics dependency.</strong> It
       includes <code>WorldRuntime.hpp</code>, <code>Sound.hpp</code>, <code>ObjectiveHint.hpp</code> and
       <code>Def/</code> headers only, takes Blupi's position and state as plain values, and reports what happened
-      as events and requests (below). <code>Sound.hpp</code> brings in CNA's audio types, so the test of it links
-      CNA, but it never opens a window or an audio device.</li>
+      as events and requests (below). <code>Sound.hpp</code> brings in the <code>Audio</code> classes, but the test of it never opens a window or an audio device.</li>
     <li><strong>Two registries are the single sources of truth.</strong>
       <a href="classes/BlockDefinitionRegistry.html">BlockDefinitionRegistry</a> holds one entry per block icon
       (0-440) and <a href="classes/ObjectDefinitionRegistry.html">ObjectDefinitionRegistry</a> one per
@@ -155,15 +134,15 @@
     <li><strong>Determinism.</strong> The simulation steps a fixed 1/60 s, uses a recorded random seed and
       never reads the wall clock. Golden traces, autoplay playthroughs, mission resume and the main-menu demos
       all depend on it (<a href="game-loop.html">Game Loop</a>).</li>
-    <li><strong>No backend branches in game logic.</strong> A defect found in CNA or cna-engine is fixed there
-      and recorded in <code>upstream_bugs.md</code>, not worked around here.</li>
+    <li><strong>No branches on the OpenGL in game logic.</strong> OpenGL is called in <code>Render/</code> only, and uses what all
+      three variants have.</li>
   </ol>
 
   <h2>Main components</h2>
   <table>
     <tr><th>Component</th><th>Source</th><th>Role</th></tr>
-    <tr><td><a href="classes/GalaxyEggbertGame.html">GalaxyEggbertGame</a></td><td><code>src/GalaxyEggbertCNA/GalaxyEggbertGame*.cpp</code></td>
-        <td>The XNA <code>Game</code>: owns every system below, runs the phases, the tick order and the frame.</td></tr>
+    <tr><td><a href="classes/GalaxyEggbertGame.html">GalaxyEggbertGame</a></td><td><code>src/GalaxyEggbert/App/GalaxyEggbertGame*.cpp</code></td>
+        <td>The program's class: owns every system below, runs the phases, the tick order and the frame.</td></tr>
     <tr><td><a href="classes/World.html">World</a>, <a href="classes/Chunk.html">Chunk</a></td><td><code>src/GalaxyEggbert/Worlds/</code></td>
         <td>The 100&times;100&times;100 voxel grid in 10&times;10&times;10 chunks, with a block revision counter and a change journal.</td></tr>
     <tr><td><a href="classes/WorldRuntime.html">WorldRuntime</a></td><td><code>src/GalaxyEggbert/Game/WorldRuntime.cpp</code></td>
@@ -214,7 +193,7 @@
       the terrain notices through the block revision and the change journal
       (<code>RefreshTerrainMeshIfChanged()</code>) instead of being told.</li>
   </ul>
-<pre><code>// src/GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp, UpdateTickEvents()
+<pre><code>// src/GalaxyEggbert/App/GalaxyEggbertGameUpdate.cpp, UpdateTickEvents()
 if (FindInteractionEvent(InteractionSystem::EventKind::SmallShakeTriggered))
 {
     cameraShake_.Trigger(CameraShakeType::Small);
@@ -232,7 +211,7 @@ if (FindInteractionEvent(InteractionSystem::EventKind::TankFired))
   <p>Since 2026-11-09 the 3D world is drawn in two steps, the seam described in <code>renderers.md</code>:</p>
 <pre><code>simulation state (WorldRuntime, BlupiController, InteractionSystem, camera)
         |
-        |  GalaxyEggbertGame::BuildSceneFrame()      src/GalaxyEggbertCNA/GalaxyEggbertGameScene.cpp
+        |  GalaxyEggbertGame::BuildSceneFrame()      src/GalaxyEggbert/App/GalaxyEggbertGameScene.cpp
         v
 SceneFrame  -- a draw list: camera, cubes, models and poses, decals,
         |      sparks, billboard batches, effects (shadows, lights, particles)
@@ -241,10 +220,9 @@ SceneFrame  -- a draw list: camera, cubes, models and poses, decals,
         |  WorldRenderer::Draw(device, frame, assets)
         v
 the 3D world on screen                         src/GalaxyEggbert/Game/WorldRenderer.cpp
-        then HUD, menus, editor overlays       src/GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp</code></pre>
+        then HUD, menus, editor overlays       src/GalaxyEggbert/App/GalaxyEggbertGameDraw.cpp</code></pre>
   <ul>
-    <li><code>SceneFrame</code> holds no device, effect or GPU mesh: geometry is XNA math and cna-engine's
-      CPU-side <code>UvRect</code> and box faces; loaded models and textures are only pointed at. Its lists keep
+    <li><code>SceneFrame</code> holds no device, effect or GPU mesh: geometry is <code>Math</code> values, <code>Render::UvRect</code> and box faces; loaded models and textures are only pointed at. Its lists keep
       the order in which the world has always been drawn, so blending and depth come out the same.</li>
     <li><code>WorldRenderer</code> decides <em>how</em>: effects, per-frame meshes, device state, and the optional
       3D-effects layer (fog, shadows, particles and, at higher levels, shader passes). The game lends it the
@@ -258,8 +236,7 @@ the 3D world on screen                         src/GalaxyEggbert/Game/WorldRende
 
   <h2>What the layering buys</h2>
   <ul>
-    <li><code>VerifyBlupiMovement</code> links <code>BlupiController.cpp</code> and the shared sources with no
-      CNA at all; <code>VerifyGESaveData</code>, <code>VerifyAutoplay</code> and <code>VerifyDemoReplay</code> test
+    <li><code>VerifyBlupiMovement</code> runs <code>BlupiController</code> without a window; <code>VerifyGESaveData</code>, <code>VerifyAutoplay</code> and <code>VerifyDemoReplay</code> test
       engine-independent classes too; the GoogleTest target <code>GalaxyEggbertWorldsTests</code> covers the world
       model and the record codecs.</li>
     <li>Python tools (<code>tools/vwr_inspect.py</code>, <code>tools/worldkit.py</code>, the level checkers) read
@@ -277,7 +254,7 @@ the 3D world on screen                         src/GalaxyEggbert/Game/WorldRende
   <h2>Related pages</h2>
   <div class="card-grid">
     <a class="card" href="game-loop.html"><h3>Game Loop</h3><p>The fixed step, the tick order, phases and speeds.</p></a>
-    <a class="card" href="engine-integration.html"><h3>Engine Integration</h3><p>What the game uses from CNA and cna-engine.</p></a>
+    <a class="card" href="engine-integration.html"><h3>Foundations</h3><p>The libraries and the layer over them.</p></a>
     <a class="card" href="project-structure.html"><h3>Project Structure</h3><p>Every directory and the host's files.</p></a>
     <a class="card" href="classes/index.html"><h3>Classes</h3><p>Reference pages for the main classes.</p></a>
   </div>

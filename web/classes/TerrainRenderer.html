@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -126,7 +126,7 @@
   <p><code>TerrainShading</code> (same header) carries the effects' replacement shaders: <code>occluded</code>, <code>lit</code>, <code>cutout</code>, <code>lava</code>, <code>water</code> and Ultra's <code>reliefGi</code> callback; a null member keeps the stock effect.</p>
 
   <h2>How it is used</h2>
-  <p>Built at load (<code>src/GalaxyEggbertCNA/GalaxyEggbertGameLoad.cpp</code>):</p>
+  <p>Built at load (<code>src/GalaxyEggbert/App/GalaxyEggbertGameLoad.cpp</code>):</p>
   <pre><code>terrainRenderer_ = std::make_unique&lt;TerrainRenderer&gt;(device, worldRuntime_.GetWorld(), terrainTileAtlas_, tileCoverage_,
                                                      terrainDrawSecret_, StillModelIcons(), TerrainReliefs(),
                                                      TerrainOcclusionWanted(), TerrainGiWanted());

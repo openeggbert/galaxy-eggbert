@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -74,7 +74,7 @@
     <tr><th>Header</th><td><code>src/GalaxyEggbert/Game/InputPad.hpp</code></td></tr>
     <tr><th>Sources</th><td><code>src/GalaxyEggbert/Game/InputPad.cpp</code>; with <code>ScreenKeyboard.hpp</code>, <code>CheatConfig.hpp</code>, <code>TextMetrics.hpp</code>, <code>QuadBatch.{hpp,cpp}</code> in the same folder</td></tr>
     <tr><th>Namespace</th><td><code>GalaxyEggbert::Game</code></td></tr>
-    <tr><th>Engine dependency</th><td>CNA (<code>MouseState</code>, <code>KeyboardState</code>, <code>Texture2D</code>, <code>BasicEffect</code>) and cna-engine's <code>GpuMesh</code> for drawing; the <code>Update*</code> hit-testing works without a graphics device</td></tr>
+    <tr><th>Engine dependency</th><td><code>Input</code> (<code>MouseState</code>, <code>KeyboardState</code>) and, for drawing, <code>Render</code> (<code>Texture</code>, <code>Material</code>, <code>Mesh</code>); the <code>Update*</code> hit-testing works without a graphics device</td></tr>
   </table>
 
   <h2>Purpose</h2>
@@ -139,9 +139,8 @@
   </table>
 
   <h2>How it is used</h2>
-  <p>In Play the host merges the pad with the keyboard and gamepad. The mouse drives the visible pad only when CNA reports a
-  touch screen; on a desktop without one the clicks belong to the camera. An excerpt from
-  <code>src/GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp</code>:</p>
+  <p>In Play the host merges the pad with the keyboard and gamepad. The mouse drives the visible pad only when there is a touch screen; on a desktop without one the clicks belong to the camera. An excerpt from
+  <code>src/GalaxyEggbert/App/GalaxyEggbertGameUpdate.cpp</code>:</p>
   <pre><code>// Invisible desktop controls must not claim clicks intended for the camera.
 if (tickInput_.touchControlsEnabled)
 {
@@ -173,7 +172,7 @@ else
   build's words (<code>ghost</code>, <code>quick</code>, <code>zoom</code>, <code>debug</code>, <code>fps</code>, <code>position</code>,
   <code>honest</code>), <code>compass</code>, <code>fairplay</code> and <code>xnjttjpo</code> (Speedy Blupi's word for editing a
   mission; here it opens the world being played in the 3D editor). The full list is on <a href="../cheats.html">Cheats &amp; Diagnostics</a>.</p>
-  <p>Letters arrive in order from CNA's <code>KeyDownEXT</code> presses (<code>orderedLetter</code>), so fast typing works on every
+  <p>Letters arrive in the order of the key presses (<code>orderedLetter</code>), so fast typing works on every
   device; autoplay passes <code>-1</code> and uses keyboard snapshots. While the buffer holds the start of a word, those letters
   are filtered out of the gameplay keys until released (<code>weelkeys</code> no longer turns Blupi with its final S).</p>
 
@@ -184,8 +183,7 @@ else
     <li>Press semantics follow the original: Jump is level-triggered (held while the pointer is on it); every other button fires
     once, on release over the same button.</li>
     <li>The stick is discrete: the offset from its centre is thresholded to -1, 0 or +1 per axis.</li>
-    <li>The Play pad is drawn and mouse-hit-tested only when CNA reports a touch screen
-    (<code>TouchPanel::GetCapabilities()</code>).</li>
+    <li>The Play pad is drawn and mouse-hit-tested only when SDL reports a touch screen.</li>
     <li>Typed cheats are accepted only in Play. With <code>fairplay</code> on, only <code>fairplay</code> is accepted; after
     <code>honest</code>, nothing until the game quits. Resume log format v7 records the ordered letters and the lock, so a replay
     reproduces them.</li>

@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html" class="active">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -68,10 +68,11 @@
   <h1>Game Loop</h1>
   <p class="subtitle">One fixed 1/60 s step per update, a fixed order inside it, and a frame drawn from the result (as of 2026-11-10).</p>
 
-  <p>The loop itself is CNA's: <code>Game::Run()</code> calls <code>GalaxyEggbertGame::Update()</code> and
-  <code>Draw()</code>. The game sets the target elapsed time to 1/60 s, and every <code>Update()</code> advances the
+  <p>The loop is <code>GalaxyEggbertGame::Run()</code> and <code>RunFrame()</code> (<code>GalaxyEggbertGameLoop.cpp</code>; in a browser
+  the page calls <code>RunFrame()</code> for each picture): the window's events, then <code>Update()</code> as many times as
+  <code>FrameClock</code> says are due, then <code>Draw()</code>. A step is due every 1/60 s, and every <code>Update()</code> advances the
   simulation by exactly <code>dt = 1.0f / 60.0f</code>; the measured frame time is never used for the simulation.
-  The functions named here are in <code>src/GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp</code> unless stated
+  The functions named here are in <code>src/GalaxyEggbert/App/GalaxyEggbertGameUpdate.cpp</code> unless stated
   otherwise.</p>
 
   <h2>Update()</h2>
@@ -201,7 +202,7 @@
 
   <h2>Frame rates above 60</h2>
   <p>The Setup's frame rate is 60, 120, 144 or 240 (<code>frameRate=</code> in <code>savedata.txt</code>). Above 60,
-  <code>ApplyFrameRate()</code> sets CNA's target time to 1/rate and turns vertical sync off. <code>Update()</code> then runs
+  <code>ApplyFrameRate()</code> sets the clock's step to 1/rate and turns vertical sync off. <code>Update()</code> then runs
   that often, but the game still steps once per 1/60 s of accumulated time, at most one step per pass (no catching up).
   Between two steps <code>Draw()</code> places the camera (with its shake), Blupi, every moving object and the particles
   part way between their previous and current positions; nothing in the simulation changes. Captures, autoplay, demo
@@ -231,7 +232,7 @@
   <div class="page-nav">
     <a class="prev" href="engine-integration.html">
       <span class="label">Previous</span>
-      <span class="title">&#8592; Engine Integration</span>
+      <span class="title">&#8592; Foundations</span>
     </a>
     <a class="next" href="rendering.html">
       <span class="label">Next</span>

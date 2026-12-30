@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -150,14 +150,14 @@ python3 tools/campaigncheck.py
 python3 tools/watercheck.py worlds3d/world012.vwr
 python3 tools/audit/patrol_envelope.py
 python3 tools/audit/lift_envelope.py
-ctest --test-dir build-cna-opengl3 -R VerifyShippedWorlds</code></pre>
+ctest --test-dir build -R VerifyShippedWorlds</code></pre>
   <p><code>levelcheck.py</code> is conservative: it models walking, jumps of up to two blocks or two cells,
   falls, lifts, swimming and teleporters, but not crates, dynamite, vehicles or timing. That is why world 012
   needs its solved variant (both results were reproduced on 2026-11-07). Use <code>flightcheck.py</code> when a
   helicopter matters. Other generators have staged variants with their own options; read their docstrings.</p>
 
   <h3>5. Play it</h3>
-  <pre><code>cd build-cna-opengl3
+  <pre><code>cd build
 ./GalaxyEggbert --mission 12
 ./GalaxyEggbert --mission 12 --spawn 48,1,68,0     # x,y,z in raw grid, yaw in degrees</code></pre>
   <p>The build directory holds a staged copy of <code>worlds3d/</code>, refreshed by a post-build step of the
@@ -177,7 +177,7 @@ go 48.00 62.89 tol 0.05 max 400
 go 48 62 jump 1.4
 until ground = 1
 expect y &gt;= 1.95</code></pre>
-  <pre><code>tools/autoplay.sh build-cna-opengl3 tools/autoplay/world012.txt 12</code></pre>
+  <pre><code>tools/autoplay.sh build tools/autoplay/world012.txt 12</code></pre>
   <p>Write a section, run it, read the trace, repeat (<code>trace N</code> logs every tick, <code>shots N</code>
   saves frames). Jumps need a run-up; pickups need Blupi within about 0.6; synchronise on cycles with
   <code>temp</code>, <code>blitz</code> or <code>crush</code>, and on lifts with <code>lift X Y Z</code>. A changed

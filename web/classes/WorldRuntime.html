@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -100,7 +100,7 @@
     <li><a href="InteractionSystem.html">InteractionSystem</a>: moves, collects and spawns objects in the mutable object list.</li>
     <li><a href="TerrainRenderer.html">TerrainRenderer</a> and the scene builder: animation phase, objects, BigDecor.</li>
     <li><a href="WorldEditor.html">WorldEditor</a> through the host: edits the mutable <code>World</code>, then <code>ResyncFromWorld()</code>.</li>
-    <li>Verifiers: <code>VerifyShippedWorlds</code>, <code>VerifyInteractionSystem</code>, <code>VerifyMoveObjectTypesCna</code>.</li>
+    <li>Verifiers: <code>VerifyShippedWorlds</code>, <code>VerifyInteractionSystem</code>, <code>VerifyMoveObjectTypes</code>.</li>
   </ul>
 
   <h2>Key members</h2>
@@ -179,7 +179,7 @@ if (galaxyGamer_ &gt;= 0) worldRuntime_.OverrideMissionNumber(missionNumber); //
 
   <h2>Rules and invariants</h2>
   <ul>
-    <li>Engine-independent: no CNA or cna-engine include, so the verifiers can load worlds without a window.</li>
+    <li>Engine-independent: no graphics or sound include, so the verifiers can load worlds without a window.</li>
     <li>Object timing is the original's: the loader forces the big creature (type 54) to rest 152 ticks at each end, whatever the
       file says.</li>
     <li><code>ResyncFromWorld()</code> deliberately leaves the animation clock alone; <code>LoadFromVwrStream()</code> resets it, so a newly
@@ -193,7 +193,7 @@ if (galaxyGamer_ &gt;= 0) worldRuntime_.OverrideMissionNumber(missionNumber); //
       its file name, yields its objects, and survives load, save, load unchanged.</li>
     <li><code>VerifyInteractionSystem</code>: loads <code>world999</code> and checks, among much else, the Blitz, crusher and Temp cycles and
       patrol timing.</li>
-    <li><code>VerifyMoveObjectTypesCna</code>: <code>LoadFromMobileEggbertFile</code> on original world files (needs the sibling reference
+    <li><code>VerifyMoveObjectTypes</code>: <code>LoadFromMobileEggbertFile</code> on original world files (needs the sibling reference
       checkout).</li>
   </ul>
 

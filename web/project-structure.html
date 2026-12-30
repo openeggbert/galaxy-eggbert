@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html" class="active">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -69,51 +69,53 @@
   <p class="subtitle">What lives where in the repository, checked against the tracked files on 2026-11-10.</p>
 
   <p>The repository holds the game's code, its worlds and assets, the tools that make and check them, the
-  plans and audit ledgers, and this website. CNA and cna-engine are <strong>not</strong> inside it: they are
-  sibling checkouts found at <code>../cna</code> and <code>../cna-engine</code> (or wherever
-  <code>-DCNA_HOME</code> and <code>-DCNA_ENGINE_HOME</code> point; see <a href="build.html">Build Guide</a>).</p>
+  plans and audit ledgers, and this website. The four libraries are git submodules in
+  <code>third_party/</code> (<a href="build.html">Build Guide</a>).</p>
 
 <pre><code>galaxy-eggbert/
 ├── src/
-│   ├── GalaxyEggbertCNA/    the application host (main.cpp, GalaxyEggbertGame*.cpp)
 │   └── GalaxyEggbert/
+│       ├── App/             the program (main.cpp, GalaxyEggbertGame*.cpp)
 │       ├── Game/            the game: simulation, renderers, HUD, menus, saving
 │       ├── Editor/          the in-game 3D world editor
 │       ├── Worlds/          the voxel container (engine-independent)
+│       ├── Math/ Platform/ Render/ Input/ Audio/ Assets/ Net/   the foundations
 │       └── *.cpp            record codecs, HubDoors, BlockDefinitionRegistry
 ├── include/GalaxyEggbert/   public engine-independent headers (Worlds/, Def/, records)
 ├── tools/                   verifiers, generators, world and asset tools, QA scripts
 ├── tests/                   GoogleTest unit tests and the golden frames/trace
 ├── worlds3d/                the shipped .vwr worlds (81 files)
 ├── Content/                 2D assets: sprite sheets, backgrounds, sounds, music, demos
-├── avatars3d/               3D models (CNA SkinnedModelEXT directories)
+├── avatars3d/               3D models (read by Assets::SkinnedModel)
 ├── textures3d/              Galaxy's own 3D textures
 ├── worlds/                  five old text-format maps
 ├── mobile-eggbert-reference/ research notes on the original game
 ├── plans/                   active plan, per-world briefs, audit ledgers, evidence
-├── docs/                    handbook/ and provenance/
+├── docs/                    handbook/, migration/, provenance/, releasing.md
+├── third_party/             MetaGL, SDL3, SDL3_mixer, ENet (git submodules)
 ├── android/                 Gradle project for the APK
-├── cmake/                   CMake helpers, MinGW toolchain, web shells
+├── cmake/                   the build's parts, MinGW toolchain, the web page
 ├── packaging/               Linux bundle launcher and README, release notes, third-party list
 ├── web/                     this website
-├── .github/workflows/       cna-ci.yml (build and test), pages.yml (website)
+├── .github/workflows/       ci.yml (build and test), release.yml (packages), pages.yml (website)
 └── CMakeLists.txt, CURRENT.md, handoff.md, plan.md, ... (root documents, below)</code></pre>
 
-  <h2>The host: <code>src/GalaxyEggbertCNA/</code></h2>
-  <p>The thin application layer, namespace <code>GalaxyEggbert::CNA</code>. Until 2026-11-09 the game class was
-  one very large <code>GalaxyEggbertGame.cpp</code> (about 8 400 lines); it is now split by topic into seven
-  translation units that share one header. Line counts are approximate (2026-11-10).</p>
+  <h2>The program: <code>src/GalaxyEggbert/App/</code></h2>
+  <p>Namespace <code>GalaxyEggbert::App</code>. One large class, split by topic into files that share one header. Line counts
+  are approximate (2026-12-30).</p>
   <table>
     <tr><th>File</th><th>Lines</th><th>What it holds</th></tr>
     <tr><td><code>main.cpp</code></td><td>~200</td><td>Chooses the player's folder (<code>--user</code>, <code>GALAXY_USER_DIR</code>), parses the command-line flags, creates the game and calls <code>Run()</code>.</td></tr>
-    <tr><td><code>GalaxyEggbertGame.hpp</code></td><td>~1 490</td><td>The class <code>GalaxyEggbertGame</code> (an <code>Microsoft::Xna::Framework::Game</code>): every member and helper declaration.</td></tr>
-    <tr><td><code>GalaxyEggbertGame.cpp</code></td><td>~1 490</td><td>Constructor, input capture (<code>CaptureInput()</code>, the accelerometer), focus loss and exit (<code>OnDeactivated</code>, <code>OnExiting</code>), frame rate, music, cheats, voyage and death resolution, vehicles.</td></tr>
-    <tr><td><code>GalaxyEggbertGameUpdate.cpp</code></td><td>~3 500</td><td><code>Update()</code> and the tick: <code>UpdateTick()</code>, <code>UpdateTickScreens()</code>, <code>UpdateTickWorld()</code>, <code>UpdateTickActions()</code>, <code>UpdateTickEvents()</code>, <code>UpdateTickCamera()</code>, <code>UpdateScreenPlay()</code>.</td></tr>
-    <tr><td><code>GalaxyEggbertGameDraw.cpp</code></td><td>~990</td><td>The frame: <code>Draw()</code>, <code>DrawFrame()</code>, <code>DrawWorld()</code>, <code>DrawOverlay()</code> (HUD, menus, editor), <code>DrawFrameCaptures()</code>.</td></tr>
-    <tr><td><code>GalaxyEggbertGameScene.cpp</code></td><td>~1 540</td><td><code>BuildSceneFrame()</code> and its <code>AppendScene*()</code> helpers: what the 3D world draws this frame.</td></tr>
-    <tr><td><code>GalaxyEggbertGameLoad.cpp</code></td><td>~1 220</td><td><code>LoadContent()</code>, the world presentation (<code>RebuildWorldPresentation()</code>, <code>RefreshTerrainMeshIfChanged()</code>), effect-level and relief settings.</td></tr>
-    <tr><td><code>GalaxyEggbertGameMissions.cpp</code></td><td>~710</td><td><code>LoadMission()</code>, <code>SetPhase()</code>, <code>PlaceBlupi()</code>, <code>StepAutoplay()</code>, the title scene, galaxy start and exit, worlds opened in the editor.</td></tr>
-    <tr><td><code>GalaxyEggbertGameDemo.cpp</code></td><td>~1 300</td><td>The resume log (<code>StartResumeLog()</code>, <code>ReadResumeLog()</code>, <code>BeginResume()</code>, <code>ReplayBatch()</code>), the main-menu demos and the player's recordings.</td></tr>
+    <tr><td><code>GalaxyEggbertGame.hpp</code></td><td>~1 830</td><td>The class <code>GalaxyEggbertGame</code> : every member and helper declaration.</td></tr>
+    <tr><td><code>GalaxyEggbertGame.cpp</code></td><td>~1 730</td><td>Constructor, input capture (<code>CaptureInput()</code>, the accelerometer), focus loss and exit (<code>OnDeactivated</code>, <code>OnExiting</code>), frame rate, music, cheats, voyage and death resolution, vehicles.</td></tr>
+    <tr><td><code>GalaxyEggbertGameUpdate.cpp</code></td><td>~3 980</td><td><code>Update()</code> and the tick: <code>UpdateTick()</code>, <code>UpdateTickScreens()</code>, <code>UpdateTickWorld()</code>, <code>UpdateTickActions()</code>, <code>UpdateTickEvents()</code>, <code>UpdateTickCamera()</code>, <code>UpdateScreenPlay()</code>.</td></tr>
+    <tr><td><code>GalaxyEggbertGameDraw.cpp</code></td><td>~1 340</td><td>The frame: <code>Draw()</code>, <code>DrawFrame()</code>, <code>DrawWorld()</code>, <code>DrawOverlay()</code> (HUD, menus, editor), <code>DrawFrameCaptures()</code>.</td></tr>
+    <tr><td><code>GalaxyEggbertGameScene.cpp</code></td><td>~1 760</td><td><code>BuildSceneFrame()</code> and its <code>AppendScene*()</code> helpers: what the 3D world draws this frame.</td></tr>
+    <tr><td><code>GalaxyEggbertGameLoad.cpp</code></td><td>~1 180</td><td><code>LoadContent()</code>, the world presentation (<code>RebuildWorldPresentation()</code>, <code>RefreshTerrainMeshIfChanged()</code>), effect-level and relief settings.</td></tr>
+    <tr><td><code>GalaxyEggbertGameMissions.cpp</code></td><td>~730</td><td><code>LoadMission()</code>, <code>SetPhase()</code>, <code>PlaceBlupi()</code>, <code>StepAutoplay()</code>, the title scene, galaxy start and exit, worlds opened in the editor.</td></tr>
+    <tr><td><code>GalaxyEggbertGameDemo.cpp</code></td><td>~2 120</td><td>The resume log (<code>StartResumeLog()</code>, <code>ReadResumeLog()</code>, <code>BeginResume()</code>, <code>ReplayBatch()</code>), the main-menu demos and the player's recordings.</td></tr>
+    <tr><td><code>GalaxyEggbertGameLoop.cpp</code></td><td>~160</td><td><code>Run()</code>, <code>RunFrame()</code>: the window's events, the steps that are due (<code>FrameClock</code>), the picture.</td></tr>
+    <tr><td><code>GalaxyEggbertGameNet.cpp</code>, <code>NetSession.*</code></td><td>~2 640</td><td>The network game's screens and match; the session.</td></tr>
     <tr><td><code>GameHelpers.hpp</code>, <code>GameInternal.hpp</code></td><td></td><td>Helpers shared by those files only (keyboard and gamepad merge, the build identity, world paths, timing constants).</td></tr>
     <tr><td><code>AndroidAssets.hpp</code>, <code>.cpp</code></td><td></td><td>Android only: copies the packaged assets into internal storage and makes it the working directory; sends stdout to logcat.</td></tr>
   </table>
@@ -160,7 +162,7 @@
       registry to <code>tools/data/blocks.csv</code>; writes the sample world.</td></tr>
     <tr><td><code>tools/*.py</code></td><td>World tools and checkers: <code>worldkit.py</code>, <code>vwr_inspect.py</code>,
       <code>levelcheck.py</code>, <code>flightcheck.py</code>, <code>campaigncheck.py</code>, <code>watercheck.py</code>,
-      inventories, <code>autoplay_campaign.py</code>, <code>ci_pin_siblings.py</code>.</td></tr>
+      inventories, <code>autoplay_campaign.py</code>.</td></tr>
     <tr><td><code>tools/*.sh</code></td><td>QA scripts: <code>autoplay.sh</code>, <code>autoplay_all.sh</code>, <code>qa_live.sh</code>,
       <code>play_pass.sh</code>, <code>record_demo.sh</code>, <code>verify_demos.sh</code>,
       <code>verify_golden_frames.sh</code>, <code>verify_golden_trace.sh</code>.</td></tr>
@@ -183,7 +185,9 @@
   <ul>
     <li><code>tests/GalaxyEggbert/</code>: GoogleTest suites for the world model and records (<code>Worlds/WorldTests.cpp</code>,
       <code>ChunkTests.cpp</code>, <code>BitPackingTests.cpp</code>, <code>MoveObjectRecordTests.cpp</code>,
-      <code>HubDoorsTests.cpp</code>, ...), built as <code>GalaxyEggbertWorldsTests</code>.</li>
+      <code>HubDoorsTests.cpp</code>, ...), built as <code>GalaxyEggbertWorldsTests</code>; <code>Engine/</code> (maths, models, pictures)
+      and <code>Net/</code> (the packets, sessions).</li>
+    <li><code>tests/CMakeLists.txt</code>: every test.</li>
     <li><code>tests/golden/</code>: the approved golden frames at ticks 60, 120 and 180 of world 999, again under
       <code>effects-medium/</code> and <code>effects-high/</code>, and <code>golden_trace.txt</code>.</li>
   </ul>
@@ -219,25 +223,26 @@
       <code>release_audit.md</code>, <code>editor_parity.md</code>, CSV inventories.</td></tr>
     <tr><td><code>plans/briefs/</code></td><td>One design brief per world.</td></tr>
     <tr><td><code>plans/inventory/</code>, <code>plans/evidence/</code>, <code>plans/codex/</code></td><td>Generated inventories, evidence images, older task briefs.</td></tr>
-    <tr><td><code>docs/handbook/</code></td><td>The developer handbook, chapters 01-08 (overview, architecture, build and run, testing,
-      worlds, assets and tools, contributing, backlog).</td></tr>
+    <tr><td><code>docs/handbook/</code></td><td>The developer handbook, chapters 01-10 (overview, architecture, build and run, testing,
+      worlds, assets and tools, contributing, backlog, the network game, its former server).</td></tr>
+    <tr><td><code>docs/migration/</code></td><td>How the game left the CNA engine in December 2026: what replaced what, what was compared, what is open.</td></tr>
     <tr><td><code>docs/provenance/</code></td><td>Licences, third-party components, original-game material, generated assets.</td></tr>
   </table>
 
   <h2>Build and platform files</h2>
   <ul>
-    <li><code>CMakeLists.txt</code>: the game target <code>GalaxyEggbertCNA</code>, the verifiers, the tests, the Linux bundle
-      and the Emscripten link options.</li>
-    <li><code>cmake/</code>: <code>CopyDirectoryIfDifferent.cmake</code> (copies the asset directories next to the executable),
-      <code>toolchains/mingw-w64.cmake</code>, <code>web/shell-cna.html</code> (the page around the web build).</li>
+    <li><code>CMakeLists.txt</code>, <code>src/CMakeLists.txt</code>, <code>CMakePresets.json</code>: the options, the libraries and the program,
+      one preset a platform.</li>
+    <li><code>cmake/</code>: <code>Dependencies.cmake</code> (the libraries), <code>Assets.cmake</code> (the data beside the program),
+      <code>Package.cmake</code>, <code>toolchains/mingw-w64.cmake</code>, <code>web/shell.html</code> (the page around the web build).</li>
     <li><code>android/</code>: the Gradle project (<code>app/build.gradle</code>, <code>gradlew</code>,
       <code>local.properties.template</code>, <code>SpeedyBlupiActivity.java</code>).</li>
     <li><code>packaging/</code>: <code>run-galaxy-eggbert.sh.in</code>, <code>README-linux-bundle.md</code>, and the
       <code>RELEASE_NOTES.md</code> and <code>THIRD_PARTY.txt</code> that go into the release packages.</li>
-    <li><code>.github/workflows/</code>: <code>cna-ci.yml</code> (Linux build and CTest with pinned siblings),
+    <li><code>.github/workflows/</code>: <code>ci.yml</code> (Linux build and CTest), <code>release.yml</code> (a version's packages),
       <code>pages.yml</code> (deploys <code>web/</code>).</li>
     <li><code>Doxyfile</code>: the API documentation target <code>GalaxyEggbertDocs</code> (only when Doxygen is installed).</li>
-    <li>Build trees (<code>build/</code>, <code>build-cna-opengl3/</code>, <code>build-cna-webgl2/</code>, ...) are git-ignored.</li>
+    <li>Build trees (<code>build/</code>, <code>build-web/</code>, ...) are git-ignored.</li>
   </ul>
 
   <h2>Root documents</h2>
@@ -245,11 +250,11 @@
     <tr><th>File</th><th>Use it for</th></tr>
     <tr><td><code>CURRENT.md</code></td><td>The status authority: what works now, the verified baseline, known limitations, open work.</td></tr>
     <tr><td><code>README.md</code></td><td>Introduction and onboarding.</td></tr>
-    <tr><td><code>handoff.md</code></td><td>The detailed working log: where work stands, commands, sibling pins, gotchas.</td></tr>
+    <tr><td><code>handoff.md</code></td><td>The detailed working log: where work stands, commands, gotchas.</td></tr>
     <tr><td><code>plan.md</code></td><td>Historical implementation log and full task inventory.</td></tr>
     <tr><td><code>NEXT.md</code></td><td>Frozen since 2026-10-24: earlier write-ups and architecture notes.</td></tr>
     <tr><td><code>World Format.md</code></td><td>The <code>.vwr</code> binary voxel format (<a href="internals/vwr-format.html">summary</a>).</td></tr>
-    <tr><td><code>upstream_bugs.md</code></td><td>Defects found in CNA, cna-engine and other siblings (<code>UB-NNN</code>).</td></tr>
+    <tr><td><code>upstream_bugs.md</code></td><td>Defects found in libraries (<code>UB-NNN</code>).</td></tr>
     <tr><td><code>ANDROID.md</code>, <code>WINDOWS.md</code></td><td>Platform build notes.</td></tr>
     <tr><td><code>renderers.md</code>, <code>renderers-next-steps.md</code></td><td>The renderer seam design (now realised as <code>SceneFrame</code>) and its history.</td></tr>
     <tr><td><code>missing.md</code></td><td>Cases where existing engine-independent code was not reused.</td></tr>
@@ -262,7 +267,7 @@
 
   <div class="tip"><strong>Where to start reading.</strong> <code>CURRENT.md</code>, then
   <code>docs/handbook/01-overview.md</code> and <code>02-architecture.md</code>, then
-  <code>src/GalaxyEggbertCNA/GalaxyEggbertGame.hpp</code>. When documents disagree, the code and
+  <code>src/GalaxyEggbert/App/GalaxyEggbertGame.hpp</code>. When documents disagree, the code and
   <code>CURRENT.md</code> win.</div>
 
   <div class="page-nav">
@@ -272,7 +277,7 @@
     </a>
     <a class="next" href="engine-integration.html">
       <span class="label">Next</span>
-      <span class="title">Engine Integration &#8594;</span>
+      <span class="title">Foundations &#8594;</span>
     </a>
   </div>
 </main>

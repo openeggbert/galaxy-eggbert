@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -72,24 +72,24 @@
   <a href="controls.html">Controls</a>; for typed cheat words, <a href="cheats.html">Cheats &amp; Diagnostics</a>.</p>
 
   <h2>One input record per tick</h2>
-  <p>At the start of each tick <code>GalaxyEggbertGame::CaptureInput()</code> (<code>src/GalaxyEggbertCNA/GalaxyEggbertGame.cpp</code>)
+  <p>At the start of each tick <code>GalaxyEggbertGame::CaptureInput()</code> (<code>src/GalaxyEggbert/App/GalaxyEggbertGame.cpp</code>)
   fills <code>tickInput_</code>, a <code>ResumeInput</code> (<code>src/GalaxyEggbert/Game/ResumeLog.hpp</code>):</p>
   <table>
     <tr><th>Field</th><th>Contents</th></tr>
-    <tr><td><code>keys</code></td><td>The XNA <code>Keys</code> values held, sorted: the keyboard with the gamepad merged in as keys (below).</td></tr>
+    <tr><td><code>keys</code></td><td>The keys held (<code>Input::Key</code>; the numbers are stored in demos), sorted: the keyboard with the gamepad merged in as keys (below).</td></tr>
     <tr><td><code>mouseX</code>, <code>mouseY</code>, <code>wheel</code>, <code>buttons</code></td><td>The mouse; <code>buttons</code> is a bit set of left, middle, right, X1, X2.</td></tr>
     <tr><td><code>viewportWidth</code>, <code>viewportHeight</code></td><td>The viewport the positions refer to.</td></tr>
     <tr><td><code>touches</code></td><td>Every finger: id, x, y and state (pressed, moved, released).</td></tr>
-    <tr><td><code>touchControlsEnabled</code></td><td>Whether CNA reports a touch screen (<code>TouchPanel::GetCapabilities()</code>).</td></tr>
+    <tr><td><code>touchControlsEnabled</code></td><td>Whether SDL reports a touch screen.</td></tr>
     <tr><td><code>cheatLetter</code></td><td>One typed letter a-z in press order, 0 for none, -1 when typed letters are not captured.</td></tr>
     <tr><td><code>accelValid</code>, <code>accelReset</code>, <code>accelY</code></td><td>The accelerometer reading, when it is on.</td></tr>
   </table>
   <p>After that, nothing in the tick asks a device. <code>CurrentKeyboardState()</code> and <code>CurrentMouseState()</code>
-  rebuild XNA states from the record, and the phase handlers, <code>InputPad</code> and the editor work on those. This is
+  rebuild the states from the record, and the phase handlers, <code>InputPad</code> and the editor work on those. This is
   what lets a recorded list of these records replay a game exactly (<a href="game-loop.html">Game Loop</a>).</p>
 
   <h2>Keyboard</h2>
-  <p>The held keys come from CNA's <code>Keyboard::GetState()</code>. Play turns them into movement in
+  <p>The held keys come from <code>Input::InputDevices</code>, which follows SDL's events. Play turns them into movement in
   <code>src/GalaxyEggbert/Game/ControlInput.hpp</code>, where aliases are combined per direction:</p>
 <pre><code>// src/GalaxyEggbert/Game/ControlInput.hpp
 return {
@@ -104,8 +104,7 @@ return {
 
   <h3>Typed letters through KeyDownEXT</h3>
   <p>Held-key snapshots miss a key pressed and released between two updates, and they lose the order of letters.
-  The game therefore subscribes to CNA's <code>Keyboard::KeyDownEXT</code> event, which delivers each physical press in
-  order. In Play, letters go into a queue and <code>CaptureInput()</code> puts one of them per tick into
+  <code>InputDevices</code> therefore also reports each key press in its order. In Play, letters go into a queue and <code>CaptureInput()</code> puts one of them per tick into
   <code>cheatLetter</code>; <code>InputPad</code> matches the typed cheat words from that stream. A recognised word's
   prefix keeps its letters from also steering Blupi until they are released (<code>InputPad::FilterGameplayKeyboard()</code>).
   This needs no text-input mode or on-screen keyboard, so it works with a keyboard attached to a touch device.</p>
@@ -113,10 +112,9 @@ return {
   Building with <code>-DGALAXY_EGGBERT_ENABLE_CHEATS=OFF</code> removes typed cheats and the hidden cheat menu.</p>
 
   <h2>Gamepad</h2>
-  <p><code>src/GalaxyEggbert/Game/GamepadInput.hpp</code> is engine-independent. The host fills a <code>GamepadFrame</code> from
-  the first connected pad among XNA's <code>PlayerIndex</code> One to Four (<code>ReadGamepadFrame()</code>), and
+  <p><code>src/GalaxyEggbert/Game/GamepadInput.hpp</code> is engine-independent. The host fills a <code>GamepadFrame</code> from the first connected pad (<code>ReadGamepadFrame()</code>), and
   <code>GamepadKeys()</code> names the keyboard keys it stands for. <code>ReadKeyboardState()</code>
-  (<code>src/GalaxyEggbertCNA/GameHelpers.hpp</code>) adds those keys to the keyboard's, so the pad drives every phase the
+  (<code>src/GalaxyEggbert/App/GameHelpers.hpp</code>) adds those keys to the keyboard's, so the pad drives every phase the
   keyboard drives.</p>
   <table>
     <tr><th>Pad</th><th>Becomes</th><th>Meaning in play</th></tr>
@@ -144,9 +142,9 @@ return {
   </ul>
 
   <h2>Touch</h2>
-  <p>Each finger from <code>TouchPanel::GetState()</code> is stored in the record. The on-screen pad of the original
+  <p>Each finger on the screen is stored in the record. The on-screen pad of the original
   (stick, Jump, Action, Pause, a crouch button now shown always, plus Galaxy's back-up button and, in the tank or helicopter, Fire) is drawn, and its mouse hit areas are
-  active, <strong>only when CNA reports a touch screen</strong> (since 2026-11-08); on a desktop without one the mouse stays
+  active, <strong>only when there is a touch screen</strong> (since 2026-11-08); on a desktop without one the mouse stays
   free for the camera.</p>
   <ul>
     <li><code>InputPad::UpdatePlayTouches()</code> takes several fingers at once: a finger that lands on the stick steers it
@@ -161,8 +159,7 @@ return {
 
   <h2>Accelerometer</h2>
   <p>The Setup's Accelerometer switch (off by default, <code>accelActive=</code>) and sensitivity slider
-  (<code>accelSensitivity=</code>, 0-100, 50 by default) come from the original. When it is on and CNA reports a sensor
-  (<code>Microsoft::Devices::Sensors::Accelerometer</code>), <code>AccelTurnInput()</code> turns the device's tilt (its Y
+  (<code>accelSensitivity=</code>, 0-100, 50 by default) come from the original. When it is on and the device has a sensor, <code>AccelTurnInput()</code> turns the device's tilt (its Y
   component) into steering with the original's dead zone, and only after the device has once been held level. While
   readings arrive, the on-screen stick gives way to Forward and Back buttons (<code>GALAXY_ACCEL_PAD=1</code> shows them
   without a sensor). Replays read the recorded value, never the device.</p>

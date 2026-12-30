@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -180,7 +180,7 @@
   <h2>5. Drawn: model or billboard</h2>
   <p>
     The host turns the simulation into a draw list each frame
-    (<code>src/GalaxyEggbertCNA/GalaxyEggbertGameScene.cpp</code> fills a <code>SceneFrame</code>, which
+    (<code>src/GalaxyEggbert/App/GalaxyEggbertGameScene.cpp</code> fills a <code>SceneFrame</code>, which
     <a href="../classes/WorldRenderer.html">WorldRenderer</a> draws). For every active object:
   </p>
   <ol>
@@ -194,7 +194,7 @@
   <ul>
     <li><code>tools/VerifyInteractionSystem.cpp</code> (ctest): patrols, contacts, pickups, shots, dynamite, cheats and timing functions without a window.</li>
     <li><code>VerifyDefinitionRegistries</code>: every object capability flag matches the expected type lists; <code>VerifyGetObjIcon</code> and <code>VerifyObjIconAgainstReferenceDoc</code>: icon selection; <code>VerifyObjectModelTable</code>: the shipped <code>icons.txt</code> files.</li>
-    <li><code>VerifyMoveObjectTypesCna</code>: <code>WorldRuntime</code>'s reader of the original game's text level files (a reference path, not used for play) accepts the object types those files contain; <code>VerifyShippedWorlds</code>: every shipped world yields its objects.</li>
+    <li><code>VerifyMoveObjectTypes</code>: <code>WorldRuntime</code>'s reader of the original game's text level files (a reference path, not used for play) accepts the object types those files contain; <code>VerifyShippedWorlds</code>: every shipped world yields its objects.</li>
     <li>Autoplay playthroughs exercise all of it in real worlds (<a href="../development/testing.html">Testing</a>).</li>
   </ul>
 

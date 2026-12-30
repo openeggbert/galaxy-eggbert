@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -74,7 +74,7 @@
     <tr><th>Header</th><td><code>src/GalaxyEggbert/Game/Hud.hpp</code></td></tr>
     <tr><th>Sources</th><td><code>src/GalaxyEggbert/Game/Hud.cpp</code>; helpers <code>ObjectiveHint.hpp</code> (compass arrows) and <code>TextMetrics.hpp</code> (proportional font widths) in the same folder</td></tr>
     <tr><th>Namespace</th><td><code>GalaxyEggbert::Game</code></td></tr>
-    <tr><th>Engine dependency</th><td>CNA (<code>GraphicsDevice</code>, <code>Texture2D</code>, <code>BasicEffect</code>) and cna-engine's <code>GpuMesh</code></td></tr>
+    <tr><th>Engine dependency</th><td><code>Render</code> (<code>Device</code>, <code>Texture</code>, <code>Material</code>, <code>Mesh</code>)</td></tr>
   </table>
 
   <h2>Purpose</h2>
@@ -151,7 +151,7 @@
   <h2>How it is used</h2>
   <p>The host calls <code>Draw</code> from <code>GalaxyEggbertGame::DrawOverlay</code> only when the current phase has no
   full screen of its own (Pause, Win, Lost, Setup, Resume, Wait, Init and Editor do), and after it has turned depth testing
-  off. An excerpt from <code>src/GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp</code>:</p>
+  off. An excerpt from <code>src/GalaxyEggbert/App/GalaxyEggbertGameDraw.cpp</code>:</p>
   <pre><code>const int hudMission = worldRuntime_.GetMissionNumber();
 const bool showTreasureCounter = hudMission != 1 &amp;&amp; hudMission % 10 != 0;
 hud_.Draw(device, viewport.getWidthProperty(), viewport.getHeightProperty(),

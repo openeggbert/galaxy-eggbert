@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -72,9 +72,9 @@
   <h2>Location</h2>
   <table>
     <tr><th>Header</th><td><code>src/GalaxyEggbert/Game/ResumeLog.hpp</code></td></tr>
-    <tr><th>Sources</th><td><code>src/GalaxyEggbert/Game/ResumeLog.cpp</code>; recording and replay in <code>src/GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp</code> and <code>GalaxyEggbertGame.cpp</code></td></tr>
+    <tr><th>Sources</th><td><code>src/GalaxyEggbert/Game/ResumeLog.cpp</code>; recording and replay in <code>src/GalaxyEggbert/App/GalaxyEggbertGameDemo.cpp</code> and <code>GalaxyEggbertGame.cpp</code></td></tr>
     <tr><th>Namespace</th><td><code>GalaxyEggbert::Game</code></td></tr>
-    <tr><th>Engine dependency</th><td>None. Plain data and text I/O; the host fills it from CNA input.</td></tr>
+    <tr><th>Engine dependency</th><td>None. Plain data and text I/O; the host fills it from the input.</td></tr>
   </table>
 
   <h2>Purpose</h2>
@@ -159,7 +159,7 @@ END &lt;FNV-1a of everything above&gt;</code></pre>
     Recording starts when a mission is in Play after its fade-in (<code>StartResumeLog()</code>); every
     following tick appends <code>tickInput_</code>. Nothing is written during play. The file is written
     only when the window is deactivated in Play (focus lost, application sent to the background),
-    atomically through a temporary file (<code>src/GalaxyEggbertCNA/GalaxyEggbertGame.cpp</code>):
+    atomically through a temporary file (<code>src/GalaxyEggbert/App/GalaxyEggbertGame.cpp</code>):
   </p>
   <pre><code>if ((replayingResume_ || phase_ == GalaxyEggbert::Def::GamePhase::Play) &amp;&amp;
     recordingResume_ &amp;&amp; !missionStartPending_)

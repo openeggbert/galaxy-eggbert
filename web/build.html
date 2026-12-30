@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -66,264 +66,79 @@
 
 <main id="content">
   <h1>Build Guide</h1>
-  <p class="subtitle">Every way to build the game: Linux desktop, the Linux bundle, WebGL 2, Android and Windows, plus tests and CI.</p>
+  <p class="subtitle">Every way to build the game: Linux, its package, the web, Android and Windows, plus tests and CI.</p>
 
   <p>
-    There is one game target, <code>GalaxyEggbertCNA</code>, defined in the root
-    <code>CMakeLists.txt</code> and built on CNA and cna-engine. Every platform uses that same file;
-    only the toolchain and the renderer change. Prerequisites and the sibling checkouts are on
-    <a href="getting-started.html">Getting Started</a>; every option is on
-    <a href="configuration.html">Configuration</a>. Status as of 2026-11-10.
+    There is one program, <code>GalaxyEggbert</code>, and one <code>CMakeLists.txt</code> for every platform. Needed tools and
+    packages are on <a href="getting-started.html">Getting Started</a>, every option on
+    <a href="configuration.html">Configuration</a>. Status as of 2026-12-30.
   </p>
+<pre><code>git clone https://github.com/openeggbert/galaxy-eggbert.git
+cd galaxy-eggbert
+git submodule update --init</code></pre>
 
   <table>
-    <tr><th>Build</th><th>Renderer</th><th>Usual build directory</th><th>Status</th></tr>
-    <tr><td>Linux desktop</td><td><code>OPENGL33</code> or <code>OPENGLES3</code></td><td><code>build-cna-opengl3/</code></td><td><span class="badge badge-done">Verified</span> in CI and live</td></tr>
-    <tr><td>Linux runtime bundle (<code>.tar.gz</code>)</td><td>as the desktop</td><td>any Linux tree</td><td><span class="badge badge-done">Builds</span> launch is a host check, not a CI gate</td></tr>
-    <tr><td>Web (Emscripten)</td><td><code>WEBGL2</code></td><td><code>build-cna-webgl2/</code></td><td><span class="badge badge-wip">Manual</span> verified in headless Chrome, not in CI</td></tr>
-    <tr><td>Android (Gradle)</td><td><code>OPENGLES3</code></td><td><code>android/app/build/</code></td><td><span class="badge badge-wip">Emulator</span> builds and runs, not played on a device</td></tr>
-    <tr><td>Windows (MinGW)</td><td><code>SDLGPU</code> planned</td><td><code>build-windows/</code></td><td><span class="badge badge-planned">Not verified</span></td></tr>
-    <tr><td><a href="#release">Release packages</a></td><td>Linux archive + Android APK</td><td>a Release desktop tree</td><td><span class="badge badge-done">Published</span> <span data-release="version">0.5.0</span> on <span data-release="date">2026-11-14</span> (a GitHub release)</td></tr>
+    <tr><th>Build</th><th>Preset</th><th>Folder</th><th>Status</th></tr>
+    <tr><td>Linux</td><td><code>linux</code></td><td><code>build/</code></td><td><span class="badge badge-done">Verified</span></td></tr>
+    <tr><td>Linux, desktop OpenGL first</td><td><code>linux-gl33</code></td><td><code>build-gl33/</code></td><td>the same code; <code>GALAXY_GRAPHICS=gl33</code> does it without a build</td></tr>
+    <tr><td>Linux with ASan and UBSan</td><td><code>linux-asan</code></td><td><code>build-asan/</code></td><td>for looking for errors</td></tr>
+    <tr><td>Web</td><td><code>web</code></td><td><code>build-web/</code></td><td><span class="badge badge-done">Verified</span> in headless Chrome</td></tr>
+    <tr><td>Windows</td><td><code>windows</code></td><td><code>build-windows/</code></td><td><span class="badge badge-wip">Wine only</span> not tried on Windows itself</td></tr>
+    <tr><td>Android</td><td>Gradle</td><td><code>android/app/build/</code></td><td><span class="badge badge-wip">Libraries only</span> no APK made since the move off CNA</td></tr>
   </table>
 
-  <h2>Before you configure</h2>
-  <ul>
-    <li>CMake finds CNA and cna-engine at <code>../cna</code> and <code>../cna-engine</code>, or where
-      <code>-DCNA_HOME</code> / <code>-DCNA_ENGINE_HOME</code> point. CNA builds statically, without its
-      own tests and examples; the game forces those settings.</li>
-    <li>The first configure of a tree builds CNA's vendored SDL3 and SDL3_mixer (several minutes). Later
-      configures reuse it.</li>
-    <li>With <code>BUILD_TESTING</code> on (the default) on desktop, CMake fetches GoogleTest v1.14.0
-      unless <code>-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=&lt;checkout&gt;</code> names a local copy.</li>
-    <li>Optional speed-up: if ccache is installed, pass
-      <code>-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache</code> (CI does).
-      CNA's own <code>CNA_USE_CCACHE</code> option defaults to OFF in this project.</li>
-    <li>Reuse a build directory once it exists; reconfigure only when it breaks or the configuration
-      really changes. Use a separate, clean directory for each toolchain.</li>
-  </ul>
+  <h2>Linux</h2>
+<pre><code>cmake --preset linux
+cmake --build --preset linux
+ctest --preset linux
+cd build &amp;&amp; ./GalaxyEggbert</code></pre>
+  <p>The presets make Release builds with four compile jobs. A Debug build:
+    <code>cmake --preset linux -DCMAKE_BUILD_TYPE=Debug</code>.</p>
 
-  <h2>Linux desktop</h2>
-<pre><code>cmake -S . -B build-cna-opengl3 -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCNA_GRAPHICS_RENDERER=OPENGL33
-cmake --build build-cna-opengl3 --target GalaxyEggbertCNA --parallel 4</code></pre>
-  <p>
-    <code>GALAXY_EGGBERT_BUILD_CNA</code> is ON by default, so it can be left out. Without
-    <code>CNA_GRAPHICS_RENDERER</code> a native build uses <code>OPENGLES3</code> (OpenGL ES 3);
-    <code>OPENGL33</code> is desktop OpenGL 3.3 core. Both belong to CNA's EasyGL family and both are
-    verified on Linux; the other identities are on <a href="platform-support.html">Platform Support</a>.
-  </p>
-  <p>
-    After every link a post-build step copies <code>Content/</code>, <code>worlds3d/</code>,
-    <code>textures3d/</code> and <code>avatars3d/</code> next to the executable, changed files only
-    (<code>cmake/CopyDirectoryIfDifferent.cmake</code>). That is why the game runs from its build
-    directory (<a href="running.html">Running the Game</a>).
-  </p>
-  <h3>Useful targets</h3>
-  <table>
-    <tr><th>Target</th><th>What it builds</th></tr>
-    <tr><td><code>GalaxyEggbertCNA</code></td><td>The game, output name <code>GalaxyEggbert</code>.</td></tr>
-    <tr><td><code>all</code> (no <code>--target</code>)</td><td>The game plus every test executable (<code>Verify*</code>, <code>GalaxyEggbertWorldsTests</code>) and the tools.</td></tr>
-    <tr><td><code>VerifyShippedWorlds</code>, <code>DumpBlockDefinitions</code>, <code>GenerateSampleWorld3D</code></td><td>World and registry tools, also used by the tests (<a href="assets.html">Assets &amp; Tools</a>).</td></tr>
-    <tr><td><code>package</code></td><td>The Linux runtime bundle (below).</td></tr>
-    <tr><td><code>GalaxyEggbertDocs</code></td><td>Doxygen API documentation; exists only when Doxygen is installed.</td></tr>
-  </table>
-  <h3>Without cheats</h3>
-  <p>
-    Typed cheats, F12 and the hidden cheat menu are compiled in by default. For a build without them:
-  </p>
-<pre><code>cmake -S . -B build-cna-opengl3 -DGALAXY_EGGBERT_ENABLE_CHEATS=OFF
-cmake --build build-cna-opengl3 --target GalaxyEggbertCNA --parallel 4</code></pre>
-  <p>See <a href="cheats.html">Cheats &amp; Diagnostics</a> for what the switch removes.</p>
+  <h2>The Linux package</h2>
+<pre><code>cmake --build build --target package</code></pre>
+  <p>makes <code>GalaxyEggbert-&lt;version&gt;-linux-x86_64.tar.gz</code>: the program, its data, the licences and a starting
+    script. The libraries are inside the program; the system gives the graphics driver and the C and C++ runtimes.</p>
 
-  <h2>Linux runtime bundle</h2>
-  <p>
-    The <code>package</code> target (CPack, <code>TGZ</code>) makes a relocatable x86-64 archive,
-    <code>GalaxyEggbert-&lt;version&gt;-linux-x86_64.tar.gz</code> (the version from <code>VERSION.txt</code>,
-    e.g. <code>GalaxyEggbert-<span data-release="version">0.5.0</span>-linux-x86_64.tar.gz</code>), in the build directory. Configure the tree as
-    Release. <code>README.md</code> does this in a separate <code>build-package</code> directory; the
-    same target in the desktop tree, as below, should work equally but has not been run separately:
-  </p>
-<pre><code>cmake -S . -B build-cna-opengl3 -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build-cna-opengl3 --target package --parallel 4
-tar -xzf build-cna-opengl3/GalaxyEggbert-<span data-release="version">0.5.0</span>-linux-x86_64.tar.gz
-./GalaxyEggbert-<span data-release="version">0.5.0</span>-linux-x86_64/run-galaxy-eggbert</code></pre>
-  <p>
-    The archive holds the executable, the launcher <code>run-galaxy-eggbert</code> (it enters its own
-    directory and starts the game with your arguments), <code>Content/</code>, <code>worlds/</code>,
-    <code>worlds3d/</code>, <code>textures3d/</code>, <code>avatars3d/</code>, the SDL3, SDL3_image and
-    SDL3_mixer shared libraries in <code>lib/</code> (found through the RPATH
-    <code>$ORIGIN/lib</code>), their licenses in <code>licenses/SDL/</code>, <code>LICENSE</code>,
-    <code>README-Linux.md</code> (from <code>packaging/README-linux-bundle.md</code>), and since 0.1.0
-    <code>THIRD_PARTY.txt</code>, <code>RELEASE_NOTES.md</code> (both from <code>packaging/</code>) and
-    <code>VERSION.txt</code>.
-  </p>
-  <p>
-    It is a runtime bundle, not an AppImage: the host still supplies the graphics stack, FFmpeg and the
-    C++ runtime. Turn the target off with <code>-DGALAXY_EGGBERT_ENABLE_LINUX_BUNDLE=OFF</code>; it is
-    never defined for Emscripten, Android or Apple builds. The archive needs the glibc of the system it
-    was built on or newer: built on Debian 13 it needs glibc 2.38. An archive for older systems has to be
-    built on one.
-  </p>
+  <h2>Web</h2>
+<pre><code>source &lt;emsdk&gt;/emsdk_env.sh      # Emscripten 7.0.5 is what was used
+cmake --preset web
+cmake --build --preset web
+cd build-web &amp;&amp; python3 -m http.server</code></pre>
+  <p>The page is <code>GalaxyEggbert.html</code>, <code>.js</code>, <code>.wasm</code> and <code>.data</code>; the last holds all data but the
+    music, which lies beside it in <code>Content/music/</code> and is fetched when a world first plays it. The player's
+    files are kept in the browser. There is no network game.</p>
+
+  <h2>Windows</h2>
+<pre><code>sudo apt-get install g++-mingw-w64-x86-64
+cmake --preset windows
+cmake --build --preset windows</code></pre>
+  <p>One <code>GalaxyEggbert.exe</code> without DLLs of its own, for OpenGL 3.3. With Wine installed
+    <code>ctest --test-dir build-windows</code> runs the tests. More in <code>WINDOWS.md</code>.</p>
+
+  <h2>Android</h2>
+<pre><code>cd android
+./gradlew assembleDebug                                       # arm64-v8a and x86_64
+./gradlew assembleDebug -Pandroid.injected.build.abi=x86_64   # the emulator's only</code></pre>
+  <p>Needs the Android SDK (platform 35), NDK 29.0.14206865 and JDK 17 or 21. Signing, installing and the emulator are in
+    <code>ANDROID.md</code>.</p>
 
   <h2 id="release">Release packages</h2>
-  <p>
-    <code>tools/release/make_release.sh</code> makes a release's packages in one folder. It needs a
-    configured <strong>Release</strong> desktop tree (it stops otherwise):
-  </p>
-<pre><code>tools/release/make_release.sh build-cna-opengl3 &lt;out-dir&gt;              # Linux archive + Android APK
-tools/release/make_release.sh build-cna-opengl3 &lt;out-dir&gt; --no-android # Linux archive only</code></pre>
+<pre><code>tools/release/make_windows_zip.sh build-windows &lt;folder&gt;
+tools/release/make_web_zip.sh build-web &lt;folder&gt;
+tools/release/make_release.sh build &lt;folder&gt; [--no-android]</code></pre>
+  <p>The whole way of a release is in <code>docs/releasing.md</code>.</p>
+
+  <h2>CI</h2>
+  <p><code>.github/workflows/ci.yml</code> builds the Linux version on pushes and pull requests to <code>develop</code> and
+    <code>master</code> and runs every test. <code>release.yml</code> builds, checks and publishes the four packages of a
+    version's tag. <code>pages.yml</code> deploys this website.</p>
+
+  <h2>Building with care for the machine</h2>
   <ul>
-    <li><strong>Version</strong>: the first line of <code>VERSION.txt</code> (<code><span data-release="version">0.5.0</span></code> as of
-      <span data-release="date">2026-11-14</span>). CMake puts it in the archive's name, and Gradle uses it as the APK's
-      <code>versionName</code>.</li>
-    <li><strong>Linux</strong>: builds <code>GalaxyEggbertCNA</code> and the <code>package</code> target, moves
-      <code>GalaxyEggbert-&lt;version&gt;-linux-x86_64.tar.gz</code> to the output folder and prints the
-      highest glibc version that the program and its bundled libraries ask for.</li>
-    <li><strong>Android</strong>: <code>./gradlew assembleRelease -PgalaxyAbis=arm64-v8a</code>, signed with
-      the release key named in <code>android/key.properties</code> (git-ignored, like the keystore), copied as
-      <code>GalaxyEggbert-&lt;version&gt;-android-arm64.apk</code>. <code>-PgalaxyAbis</code> chooses the
-      ABIs. The test-only <code>android.injected.build.abi</code> property is not used for releases.</li>
-    <li><strong>Notes and checksums</strong>: <code>packaging/RELEASE_NOTES.md</code> is copied beside the
-      packages and <code>SHA256SUMS.txt</code> is written.</li>
-    <li><strong>Windows</strong> is not made by the script: its cross-build has not been run yet.</li>
-  </ul>
-  <p>What the packages need and how to install them: <a href="releases.html">Releases</a>.</p>
-
-  <h2>Tests</h2>
-<pre><code>cmake --build build-cna-opengl3 --parallel 4      # everything, tests included
-ctest --test-dir build-cna-opengl3 --output-on-failure
-ctest --test-dir build-cna-opengl3 -N             # list the tests
-ctest --test-dir build-cna-opengl3 -R VerifyShippedWorlds</code></pre>
-  <ul>
-    <li><code>ctest</code> needs the whole tree built: each <code>Verify*</code> program and
-      <code>GalaxyEggbertWorldsTests</code> (GoogleTest, one entry per case) is its own target. Once
-      built, the suite runs in seconds. On 2026-11-10 the maintained tree passed 120 of 120.</li>
-    <li><code>VerifyMoveObjectTypesCna</code> and <code>VerifyBigDecorParsingCna</code> need the
-      <code>mobile-eggbert</code> sibling (its <code>worlds/</code> folder).</li>
-    <li><code>VerifyDemoReplays</code> replays the shipped main-menu demos in the real game under Xvfb;
-      it is registered only when <code>xvfb-run</code> is found at configure time.</li>
-    <li>Tests that write files run in scratch folders of the build tree (<code>verify-run/</code>,
-      <code>verify-savedata/</code>, <code>verify-demos/</code>), never in your player folder.</li>
-    <li>The last few entries (<code>easy-gl-*</code>) come from the easy-gl dependency; a failure there
-      is a real signal too.</li>
-  </ul>
-  <p>Golden frames, the movement trace and the autoplay playthroughs are separate, manual checks:
-    <a href="development/testing.html">Testing</a>.</p>
-
-  <h2>Web (Emscripten, WebGL 2)</h2>
-  <p>Install and activate the <a href="https://emscripten.org/docs/getting_started/downloads.html">Emscripten SDK</a>, then:</p>
-<pre><code>source &lt;emsdk&gt;/emsdk_env.sh
-emcmake cmake -S . -B build-cna-webgl2 \
-  -DCNA_GRAPHICS_RENDERER=WEBGL2 -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
-cmake --build build-cna-webgl2 --target GalaxyEggbertCNA --parallel 4</code></pre>
-  <p>
-    <code>WEBGL2</code> is also the default under Emscripten. The link uses the page template
-    <code>cmake/web/shell-cna.html</code> (a canvas and a full-screen button), WebGL 2 only, a 256 MB
-    initial heap that may grow, IDBFS for saves, and CNA's Asyncify policy so the blocking
-    <code>Game::Run()</code> yields to the browser between frames.
-  </p>
-  <table>
-    <tr><th>Output</th><th>Contents</th></tr>
-    <tr><td><code>GalaxyEggbert.html</code></td><td>The page to open.</td></tr>
-    <tr><td><code>GalaxyEggbert.js</code>, <code>GalaxyEggbert.wasm</code></td><td>Emscripten glue and the game.</td></tr>
-    <tr><td><code>GalaxyEggbert.data</code></td><td>Preloaded, read-only: <code>Content/icons</code>, <code>Content/backgrounds</code>, <code>Content/sounds</code>, <code>Content/demos</code>, <code>worlds3d</code>, <code>textures3d</code>, <code>avatars3d</code>.</td></tr>
-    <tr><td><code>Content/music/</code></td><td>Not packed (27 MB): staged beside the page and fetched a track at a time when a world first plays it.</td></tr>
-  </table>
-  <p>
-    To publish the game, copy the four <code>GalaxyEggbert.*</code> files <em>and</em> the
-    <code>Content/music/</code> folder; without the folder the game runs silent of music. Serve them
-    over HTTP (a <code>file:</code> URL is not a valid test). Saves and the player's worlds live in
-    <code>/save</code>, an IndexedDB-backed folder. The web build carries only the 1x textures.
-    Running it: <a href="running.html">Running the Game</a>.
-  </p>
-
-  <h2>Android (Gradle)</h2>
-  <table>
-    <tr><th>Tool</th><th>Version</th></tr>
-    <tr><td>Android SDK</td><td>API 35 (compile and target); minimum API 24, Android 7.0</td></tr>
-    <tr><td>NDK</td><td>29.0.14206865 (<code>ndkVersion</code> in <code>android/app/build.gradle</code>)</td></tr>
-    <tr><td>CMake (SDK Manager)</td><td>4.1.2 (pinned in the Gradle file)</td></tr>
-    <tr><td>JDK</td><td>17 or 21</td></tr>
-  </table>
-<pre><code>cd android
-./gradlew assembleDebug                                      # arm64-v8a and x86_64
-./gradlew assembleDebug -Pandroid.injected.build.abi=x86_64  # emulator ABI only, faster</code></pre>
-  <ul>
-    <li>Gradle builds the root <code>CMakeLists.txt</code>, target <code>GalaxyEggbertCNA</code> only,
-      as <code>libmain.so</code>; SDL's <code>SDLActivity</code> loads it and calls
-      <code>SDL_main</code>, which CNA's <code>CNA/Platform/Entrypoint.hpp</code> makes of
-      <code>main()</code>. The SDL Java glue comes from CNA's own SDL copy, so the two always match.</li>
-    <li>CNA and cna-engine: <code>cna.home</code> / <code>cna.engine.home</code> in
-      <code>android/local.properties</code> (template: <code>local.properties.template</code>), else the
-      environment's <code>CNA_HOME</code> / <code>CNA_ENGINE_HOME</code>, else the siblings.</li>
-    <li>Default ABIs: <code>arm64-v8a</code> and <code>x86_64</code> (<code>abiFilters</code>). The
-      debug APK lands in <code>android/app/build/outputs/apk/debug/app-debug.apk</code>; a build with
-      the injected ABI is test-only and lands in <code>app/build/intermediates/apk/debug/</code>.</li>
-    <li><code>android/app/src/main/assets/</code> links <code>Content/</code>, <code>worlds3d/</code>,
-      <code>avatars3d/</code> and <code>textures3d/</code>; a generated <code>assets.txt</code> lists
-      them with a stamp so the game copies them into internal storage only when they changed
-      (<code>src/GalaxyEggbertCNA/AndroidAssets.cpp</code>). The 2x texture folders are left out.</li>
-    <li>The application id is <code>org.openeggbert.galaxyeggbert</code>, so it installs beside Mobile
-      Eggbert's app.</li>
-    <li>Release: <code>./gradlew assembleRelease</code> needs <code>android/key.properties</code> and a
-      keystore, both git-ignored; never commit them. <code>ANDROID.md</code> has the steps. Add
-      <code>-PgalaxyAbis=arm64-v8a</code> for a phone-only APK, as the <a href="#release">release
-      script</a> does. <code>versionName</code> comes from <code>VERSION.txt</code>.</li>
-  </ul>
-
-  <h2>Windows (MinGW)</h2>
-  <div class="warn"><strong>Not verified.</strong> An earlier cross-build and packaging run worked with a
-    CNA renderer that has since been retired. The current configuration has not been rebuilt and run
-    in 3D, so Windows is not a supported platform yet. The commands below are what the repository
-    documents.</div>
-  <p>Native, with a MinGW toolchain such as CLion's bundled one:</p>
-<pre><code>cmake -S . -B build-windows -DGALAXY_EGGBERT_BUILD_CNA=ON
-cmake --build build-windows --target GalaxyEggbertCNA</code></pre>
-  <p>Cross-build from Linux with MinGW-w64 (<code>sudo apt install mingw-w64</code>), in a clean directory:</p>
-<pre><code>cmake -S . -B build-windows \
-  -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/mingw-w64.cmake \
-  -DCNA_GRAPHICS_RENDERER=SDLGPU -DBUILD_TESTING=OFF
-cmake --build build-windows --target GalaxyEggbertCNA --parallel 4</code></pre>
-  <ul>
-    <li><code>README.md</code> and <code>WINDOWS.md</code> spell the renderer <code>SDL_GPU</code>. CNA
-      renamed it to <code>SDLGPU</code>, also in the revision CI pins, and refuses the old spelling at
-      configure time.</li>
-    <li>The project's default renderer for every non-web build is <code>OPENGLES3</code>, so the native
-      command above selects it unless you pass another (<code>SDLGPU</code> and <code>DIRECTX9</code>
-      are CNA's Windows options).</li>
-    <li>On MinGW the game links the GCC and C++ runtime statically and copies
-      <code>libwinpthread-1.dll</code>, <code>SDL3.dll</code>, <code>SDL3_image.dll</code> and
-      <code>SDL3_mixer.dll</code> next to <code>GalaxyEggbert.exe</code> (<code>if(MINGW)</code> in
-      <code>CMakeLists.txt</code>).</li>
-    <li>The toolchain file accepts <code>CNA_WINDOWS_DEPENDENCIES_ROOT</code> for prebuilt Windows SDL
-      packages; the earlier run also needed <code>ZLIB_INCLUDE_DIR</code> / <code>ZLIB_LIBRARY</code>
-      overrides (recorded in <code>README.md</code>).</li>
-  </ul>
-
-  <h2>Continuous integration</h2>
-  <p>
-    <code>.github/workflows/cna-ci.yml</code> runs on pushes and pull requests to <code>develop</code>
-    and <code>master</code> (changes under <code>web/</code> alone do not trigger it) and on demand. On
-    <code>ubuntu-latest</code> it checks out the game, <code>cna</code> (with its submodules, not
-    recursive), <code>cna-engine</code>, <code>easy-gl</code>, <code>sharp-runtime</code> and
-    <code>meta-gl</code> at pinned revisions plus the <code>worlds/</code> folder of
-    <code>mobile-eggbert</code>; installs the packages listed on <a href="getting-started.html">Getting
-    Started</a>; caches the SDL build and ccache; configures <code>-B build-cna</code> with the ccache
-    launchers; builds everything; and runs <code>ctest --output-on-failure</code>. Every test runs.
-  </p>
-  <p>
-    Not in CI: golden frames, the movement trace, autoplay playthroughs, the web and Android builds and
-    the bundle. <code>python3 tools/ci_pin_siblings.py</code> moves the pins to your local sibling
-    revisions; <code>--check</code> only reports drift. A second workflow, <code>pages.yml</code>,
-    deploys this website from <code>web/</code>.
-  </p>
-
-  <h2>Related pages</h2>
-  <ul>
-    <li><a href="tutorials/building.html">Tutorial: Building</a> - the short walkthrough.</li>
-    <li><a href="configuration.html">Configuration</a> - all options and variables.</li>
-    <li><a href="engine-integration.html">Engine Integration</a> - how the game uses CNA and cna-engine.</li>
-    <li><a href="project-structure.html">Project Structure</a> - where the sources and assets are.</li>
+    <li>Reuse the folders of the presets; a new one costs gigabytes of writing.</li>
+    <li>ccache: <code>-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache</code>.</li>
+    <li>Configure again only when a folder is broken or the options changed.</li>
   </ul>
 
   <div class="page-nav">

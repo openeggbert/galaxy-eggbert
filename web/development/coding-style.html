@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -76,7 +76,7 @@
     <li>There is no <code>.clang-format</code> or <code>.editorconfig</code>. Every header starts with
       <code>#pragma once</code>; indentation is four spaces.</li>
     <li>Brace style differs by area: <code>src/GalaxyEggbert/Game/</code>, <code>Editor/</code> and the host
-      (<code>src/GalaxyEggbertCNA/</code>) put braces on their own line; the voxel container in
+      (<code>src/GalaxyEggbert/App/</code>) put braces on their own line; the voxel container in
       <code>include/GalaxyEggbert/Worlds/</code> opens <code>namespace GalaxyEggbert::Worlds {</code> on the
       same line and documents its API with Doxygen <code>/** @brief ... */</code> blocks.</li>
   </ul>
@@ -89,7 +89,7 @@
     <tr><td><code>GalaxyEggbert::Def</code></td><td><code>include/GalaxyEggbert/Def/</code></td><td>The original's enums: <code>ObjectType</code>, <code>SoundChannel</code>, <code>GamePhase</code>, <code>BlupiAction</code>...</td></tr>
     <tr><td><code>GalaxyEggbert::Game</code></td><td><code>src/GalaxyEggbert/Game/</code></td><td>The game: <code>BlupiController</code>, <code>InteractionSystem</code>, <code>WorldRuntime</code>, renderers, <code>Hud</code>, <code>InputPad</code>, <code>Sound</code>, <code>SaveData</code>, <code>Autoplay</code>...</td></tr>
     <tr><td><code>GalaxyEggbert::Editor</code></td><td><code>src/GalaxyEggbert/Editor/</code></td><td>The in-game 3D world editor</td></tr>
-    <tr><td><code>GalaxyEggbert::CNA</code></td><td><code>src/GalaxyEggbertCNA/</code></td><td>The application host only: <code>GalaxyEggbertGame</code>, <code>main.cpp</code>, Android asset copying</td></tr>
+    <tr><td><code>GalaxyEggbert::App</code></td><td><code>src/GalaxyEggbert/App/</code></td><td>The application host only: <code>GalaxyEggbertGame</code>, <code>main.cpp</code>, Android asset copying</td></tr>
   </table>
   <p>Header-only helpers often get a nested namespace of their own: <code>Game::CratePush</code>,
   <code>Game::BrickEdges</code>, <code>Game::TextMetrics</code>, <code>Editor::AutoTile</code>.</p>
@@ -118,7 +118,7 @@
     <li>Public engine-independent headers live in <code>include/GalaxyEggbert/</code> and are included as
       <code>&lt;GalaxyEggbert/...&gt;</code>; sibling headers inside <code>src/GalaxyEggbert/Game/</code> as
       <code>"..."</code>.</li>
-    <li><strong>No CNA or cna-engine include</strong> in <code>include/GalaxyEggbert/</code> or
+    <li><strong>No graphics, sound or SDL include</strong> in <code>include/GalaxyEggbert/</code> or
       <code>src/GalaxyEggbert/Worlds/</code>. These use plain floats and standard types, so the world model
       can be tested without a graphics context.</li>
     <li>Many rules are header-only helpers: 45 of the 80 headers in <code>src/GalaxyEggbert/Game/</code> have

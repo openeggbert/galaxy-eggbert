@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -100,7 +100,7 @@
   <ul>
     <li><a href="BlockDefinitionRegistry.html">BlockDefinitionRegistry</a>: <code>GetBlockDefinition()</code>, <code>textureSource</code>, <code>textureIcon</code>.</li>
     <li><code>BlockTypes</code> (<code>include/GalaxyEggbert/BlockTypes.hpp</code>): <code>kSheetW</code>, <code>kSheetH</code>, <code>kTileSize</code>, <code>kSheetGap</code>, <code>kSheetCols</code>, <code>tileUV()</code>.</li>
-    <li>cna-engine's <code>CnaEngine::Graphics::UvRect</code>, the type returned.</li>
+    <li><code>Render::UvRect</code>, the type returned.</li>
     <li><a href="TerrainRenderer.html">TerrainRenderer</a> (padded atlas), the scene builder in <code>GalaxyEggbertGameScene.cpp</code> and the editor (sheet atlas).</li>
     <li><code>TextureScale.hpp</code>: which scale a run loads (1x, or 2x where <code>Content/icons2x/</code> exists).</li>
   </ul>
@@ -110,7 +110,7 @@
     <tr><th>Member</th><th>What it does</th></tr>
     <tr><td><code>enum class Layout { Sheet, Padded }</code></td><td>Which texture the UVs are for.</td></tr>
     <tr><td><code>TileAtlas()</code>, <code>explicit TileAtlas(Layout layout, int scale = 1)</code></td><td>Default is <code>Sheet</code> at scale 1; a scale below 1 counts as 1.</td></tr>
-    <tr><td><code>CnaEngine::Graphics::UvRect GetTileUv(int blockType) const</code></td><td>The rectangle, or all zeros for air, negative or out-of-sheet types, unsupported types and types not textured from <code>object-m.png</code>.</td></tr>
+    <tr><td><code>Render::UvRect GetTileUv(int blockType) const</code></td><td>The rectangle, or all zeros for air, negative or out-of-sheet types, unsupported types and types not textured from <code>object-m.png</code>.</td></tr>
     <tr><td><code>int Scale() const</code></td><td>The texture scale given.</td></tr>
     <tr><td><code>PaddedLayout Padded() const</code>, <code>static constexpr PaddedLayout PaddedLayoutFor(int scale)</code></td><td>Tile, border, pitch, width and height of the padded sheet at a scale.</td></tr>
     <tr><td><code>kPaddedBorder</code> = 16, <code>kPaddedPitch</code> = 96, <code>kPaddedColumns</code> = 20, <code>kPaddedRows</code> = 22, <code>kPaddedWidth</code>, <code>kPaddedHeight</code></td><td>The 1x padded layout's constants.</td></tr>
@@ -123,7 +123,7 @@
   </table>
 
   <h2>How it is used</h2>
-  <p>The game keeps two atlases (<code>src/GalaxyEggbertCNA/GalaxyEggbertGame.hpp</code>):</p>
+  <p>The game keeps two atlases (<code>src/GalaxyEggbert/App/GalaxyEggbertGame.hpp</code>):</p>
   <pre><code>// Maps block types to object-m.png UV rects (plan.md E3D-MIG-053).
 GalaxyEggbert::Game::TileAtlas tileAtlas_;
 // The terrain's own padded, mipmapped copy of object-m.png and its UVs (TileAtlas.hpp Layout::Padded).

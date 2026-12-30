@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -72,7 +72,7 @@
   <h2>Location</h2>
   <table>
     <tr><th>Header</th><td><code>src/GalaxyEggbert/Game/DemoReplay.hpp</code></td></tr>
-    <tr><th>Sources</th><td><code>src/GalaxyEggbert/Game/DemoReplay.cpp</code>; playing and recording in <code>src/GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp</code></td></tr>
+    <tr><th>Sources</th><td><code>src/GalaxyEggbert/Game/DemoReplay.cpp</code>; playing and recording in <code>src/GalaxyEggbert/App/GalaxyEggbertGameDemo.cpp</code></td></tr>
     <tr><th>Namespace</th><td><code>GalaxyEggbert::Game</code> (free functions, <code>DemoRecording</code>, <code>DemoLiveInput</code>, <code>DemoIdleTimer</code>)</td></tr>
     <tr><th>Engine dependency</th><td>None. The host feeds it live input and plays the recording through the normal simulation.</td></tr>
   </table>
@@ -168,7 +168,7 @@
     recorded hash in any player's galaxy) and load. Only then does it set aside the player's profile,
     settings and cheats, apply the recording's profile with the player's own sound, volumes and display
     settings, and play. Each update feeds one recorded tick into the normal <code>UpdateTick()</code>
-    (<code>src/GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp</code>):
+    (<code>src/GalaxyEggbert/App/GalaxyEggbertGameDemo.cpp</code>):
   </p>
   <pre><code>const auto&amp; run = demo_.log.runs[demoRun_];
 const std::uint32_t count = run.count;

@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -124,13 +124,13 @@
   <table>
     <tr><th>Repository</th><th>Role</th></tr>
     <tr><td><code>galaxy-eggbert</code></td><td>The game, its worlds, assets, tools, tests, documentation and this website (<code>web/</code>).</td></tr>
-    <tr><td><code>cna</code></td><td>The engine: the XNA 4.0 API reimplemented in C++ on SDL3. Required.</td></tr>
-    <tr><td><code>cna-engine</code></td><td>Strict helper modules over CNA (camera, mesh builder, GPU meshes, texture regions). Required.</td></tr>
-    <tr><td><code>easy-gl</code>, <code>meta-gl</code>, <code>sharp-runtime</code></td><td>Build dependencies of CNA, expected next to it.</td></tr>
+    
+    
+    
     <tr><td><code>mobile-eggbert</code></td><td>The reference game. Read-only; a few verification tests and tools read its world files.</td></tr>
     <tr><td><code>speedyblupi-data</code></td><td>The original Ray Dream scenes. Needed only by the asset converters, not to build or play.</td></tr>
   </table>
-  <p>Details: <a href="getting-started.html">Getting Started</a> and <a href="engine-integration.html">Engine Integration</a>.</p>
+  <p>Details: <a href="getting-started.html">Getting Started</a> and <a href="engine-integration.html">Foundations</a>.</p>
 
   <h2>How it got here</h2>
   <table>
@@ -139,6 +139,7 @@
     <tr><td>2026-07-05</td><td>Direction locked: the game runs directly on CNA, with a small helper library beside it.</td></tr>
     <tr><td>2026-07-25</td><td>The earlier <code>GalaxyEggbertSimple3D</code> target is removed once the CNA target reaches playable parity (recoverable at commit <code>4afd53e</code>).</td></tr>
     <tr><td>2026-10-20</td><td>cna-engine's strict modules replace the helper library easy-3d. Golden frames and traces stay byte-identical.</td></tr>
+    <tr><td>2026-12</td><td>The game leaves CNA and cna-engine for plain C++23 of its own over SDL3, MetaGL and ENet, compared picture by picture with 0.5.0 (<code>docs/migration/</code>).</td></tr>
     <tr><td>2026-10-23</td><td>The original Ray Dream scenes are converted into Blupi's 3D model; the objects follow.</td></tr>
     <tr><td>2026-10-25</td><td>A side-view 2.5D conversion is rejected. Every world is hand-authored in true 3D.</td></tr>
     <tr><td>2026-10-26</td><td>All twelve theme worlds, their 64 missions and the bonus world are built. Scripted playthroughs finish every mission, every world's chain of hubs, and the whole campaign in one run from a new game.</td></tr>
@@ -163,7 +164,7 @@
     <tr><td><code>World Format.md</code></td><td>The <code>.vwr</code> world format. See also <a href="internals/vwr-format.html">The .vwr Format</a>.</td></tr>
     <tr><td><code>plans/</code></td><td>The completion plan, the fidelity audit and its ledgers (<code>plans/audit/</code>), one design brief per world (<code>plans/briefs/</code>).</td></tr>
     <tr><td><code>handoff.md</code>, <code>plan.md</code>, <code>NEXT.md</code></td><td>Long working logs and history (<code>NEXT.md</code> is frozen since 2026-10-24).</td></tr>
-    <tr><td><code>upstream_bugs.md</code></td><td>Defects found in the sibling repositories (<code>UB-NNN</code>).</td></tr>
+    <tr><td><code>upstream_bugs.md</code></td><td>Defects found in libraries and data repositories (<code>UB-NNN</code>).</td></tr>
     <tr><td><code>docs/provenance/</code></td><td>Where every asset comes from and under which licence.</td></tr>
   </table>
 

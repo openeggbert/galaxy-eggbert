@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -66,111 +66,59 @@
 
 <main id="content">
   <h1>Getting Started</h1>
-  <p class="subtitle">What you need, the shortest path from empty folders to a running game, and where to go next.</p>
+  <p class="subtitle">What you need, the shortest path to a running game, and where to go next.</p>
 
   <p>
     To play, download a release (<a href="releases.html">Releases</a>: Windows, Linux, Android and the web).
-    To build Galaxy Eggbert from source, you check out
-    the game and the libraries it is built on side by side, configure it with CMake and run the result from its build
-    directory. Linux is the verified desktop platform (as of 2026-11-12); the web, Android and Windows
-    builds are covered in the <a href="build.html">Build Guide</a> and their status in
+    To build Galaxy Eggbert from source, clone it with its libraries, configure it with CMake and run the result
+    from its build directory. This page is for Linux; the web, Android and Windows
+    builds are in the <a href="build.html">Build Guide</a> and their status in
     <a href="platform-support.html">Platform Support</a>.
   </p>
 
   <h2>Toolchain</h2>
   <table>
     <tr><th>Tool</th><th>Version</th><th>Notes</th></tr>
-    <tr><td>CMake</td><td>3.21 or newer; in practice 3.23+</td><td>The game declares 3.21, but its graphics dependencies <code>easy-gl</code> and <code>meta-gl</code> declare 3.23.</td></tr>
-    <tr><td>C++ compiler</td><td>C++23</td><td>GCC or Clang. The project sets <code>CMAKE_CXX_STANDARD 23</code>; the maintained Linux build uses GCC 14, CI the default compiler of GitHub's <code>ubuntu-latest</code> image.</td></tr>
-    <tr><td>Ninja</td><td>optional</td><td>Any CMake generator works; Ninja is what the project's own trees and CI use.</td></tr>
-    <tr><td>git</td><td>any recent</td><td>To clone the game and its sibling repositories.</td></tr>
+    <tr><td>CMake</td><td>3.25 or newer</td><td></td></tr>
+    <tr><td>C++ compiler</td><td>C++23</td><td>GCC 14 is what the project uses.</td></tr>
+    <tr><td>Ninja, git</td><td>any recent</td><td></td></tr>
     <tr><td>Network on first configure</td><td>-</td><td>With tests enabled, CMake downloads GoogleTest v1.14.0 (see <a href="configuration.html">Configuration</a> to use a local copy).</td></tr>
   </table>
-
-  <h2>Repositories</h2>
-  <p>
-    The game is compiled against CNA (a C++ reimplementation of the XNA 4.0 API) and cna-engine (its
-    helper modules) <em>as source</em>, through <code>add_subdirectory</code>. CNA in turn needs three
-    more checkouts. All of them sit next to <code>galaxy-eggbert</code> in one parent folder:
-  </p>
-<pre><code>any-folder/
-├── galaxy-eggbert/     the game
-├── cna/                CNA (github.com/libcna/cna)
-├── cna-engine/         helper modules (github.com/libcna/cna-engine)
-├── easy-gl/            CNA's GL layer (github.com/libcna/easy-gl)
-├── meta-gl/            needed by easy-gl (github.com/libcna/meta-gl)
-├── sharp-runtime/      CNA's .NET-style runtime (github.com/libcna/sharp-runtime)
-└── mobile-eggbert/     optional: only its worlds/ folder, for two tests</code></pre>
-  <table>
-    <tr><th>Repository</th><th>Needed for</th></tr>
-    <tr><td><code>cna</code></td><td>Always. Configure stops with "CNA not found" without it. Its own git submodules (SDL3, SDL3_mixer and a few more) must be initialised; the first configure builds SDL from them, which takes several minutes.</td></tr>
-    <tr><td><code>cna-engine</code></td><td>Always. Configure stops with "cna-engine not found" without it.</td></tr>
-    <tr><td><code>easy-gl</code>, <code>meta-gl</code>, <code>sharp-runtime</code></td><td>Always: CNA expects them next to itself (<code>../easy-gl</code>, <code>../sharp-runtime</code>; easy-gl expects <code>../meta-gl</code>).</td></tr>
-    <tr><td><code>mobile-eggbert</code></td><td>Only the tests <code>VerifyMoveObjectTypesCna</code> and <code>VerifyBigDecorParsingCna</code> (they read <code>../mobile-eggbert/worlds/*.txt</code>) and some Python tools. Not needed to build or play. CI checks out only its <code>worlds/</code> folder; the whole repository is about 2.3 GB.</td></tr>
-  </table>
-  <div class="warn"><strong>Not submodules.</strong> The siblings are plain checkouts, not git submodules:
-    <code>galaxy-eggbert</code> has no <code>.gitmodules</code> file, so the
-    <code>git submodule ...</code> commands in its <code>README.md</code> and <code>ANDROID.md</code>
-    do nothing. Clone each sibling yourself. Only <code>cna</code> has submodules of its own.</div>
-  <p>
-    Other locations are possible: <code>-DCNA_HOME=&lt;path&gt;</code> and
-    <code>-DCNA_ENGINE_HOME=&lt;path&gt;</code> point the game at CNA and cna-engine elsewhere
-    (<a href="configuration.html">Configuration</a>). The exact revisions CI builds against are pinned
-    in <code>.github/workflows/cna-ci.yml</code>; when the newest CNA does not build, use those.
-  </p>
-
-  <h2>System packages</h2>
-  <p>
-    On Debian or Ubuntu these are the packages the CI job installs (SDL's audio, X11, Wayland and input
-    back ends, the GL headers, FFmpeg for music, and libcurl/nlohmann-json for CNA's networking modules):
-  </p>
+  <p>The libraries (MetaGL, SDL3, SDL3_mixer, ENet) are git submodules and are built with the game. On Debian or
+    Ubuntu these packages give the tools and the headers SDL builds against:</p>
 <pre><code>sudo apt-get install -y --no-install-recommends \
-  build-essential ninja-build pkg-config ccache \
-  libasound2-dev libpulse-dev libaudio-dev libfribidi-dev libjack-dev \
-  libsndio-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+  build-essential cmake ninja-build pkg-config ccache git \
+  libasound2-dev libpulse-dev libpipewire-0.3-dev \
+  libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
   libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
-  libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev \
-  libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev \
-  libthai-dev libwayland-dev wayland-protocols libdecor-0-dev \
-  libavcodec-dev libavformat-dev libavutil-dev libswresample-dev \
-  libcurl4-openssl-dev nlohmann-json3-dev</code></pre>
+  libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev \
+  libdbus-1-dev libudev-dev libwayland-dev wayland-protocols libdecor-0-dev \
+  python3 python3-numpy python3-pil xvfb xauth libgl1-mesa-dri</code></pre>
   <p>
-    Optional: <code>xvfb-run</code> (headless runs and the demo-replay test), Python 3 with
-    <code>numpy</code> and <code>Pillow</code> (asset tools), the Emscripten SDK (web build), Android
-    Studio with SDK 35, NDK 29.0.14206865 and JDK 17 or 21 (Android build).
+    <code>mobile-eggbert</code>, cloned beside the game, is optional: two tests read its <code>worlds/</code> and are
+    disabled without it. The Emscripten SDK is needed for the web build, the Android SDK, NDK 29.0.14206865 and JDK 17
+    or 21 for Android.
   </p>
 
   <h2>The shortest path to a running game (Linux)</h2>
-<pre><code>mkdir eggbert &amp;&amp; cd eggbert
-git clone https://github.com/openeggbert/galaxy-eggbert.git
-git clone https://github.com/libcna/cna.git
-git -C cna submodule update --init          # SDL3, SDL3_mixer, ... (not recursive)
-git clone https://github.com/libcna/cna-engine.git
-git clone https://github.com/libcna/easy-gl.git
-git clone https://github.com/libcna/meta-gl.git
-git clone https://github.com/libcna/sharp-runtime.git
-
+<pre><code>git clone https://github.com/openeggbert/galaxy-eggbert.git
 cd galaxy-eggbert
-cmake -S . -B build-cna-opengl3 -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release -DCNA_GRAPHICS_RENDERER=OPENGL33
-cmake --build build-cna-opengl3 --target GalaxyEggbertCNA --parallel 4
-
-cd build-cna-opengl3
+git submodule update --init      # the libraries, into third_party/
+cmake --preset linux
+cmake --build --preset linux
+cd build
 ./GalaxyEggbert</code></pre>
   <ul>
-    <li>The CMake target is <code>GalaxyEggbertCNA</code>; the file it produces is
-      <code>GalaxyEggbert</code> (<code>GalaxyEggbert.exe</code> on Windows,
-      <code>GalaxyEggbert.html</code> on the web).</li>
-    <li><code>OPENGL33</code> is the renderer the maintainer plays with. Leave the option out and you get
-      the project's native default, <code>OPENGLES3</code>; both are verified on Linux.</li>
     <li>Run the game <strong>from its build directory</strong>: it reads <code>Content/</code>,
       <code>worlds3d/</code>, <code>textures3d/</code> and <code>avatars3d/</code> by relative paths,
-      and a post-build step copies them there. <a href="running.html">Running the Game</a> explains
-      why and lists every command-line flag.</li>
+      and the build puts them there. <a href="running.html">Running the Game</a> lists every command-line
+      flag.</li>
+    <li>The game asks for OpenGL ES 3.0 and takes desktop OpenGL 3.3 when there is none;
+      <code>GALAXY_GRAPHICS=gl33</code> or <code>gles3</code> in the environment chooses.</li>
   </ul>
   <p>
     On the first start the game prints where it keeps your files, for example
-    <code>GalaxyEggbertCNA: the player's files are in /home/you/.local/share/Galaxy Eggbert</code>:
+    <code>GalaxyEggbert: the player's files are in /home/you/.local/share/Galaxy Eggbert</code>:
     settings and progress (<code>savedata.txt</code>), an interrupted mission (<code>resume.txt</code>),
     your demo recordings (<code>demos/</code>) and your own worlds (<code>customworlds/</code>).
   </p>
@@ -189,14 +137,9 @@ cd build-cna-opengl3
   </ul>
 
   <h2>Checking the build</h2>
-  <p>
-    To run the test suite, build every target (the tests are separate executables) and run
-    <code>ctest</code>. Clone <code>mobile-eggbert</code> first, or two tests fail:
-  </p>
-<pre><code>cmake --build build-cna-opengl3 --parallel 4
-ctest --test-dir build-cna-opengl3 --output-on-failure</code></pre>
-  <p>All tests pass on the maintained tree (120 of 120 on 2026-11-10). Details in the
-    <a href="build.html">Build Guide</a> and <a href="development/testing.html">Testing</a>.</p>
+<pre><code>ctest --preset linux</code></pre>
+  <p>All tests pass (168 on 2026-12-30, two fewer without <code>mobile-eggbert</code>). Details in
+    <a href="development/testing.html">Testing</a>.</p>
 
   <h2>Where to go next</h2>
   <div class="card-grid">

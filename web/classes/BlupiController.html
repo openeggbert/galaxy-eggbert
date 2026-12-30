@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -167,7 +167,7 @@ blupi_.Step(worldRuntime_.GetWorld(), steering, moveInput, jumpPressed,
 
   <h2>Rules and invariants</h2>
   <ul>
-    <li><strong>Engine independence.</strong> No CNA, cna-engine, camera or input type appears in the header or source. Terrain facts
+    <li><strong>Engine independence.</strong> No graphics, camera or input type appears in the header or source. Terrain facts
       that need <code>WorldRuntime</code> (the Temp phase, water at the feet) are passed in as booleans. This is what lets
       <code>VerifyBlupiMovement</code> run without a window.</li>
     <li><strong>Deterministic.</strong> The same inputs and <code>dt</code> give the same path; the golden trace, autoplay scripts,

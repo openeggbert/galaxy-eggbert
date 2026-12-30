@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html" class="active">Audio &amp; Music</a>
@@ -72,8 +72,8 @@
     <tr><th>Part</th><th>Files</th><th>Code</th></tr>
     <tr><td>Sound effects</td><td><code>Content/sounds/sound000.wav</code> &hellip; <code>sound092.wav</code> (93 files)</td><td><a href="classes/Sound.html">Sound</a> (<code>src/GalaxyEggbert/Game/Sound.{hpp,cpp}</code>), channel numbers in <code>include/GalaxyEggbert/Def/SoundChannel.hpp</code></td></tr>
     <tr><td>Vehicle motors</td><td>channels 15-18 and 28-31</td><td><code>GalaxyEggbertGame::UpdateVehicleMotorSound()</code>, <code>StopVehicleMotorSound()</code></td></tr>
-    <tr><td>Music</td><td><code>Content/music/music000.ogg</code> &hellip; <code>music009.ogg</code> (10 tracks, 27 MB)</td><td><code>GalaxyEggbertGame::UpdateMusic()</code>, <code>ApplyMusicVolume()</code> in <code>src/GalaxyEggbertCNA/GalaxyEggbertGame.cpp</code></td></tr>
-    <tr><td>Playback</td><td>&mdash;</td><td>CNA's XNA audio API (<code>SoundEffect</code>, <code>SoundEffectInstance</code>, <code>Song</code>, <code>MediaPlayer</code>) over SDL3_mixer</td></tr>
+    <tr><td>Music</td><td><code>Content/music/music000.ogg</code> &hellip; <code>music009.ogg</code> (10 tracks, 27 MB)</td><td><code>GalaxyEggbertGame::UpdateMusic()</code>, <code>ApplyMusicVolume()</code> in <code>src/GalaxyEggbert/App/GalaxyEggbertGame.cpp</code></td></tr>
+    <tr><td>Playback</td><td>&mdash;</td><td><code>GalaxyEggbert::Audio</code> (<code>Mixer</code>, <code>Clip</code>, <code>Voice</code>, <code>Music</code>) over SDL3_mixer</td></tr>
   </table>
 
   <h2>Sound effects</h2>
@@ -86,7 +86,7 @@
 
   <h3>Volume and pitch, as the original</h3>
   <p>
-    Each channel has a volume multiplier and a pitch in XNA's octaves, ported with approval from Mobile Eggbert's
+    Each channel has a volume multiplier and a pitch in octaves, ported with approval from Mobile Eggbert's
     <code>tableVolumePitch</code> (<code>kVolumePitch</code> in <code>Sound.cpp</code>). The table's pitch replaces any other: most channels
     play 0.1-0.5 octave up, the life-loss sounds (1, 2) and Blupi's push and pull efforts (38, 39) a whole octave up.
     The pitch was missing until 2026-11-02, when every effect played lower than the original's (BD-0031).
@@ -193,9 +193,8 @@
 
   <h2>The audio backend</h2>
   <p>
-    The game uses only CNA's XNA audio and media classes. In the shipped builds CNA plays them through SDL3 and SDL3_mixer,
-    which CNA builds from its own <code>third_party/</code>; the Linux bundle includes the SDL3_mixer library and the Windows staging
-    copies <code>SDL3_mixer.dll</code>. Browsers start audio only after a user gesture, so on the web the first sound may wait for a
+    <code>src/GalaxyEggbert/Audio/</code> plays everything through SDL3_mixer, which is part of the program. Without a sound
+    device the game runs silently. Browsers start audio only after a user gesture, so on the web the first sound may wait for a
     click or key press.
   </p>
   <div class="note"><strong>Verified.</strong> Linux desktop: checked live (the demos with sound, the motor loops' states). Web, in

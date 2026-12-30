@@ -32,7 +32,7 @@
    {
     "t": "Galaxy Eggbert Documentation",
     "u": "index.html",
-    "k": "galaxy eggbert documentation a faithful 3d remake of speedy blupi : c++23 · cna · cna-engine · cmake what is galaxy eggbert? quick navigation 📦 releases 🚀 getting started 🔧 build guide 🎮 gameplay 🎮 controls 🌎 campaign & worlds ⛏ 3d world editor 🌌 your own galaxy 🎥 demos & recordings ✨ 3d effects & graphics 🏛 architecture 📄 class reference ✅ testing & qa what the game has today platforms technology stack about this site"
+    "k": "galaxy eggbert documentation a faithful 3d remake of speedy blupi: c++23 · sdl3 · opengl es 3.0 · cmake what is galaxy eggbert? quick navigation 📦 releases 🚀 getting started 🔧 build guide 🎮 gameplay 🎮 controls 🌎 campaign & worlds ⛏ 3d world editor 🌌 your own galaxy 🎥 demos & recordings ✨ 3d effects & graphics 🏛 architecture 📄 class reference ✅ testing & qa what the game has today platforms technology stack about this site"
    },
    {
     "t": "Project Overview",
@@ -49,12 +49,12 @@
    {
     "t": "Getting Started",
     "u": "getting-started.html",
-    "k": "getting started what you need, the shortest path from empty folders to a running game, and where to go next. toolchain repositories system packages the shortest path to a running game (linux) your first minutes in the game checking the build where to go next tutorial: building build guide running the game configuration gameplay architecture"
+    "k": "getting started what you need, the shortest path to a running game, and where to go next. toolchain the shortest path to a running game (linux) your first minutes in the game checking the build where to go next tutorial: building build guide running the game configuration gameplay architecture"
    },
    {
     "t": "Build Guide",
     "u": "build.html",
-    "k": "build guide every way to build the game: linux desktop, the linux bundle, webgl 2, android and windows, plus tests and ci. before you configure linux desktop useful targets without cheats linux runtime bundle release packages tests web (emscripten, webgl 2) android (gradle) windows (mingw) continuous integration related pages"
+    "k": "build guide every way to build the game: linux, its package, the web, android and windows, plus tests and ci. linux the linux package web windows android release packages ci building with care for the machine"
    },
    {
     "t": "Running the Game",
@@ -64,7 +64,7 @@
    {
     "t": "Platform Support",
     "u": "platform-support.html",
-    "k": "platform support what is verified where: platforms, cna renderers, input devices and storage, as of 2026-11-10. platforms cna renderers graphics features by platform input devices where each platform stores things"
+    "k": "platform support what is verified where: platforms, opengl variants, input devices and storage, as of 2026-12-30. platforms opengl variants graphics features by platform input devices where each platform stores things"
    },
    {
     "t": "Gameplay",
@@ -109,17 +109,17 @@
    {
     "t": "Architecture",
     "u": "architecture.html",
-    "k": "architecture the layers of the game, the rules that keep them apart, and how the parts talk to each other (as of 2026-11-10). the layers the rules that shape the code main components how the components talk the render seam: sceneframe → worldrenderer what the layering buys related pages game loop engine integration project structure classes"
+    "k": "architecture the layers of the game, the rules that keep them apart, and how the parts talk to each other (as of 2026-12-30). the layers the rules that shape the code main components how the components talk the render seam: sceneframe → worldrenderer what the layering buys related pages game loop foundations project structure classes"
    },
    {
     "t": "Project Structure",
     "u": "project-structure.html",
-    "k": "project structure what lives where in the repository, checked against the tracked files on 2026-11-10. the host: src/galaxyeggbertcna/ the game, editor and model tools: tools/ tests: tests/ worlds and assets plans and documentation build and platform files root documents"
+    "k": "project structure what lives where in the repository, checked against the tracked files on 2026-11-10. the program: src/galaxyeggbert/app/ the game, editor and model tools: tools/ tests: tests/ worlds and assets plans and documentation build and platform files root documents"
    },
    {
-    "t": "Engine Integration",
+    "t": "Foundations",
     "u": "engine-integration.html",
-    "k": "engine integration (cna, cna-engine) the game is written against cna's xna 4.0 api, with two strict cna-engine modules as helpers (as of 2026-11-10). cna what the game uses, by namespace cna extensions the game depends on renderer identities the web build cna-engine which revisions upstream bugs history related pages build guide rendering architecture"
+    "k": "foundations four libraries, and a small layer of the game's own over them (as of 2026-12-30). the libraries the game's own layer drawing something which opengl bugs in the libraries related pages build guide rendering architecture"
    },
    {
     "t": "Game Loop",
@@ -149,7 +149,7 @@
    {
     "t": "Configuration",
     "u": "configuration.html",
-    "k": "configuration build options, the environment variables the game reads, and the player's settings in savedata.txt. cmake options the game's own cna options the game gives a default standard cmake variables that matter here fixed by the game where cna finds its own dependencies environment variables files and setting overrides diagnostics qa runs player settings the setup screen savedata.txt keys"
+    "k": "configuration build options, the environment variables the game reads, and the player's settings in savedata.txt. cmake options environment variables files and setting overrides diagnostics qa runs player settings the setup screen savedata.txt keys"
    },
    {
     "t": "Assets & Tools",
@@ -179,7 +179,7 @@
    {
     "t": "Tutorial: Building",
     "u": "tutorials/building.html",
-    "k": "tutorial: building from empty folders to a running game and a passing ctest on linux, then the web build. 1. install the tools 2. clone the game and its siblings 3. match the revisions ci builds 4. configure 5. build and run the game 6. build everything and run the tests 7. build for the web if something goes wrong next"
+    "k": "tutorial: building from nothing to a running game and passing tests on linux, then the web build. 1. install the tools 2. clone the game and its libraries 3. configure and build 4. play 5. run the tests 6. build for the web if something goes wrong next"
    },
    {
     "t": "Authoring a World",
@@ -224,7 +224,7 @@
    {
     "t": "Development",
     "u": "development/index.html",
-    "k": "development how to contribute: branches, the project's rules, where findings are recorded, and how commits are written (as of 2026-11-10). coding style testing & qa debugging extending the game known issues & open work tutorials branches and workflow the rules repository boundaries ledgers: plans/audit/ bugs in sibling repositories: upstream_bugs.md commit messages"
+    "k": "development how to contribute: branches, the project's rules, where findings are recorded, and how commits are written (as of 2026-11-10). coding style testing & qa debugging extending the game known issues & open work tutorials branches and workflow the rules repository boundaries ledgers: plans/audit/ bugs in the libraries: upstream_bugs.md commit messages"
    },
    {
     "t": "Coding Style",
@@ -294,7 +294,7 @@
    {
     "t": "GalaxyEggbertGame",
     "u": "classes/GalaxyEggbertGame.html",
-    "k": "galaxyeggbertgame the application host: one xna game that owns every subsystem, runs the phases and the fixed 60 hz tick, and draws each frame. location purpose collaborators uses used by key members phases how it is used the tick in play loading a mission command-line flags (parsed in main.cpp ) demos, resume and the editor hand-off rules and invariants tests related pages"
+    "k": "galaxyeggbertgame the program's one large class: it owns every subsystem, runs the phases and the fixed 60 hz tick, and draws each frame. location purpose collaborators uses used by key members phases how it is used the tick in play loading a mission command-line flags (parsed in main.cpp) demos, resume and the editor hand-off rules and invariants tests related pages"
    },
    {
     "t": "WorldRuntime",

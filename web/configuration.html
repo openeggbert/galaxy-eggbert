@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -72,56 +72,21 @@
     Three layers configure the game: CMake options when you build it, environment variables when you
     start it (mostly for testing and diagnostics), and the player's own settings, which the Setup
     screen edits and <code>savedata.txt</code> keeps. Names below are checked against
-    <code>CMakeLists.txt</code> and <code>src/</code> as of 2026-11-10.
+    <code>CMakeLists.txt</code> and <code>src/</code> as of 2026-12-30.
   </p>
 
   <h2>CMake options</h2>
-  <h3>The game's own</h3>
   <table>
     <tr><th>Option</th><th>Default</th><th>Effect</th></tr>
-    <tr><td><code>GALAXY_EGGBERT_BUILD_CNA</code></td><td>ON</td><td>Builds the game (<code>GalaxyEggbertCNA</code>) and every verifier that links CNA. When OFF, CNA and cna-engine are not needed and only the engine-independent tools and tests are configured (not a configuration the project exercises regularly).</td></tr>
-    <tr><td><code>GALAXY_EGGBERT_ENABLE_CHEATS</code></td><td>ON</td><td>Becomes the compile definition <code>GALAXY_EGGBERT_ENABLE_CHEATS=0/1</code> on the game's update and draw sources, <code>InputPad.cpp</code> and <code>VerifyGEInputPad.cpp</code>. OFF removes typed cheat words (including <code>help</code> and <code>compass</code>), F12, the hidden cheat gesture and menu (<a href="cheats.html">Cheats &amp; Diagnostics</a>).</td></tr>
-    <tr><td><code>GALAXY_EGGBERT_ENABLE_LINUX_BUNDLE</code></td><td>ON</td><td>Defines the install rules and CPack's <code>package</code> target for the Linux <code>.tar.gz</code>. Exists only on Linux (not Emscripten, Android or Apple).</td></tr>
-    <tr><td><code>CNA_HOME</code></td><td>empty = <code>../cna</code></td><td>Path to the CNA source checkout. Configure fails if it has no <code>CMakeLists.txt</code>.</td></tr>
-    <tr><td><code>CNA_ENGINE_HOME</code></td><td>empty = <code>../cna-engine</code></td><td>Path to the cna-engine checkout; same check.</td></tr>
+    <tr><td><code>GALAXY_EGGBERT_GRAPHICS</code></td><td><code>GLES3</code>; Windows <code>GL33</code>; web <code>WEBGL2</code></td><td>Which OpenGL the program asks for first. A choice the platform cannot have stops CMake and names the possible ones.</td></tr>
+    <tr><td><code>GALAXY_EGGBERT_ENABLE_CHEATS</code></td><td>ON</td><td>OFF removes typed cheat words (including <code>help</code> and <code>compass</code>), F12, the hidden cheat gesture and menu (<a href="cheats.html">Cheats &amp; Diagnostics</a>).</td></tr>
+    <tr><td><code>GALAXY_EGGBERT_SYSTEM_SDL</code></td><td>OFF</td><td>Uses the system's SDL3 and SDL3_mixer instead of the submodules; for a distribution's packager.</td></tr>
+    <tr><td><code>GALAXY_EGGBERT_SANITIZE</code></td><td>OFF</td><td>AddressSanitizer and UndefinedBehaviorSanitizer; the preset <code>linux-asan</code> sets it.</td></tr>
+    <tr><td><code>CMAKE_BUILD_TYPE</code></td><td><code>Release</code> in the presets</td><td></td></tr>
+    <tr><td><code>BUILD_TESTING</code></td><td>ON</td><td>The tests; downloads GoogleTest v1.14.0.</td></tr>
+    <tr><td><code>FETCHCONTENT_SOURCE_DIR_GOOGLETEST</code></td><td>-</td><td>Path to a local GoogleTest checkout, used instead of the download.</td></tr>
   </table>
-
-  <h3>CNA options the game gives a default</h3>
-  <table>
-    <tr><th>Option</th><th>Default here</th><th>Effect</th></tr>
-    <tr><td><code>CNA_GRAPHICS_RENDERER</code></td><td><code>OPENGLES3</code> native, <code>WEBGL2</code> under Emscripten</td><td>CNA's renderer identity. Set before CNA is added and without forcing, so a command-line value or an existing tree's value is kept. Valid names: <a href="platform-support.html">Platform Support</a>.</td></tr>
-    <tr><td><code>CNA_USE_CCACHE</code></td><td>OFF</td><td>Lets CNA use ccache for itself and sharp-runtime. To cache the whole build, pass <code>-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache</code> instead.</td></tr>
-  </table>
-
-  <h3>Standard CMake variables that matter here</h3>
-  <table>
-    <tr><th>Variable</th><th>Use</th></tr>
-    <tr><td><code>CMAKE_BUILD_TYPE</code></td><td><code>Release</code> for playing and packaging.</td></tr>
-    <tr><td><code>BUILD_TESTING</code></td><td>ON by default (<code>include(CTest)</code>). Registers the tests; on desktop it also builds <code>GalaxyEggbertWorldsTests</code> and fetches GoogleTest. The web build turns it off.</td></tr>
-    <tr><td><code>FETCHCONTENT_SOURCE_DIR_GOOGLETEST</code></td><td>Path to a local GoogleTest checkout, used instead of downloading v1.14.0 from GitHub.</td></tr>
-    <tr><td><code>CMAKE_TOOLCHAIN_FILE</code></td><td><code>cmake/toolchains/mingw-w64.cmake</code> for the Windows cross-build; it reads <code>MINGW_TRIPLET</code> (default <code>x86_64-w64-mingw32</code>) and the optional <code>CNA_WINDOWS_DEPENDENCIES_ROOT</code>.</td></tr>
-  </table>
-
-  <h3>Fixed by the game</h3>
-  <p>
-    The game forces these OFF so that only the libraries are built: <code>CNA_BUILD_TESTS</code>,
-    <code>CNA_BUILD_EXAMPLES</code>, <code>CNA_SHARED_LIBRARY</code> (CNA is static: cna-engine links
-    its static modules, and a shared CNA would load twice), and cna-engine's
-    <code>CNA_ENGINE_BUILD_TESTS</code>, <code>CNA_ENGINE_BUILD_EXAMPLES</code>,
-    <code>CNA_ENGINE_WITH_EXTENDED</code>, <code>CNA_ENGINE_WITH_ENHANCED_GRAPHICS</code>,
-    <code>CNA_ENGINE_INSTALL</code>, <code>CNA_ENGINE_PILOT_PROBES</code> and
-    <code>CNA_ENGINE_WARNINGS_AS_ERRORS</code>. CNA itself turns off sharp-runtime's tests.
-  </p>
-
-  <h3>Where CNA finds its own dependencies</h3>
-  <p>
-    CNA looks for <code>sharp-runtime</code> and <code>easy-gl</code> next to itself; its cache
-    variables <code>CNA_SHARP_RUNTIME_ROOT</code> and <code>CNA_EASYGL_ROOT</code> point elsewhere.
-    easy-gl always adds <code>../meta-gl</code> beside itself. For Android, Gradle passes
-    <code>CNA_HOME</code> / <code>CNA_ENGINE_HOME</code> from <code>cna.home</code> /
-    <code>cna.engine.home</code> in <code>android/local.properties</code>, else from the environment
-    variables of the same names, else the siblings (<a href="build.html">Build Guide</a>).
-  </p>
+  <p>The presets in <code>CMakePresets.json</code> set what each platform needs (<a href="build.html">Build Guide</a>).</p>
 
   <h2>Environment variables</h2>
   <p>
@@ -131,6 +96,7 @@
   <h3>Files and setting overrides</h3>
   <table>
     <tr><th>Variable</th><th>Values</th><th>Effect</th></tr>
+    <tr><td><code>GALAXY_GRAPHICS</code></td><td><code>gles3</code> or <code>gl33</code></td><td>Asks for OpenGL ES 3.0 or desktop OpenGL 3.3 and nothing else. Desktop only.</td></tr>
     <tr><td><code>GALAXY_USER_DIR</code></td><td>a folder</td><td>The player's folder on the desktop, unless <code>--user DIR</code> is given (<code>main.cpp</code>). The test scripts point it at their run folder.</td></tr>
     <tr><td><code>GALAXY_EFFECTS</code></td><td><code>0</code>-<code>4</code> or <code>off</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>ultra</code></td><td>Overrides the Setup's 3D effects level for this run (golden frames per level use it).</td></tr>
     <tr><td><code>GALAXY_TERRAIN_RELIEF</code></td><td><code>0</code> or <code>1</code></td><td>Overrides the Setup's 3D terrain: <code>0</code> flat cubes, any other value the reliefs.</td></tr>
@@ -161,8 +127,8 @@
     <tr><td><code>GALAXY_RESUME_SELFTEST=N</code></td><td>At tick <code>N</code> of a mission, restore it from its own resume log, replay to the same tick and compare; prints <code>RESUME SELFTEST equal</code> or <code>different: ...</code> and exits with 1 on a difference.</td></tr>
   </table>
   <p>
-    Read by the libraries, not the game: <code>XDG_DATA_HOME</code>, <code>LOCALAPPDATA</code> and
-    <code>HOME</code> decide CNA's per-user folder (<a href="running.html">Running the Game</a>);
+    <code>XDG_DATA_HOME</code>, <code>LOCALAPPDATA</code> and
+    <code>HOME</code> decide the player's folder (<a href="running.html">Running the Game</a>);
     <code>SDL_AUDIODRIVER</code> and <code>SDL_VIDEODRIVER</code> are SDL's. The scripts in
     <code>tools/</code> have variables of their own (<a href="development/testing.html">Testing</a>).
   </p>

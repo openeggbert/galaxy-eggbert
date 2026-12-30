@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="../architecture.html">Architecture</a>
   <a href="../project-structure.html">Project Structure</a>
-  <a href="../engine-integration.html">Engine Integration</a>
+  <a href="../engine-integration.html">Foundations</a>
   <a href="../game-loop.html">Game Loop</a>
   <a href="../rendering.html">Rendering</a>
   <a href="../audio.html">Audio &amp; Music</a>
@@ -80,7 +80,7 @@
   <p>
     <code>WorldRenderer</code> is the drawing half of the seam between simulation and rendering. The host builds a
     <code>SceneFrame</code> (<code>src/GalaxyEggbert/Game/SceneFrame.hpp</code>) from the game's state in
-    <code>src/GalaxyEggbertCNA/GalaxyEggbertGameScene.cpp</code>; <code>WorldRenderer</code> reads only that list and the assets it is lent,
+    <code>src/GalaxyEggbert/App/GalaxyEggbertGameScene.cpp</code>; <code>WorldRenderer</code> reads only that list and the assets it is lent,
     and sets all device state itself. It owns only what drawing needs from frame to frame: per-frame GPU meshes for the
     background, cubes, billboards, shadows and particles, a decal effect, a tint texture, the effects' shaders
     (<code>SceneShaders</code>, <code>SurfaceShaders</code>) and Ultra's smoothed model parts. The content it draws with &mdash; effects, textures,
@@ -93,7 +93,7 @@
     <li><code>SceneFrame</code> and its parts (<code>SceneCamera</code>, <code>SceneModel</code>, <code>SceneQuad</code>, <code>SceneBillboardBatch</code>, <code>SceneEffects</code>).</li>
     <li><a href="TerrainRenderer.html">TerrainRenderer</a>: <code>UpdateRelief</code>, <code>DrawOpaque</code>, <code>DrawGrass</code>, <code>DrawTransparent</code>, shadow and geometry passes.</li>
     <li><code>SceneShaders</code> (shadow map, occlusion, point lights, Ultra's lighting), <code>SurfaceShaders</code> (water, lava), <code>ModelSubdivision.hpp</code> (Ultra's smoother models), <code>BlockModels.hpp</code> (which saw and teleporter parts show).</li>
-    <li>CNA: <code>BasicEffect</code>, <code>SkinnedEffect</code>, <code>SkinnedModelEXT</code>, <code>GraphicsDevice</code>; cna-engine: <code>MeshBuilder</code>, <code>GpuMesh</code>.</li>
+    <li><code>Render</code>: <code>Device</code>, <code>Material</code>, <code>Shader</code>, <code>MeshBuilder</code>, <code>Mesh</code>; <code>Assets::SkinnedModel</code>.</li>
     <li><a href="GalaxyEggbertGame.html">GalaxyEggbertGame</a>: owns one <code>worldRenderer_</code>, builds the frame, lends the assets (<code>SceneAssets()</code>), runs <code>PostProcess</code> or <code>UltraFinish</code> around it.</li>
   </ul>
 
@@ -117,7 +117,7 @@
   </p>
 
   <h2>How it is used</h2>
-  <p>From <code>src/GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp</code>:</p>
+  <p>From <code>src/GalaxyEggbert/App/GalaxyEggbertGameDraw.cpp</code>:</p>
   <pre><code>BuildSceneFrame(sceneFrame_, soulDrawnIn3D);
 ...
 const auto assets = SceneAssets();
@@ -125,7 +125,7 @@ worldRenderer_.RenderShadowMap(device, sceneFrame_, assets);
 ...
 worldRenderer_.ResetStatistics();
 worldRenderer_.Draw(device, sceneFrame_, assets,
-                    [this](Microsoft::Xna::Framework::Graphics::GraphicsDevice&amp; drawn) { CheckTerrainVisibility(drawn); });</code></pre>
+                    [this](Render::Device&amp; drawn) { CheckTerrainVisibility(drawn); });</code></pre>
   <ul>
     <li>Keep the frame's list order. What is drawn first stays first, so blending and depth come out the same as before the refactor;
       water must stay after the models (OR-0052).</li>

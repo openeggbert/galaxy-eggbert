@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -226,7 +226,7 @@ END 8344386914525136986</code></pre>
     <a href="galaxy.html">Your Own Galaxy</a>.</p>
 
   <h2>For developers: recording and verifying demos</h2>
-  <p>The command-line flags are read in <code>src/GalaxyEggbertCNA/main.cpp</code>:</p>
+  <p>The command-line flags are read in <code>src/GalaxyEggbert/App/main.cpp</code>:</p>
   <table>
     <tr><th>Flag</th><th>Effect</th></tr>
     <tr><td><code>--record-demo &lt;file&gt;</code></td><td>Records a demo into <em>file</em>; use with <code>--mission N</code>.</td></tr>
@@ -239,11 +239,11 @@ END 8344386914525136986</code></pre>
     after <code>--demo-ticks</code>, or when the window closes. The F-keys and Tab are left out of the recording.
     The two scripts wrap this:</p>
   <pre><code># scripted, from an autoplay script, cut after 45 s, under its own Xvfb display
-tools/record_demo.sh build-cna-opengl3 Content/demos/demo001.gdemo 11 \
+tools/record_demo.sh build Content/demos/demo001.gdemo 11 \
     --autoplay tools/autoplay/world011.txt --demo-ticks 2700 --demo-title "World 1: lifts and mines"
 
 # replay every shipped demo and compare its end state
-tools/verify_demos.sh build-cna-opengl3</code></pre>
+tools/verify_demos.sh build</code></pre>
   <p>When a simulation change makes <code>verify_demos.sh</code> report a shipped demo as different, bump
     <code>kDemoSimulationRevision</code> in <code>DemoReplay.hpp</code> and record every demo again. The CTest cases:</p>
   <ul>
@@ -254,7 +254,7 @@ tools/verify_demos.sh build-cna-opengl3</code></pre>
   <table>
     <tr><th>Source</th><th>Role</th></tr>
     <tr><td><code>src/GalaxyEggbert/Game/DemoReplay.hpp/.cpp</code></td><td>Engine-independent: format, paths, parsing, import/export, naming, idle timer, stop rules. See <a href="classes/DemoReplay.html">DemoReplay</a>.</td></tr>
-    <tr><td><code>src/GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp</code></td><td>The host: <code>StartDemoFile()</code>, <code>DemoTick()</code>, <code>StopDemo()</code>, <code>UpdateDemoMenu()</code>, the player's recordings and the positions screen.</td></tr>
+    <tr><td><code>src/GalaxyEggbert/App/GalaxyEggbertGameDemo.cpp</code></td><td>The host: <code>StartDemoFile()</code>, <code>DemoTick()</code>, <code>StopDemo()</code>, <code>UpdateDemoMenu()</code>, the player's recordings and the positions screen.</td></tr>
     <tr><td><code>src/GalaxyEggbert/Game/InputPad.cpp</code></td><td>The menu's Demo and Demos buttons, Pause's Record, the positions screen.</td></tr>
     <tr><td><code>src/GalaxyEggbert/Game/ResumeLog.hpp</code></td><td>The input history a demo shares with the resume file. See <a href="classes/ResumeLog.html">ResumeLog</a>.</td></tr>
   </table>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Platform Support — Galaxy Eggbert Docs</title>
-<meta name="description" content="Which platforms, CNA renderers and input devices Galaxy Eggbert is verified on, and where each platform keeps the player's files.">
+<meta name="description" content="Which platforms, OpenGL variants and input devices Galaxy Eggbert is verified on, and where each platform keeps the player's files.">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -39,7 +39,7 @@
   <div class="nav-section">Architecture</div>
   <a href="architecture.html">Architecture</a>
   <a href="project-structure.html">Project Structure</a>
-  <a href="engine-integration.html">Engine Integration</a>
+  <a href="engine-integration.html">Foundations</a>
   <a href="game-loop.html">Game Loop</a>
   <a href="rendering.html">Rendering</a>
   <a href="audio.html">Audio &amp; Music</a>
@@ -66,7 +66,7 @@
 
 <main id="content">
   <h1>Platform Support</h1>
-  <p class="subtitle">What is verified where: platforms, CNA renderers, input devices and storage, as of 2026-11-10.</p>
+  <p class="subtitle">What is verified where: platforms, OpenGL variants, input devices and storage, as of 2026-12-30.</p>
 
   <p>
     "Verified" below means built and played or checked live, not just compiled. The project's status
@@ -76,42 +76,27 @@
   <h2>Platforms</h2>
   <table>
     <tr><th>Platform</th><th>Status</th><th>What has been checked</th></tr>
-    <tr><td>Linux desktop (x86-64)</td><td><span class="badge badge-done">Verified</span></td><td>Built and tested by CI. Played live on a GPU and under Xvfb; every mission has an automated playthrough (last full pass 2026-11-06); golden frames match (2026-11-09). Renderers <code>OPENGL33</code> and <code>OPENGLES3</code>.</td></tr>
+    <tr><td>Linux desktop (x86-64)</td><td><span class="badge badge-done">Verified</span></td><td>Every mission has an automated playthrough; its pictures and course were compared with version 0.5.0's when the game left CNA. OpenGL ES 3.0 and desktop OpenGL 3.3.</td></tr>
     <tr><td>Linux runtime bundle</td><td><span class="badge badge-done">Builds</span></td><td>The <code>package</code> target produces <code>GalaxyEggbert-&lt;version&gt;-linux-x86_64.tar.gz</code> reproducibly. Every release's archive (0.1.0 and later) needs glibc 2.38 or newer (Debian 13, Ubuntu 24.04 and later) and the distribution's FFmpeg; no archive for glibc 2.35 exists yet (<a href="releases.html">Releases</a>). Starting it on other distributions is a check of the host, not part of CI or a release gate.</td></tr>
-    <tr><td>Web (Emscripten, WebGL 2)</td><td><span class="badge badge-wip">Manually verified</span></td><td>Built and run in headless Chrome (2026-11-09: demos, recording, galaxies, the kept world edits, persistence over a reload). Not in CI; a web zip is one of every release's packages (0.1.0 and later). No multiplayer in the browser.</td></tr>
-    <tr><td>Android (APK)</td><td><span class="badge badge-wip">Partial</span></td><td>Every release (0.1.0 and later) has a signed arm64 APK for Android 7.0 (API 24) or newer. Builds APKs for <code>arm64-v8a</code> and <code>x86_64</code> and starts in the emulator, where the 3D models draw since CNA's UB-007 fix (2026-11-06). On 2026-11-09 a release APK was installed on a phone: the assets were copied, <code>world001</code> loaded and the title screen drew. It has not been played further on a device. The maintainer reported from the phone that the accelerometer did not react and that the game sometimes froze; neither is reproduced yet.</td></tr>
-    <tr><td>Windows (MinGW)</td><td><span class="badge badge-wip">Packaged</span></td><td>A MinGW cross-build from Linux (<code>WINDOWS.md</code>), zipped in every release since 0.1.0 and played under wine (OpenGL 3.3); not yet tested on Windows itself.</td></tr>
+    <tr><td>Web (Emscripten, WebGL 2)</td><td><span class="badge badge-wip">Manually verified</span></td><td>Built and run in headless Chrome (2026-11-09: demos, recording, galaxies, the kept world edits, persistence over a reload). Compared picture by picture with 0.5.0's (2026-12-30). Not in CI; a web zip is one of every release's packages (0.1.0 and later). No multiplayer in the browser.</td></tr>
+    <tr><td>Android (APK)</td><td><span class="badge badge-wip">Partial</span></td><td>Every release (0.1.0 and later) has a signed arm64 APK for Android 7.0 (API 24) or newer. Builds APKs for <code>arm64-v8a</code> and <code>x86_64</code> and starts in the emulator, where the 3D models draw. On 2026-11-09 a release APK was installed on a phone: the assets were copied, <code>world001</code> loaded and the title screen drew. It has not been played further on a device. The maintainer reported from the phone that the accelerometer did not react and that the game sometimes froze; neither is reproduced yet.</td></tr>
+    <tr><td>Windows (MinGW)</td><td><span class="badge badge-wip">Packaged</span></td><td>A MinGW cross-build from Linux (<code>WINDOWS.md</code>), zipped in every release since 0.1.0 and tried in Wine (OpenGL 3.3); not yet tested on Windows itself.</td></tr>
     <tr><td>macOS</td><td><span class="badge badge-planned">Not a target</span></td><td>No build is documented or tried.</td></tr>
   </table>
   <p>How to build each one: <a href="build.html">Build Guide</a>. Open problems:
     <a href="development/known-issues.html">Known Issues</a>.</p>
 
-  <h2>CNA renderers</h2>
-  <p>
-    The renderer is CNA's own cache option <code>CNA_GRAPHICS_RENDERER</code>, not a game option. The
-    game sets its default before adding CNA: <code>OPENGLES3</code> for native builds,
-    <code>WEBGL2</code> under Emscripten. CNA's identity registry
-    (<code>cmake/RendererIdentities.cmake</code> in the <code>cna</code> repository) is the list of valid
-    names; retired or renamed names stop the configure with an error.
-  </p>
+  <h2>OpenGL variants</h2>
   <table>
-    <tr><th>Identity</th><th>What it is (CNA)</th><th>With Galaxy Eggbert</th></tr>
-    <tr><td><code>OPENGLES3</code></td><td>OpenGL ES 3 (EasyGL family). Native default here; CNA tests it on Linux and Android.</td><td><span class="badge badge-done">Verified</span> Linux (2026-10-20 on cna-engine: tests, golden frames, trace); the Android build uses it</td></tr>
-    <tr><td><code>OPENGL33</code></td><td>Desktop OpenGL 3.3 core (EasyGL family).</td><td><span class="badge badge-done">Verified</span> the renderer the maintained Linux build runs</td></tr>
-    <tr><td><code>WEBGL2</code></td><td>WebGL 2 (EasyGL family), Emscripten only; the default there.</td><td><span class="badge badge-wip">Manual</span> the web build</td></tr>
-    <tr><td><code>SDLGPU</code></td><td>SDL's GPU API; CNA's own default on Windows and macOS. Spelled <code>SDL_GPU</code> before CNA renamed it; the old spelling is refused.</td><td><span class="badge badge-planned">Not verified</span> the documented Windows choice</td></tr>
-    <tr><td><code>DIRECTX9</code></td><td>Direct3D 9, Windows only.</td><td><span class="badge badge-planned">Not tried</span></td></tr>
-    <tr><td><code>WEBGPU</code></td><td>WebGPU (wgpu-native).</td><td><span class="badge badge-planned">Not tried</span></td></tr>
-    <tr><td><code>FNA3D</code></td><td>FNA3D with MojoShader.</td><td><span class="badge badge-planned">Not tried</span></td></tr>
-    <tr><td><code>HEADLESS</code>, <code>SOFTWARE</code>, <code>STUB</code></td><td>No GPU or window; a CPU rasteriser; a no-op renderer.</td><td><span class="badge badge-planned">Not tried</span></td></tr>
+    <tr><th>Variant</th><th>Where</th><th>Status</th></tr>
+    <tr><td>OpenGL ES 3.0</td><td>Linux (first choice), Android</td><td><span class="badge badge-done">Verified</span> on Linux</td></tr>
+    <tr><td>Desktop OpenGL 3.3 core</td><td>Windows; Linux (second choice, or <code>GALAXY_GRAPHICS=gl33</code>)</td><td><span class="badge badge-done">Verified</span> on Linux; in Wine for Windows</td></tr>
+    <tr><td>WebGL 2</td><td>the browser</td><td><span class="badge badge-done">Verified</span> in headless Chrome</td></tr>
+    <tr><td>OpenGL ES 3.0 through ANGLE</td><td>possible on Windows without OpenGL drivers, later on Apple's systems</td><td><span class="badge badge-planned">Not tried</span></td></tr>
   </table>
-  <p>
-    <code>EASYGL</code> is no longer a renderer name: it is the internal family behind the three GL
-    identities. The game's 3D effects use GLSL shaders and render targets; they are checked on
-    <code>OPENGL33</code> and <code>WEBGL2</code>. Where a shader does not compile, the effect leaves
-    itself out and fog, soft shadows and particles remain (<a href="graphics.html">3D Effects &amp;
-    Graphics</a>).
-  </p>
+  <p>One renderer serves all of them (<a href="engine-integration.html">Foundations</a>). Where a shader of the 3D effects
+    does not compile, the effect leaves itself out and fog, soft shadows and particles remain
+    (<a href="graphics.html">3D Effects &amp; Graphics</a>).</p>
 
   <h2>Graphics features by platform</h2>
   <table>
@@ -125,10 +110,10 @@
   <h2>Input devices</h2>
   <table>
     <tr><th>Device</th><th>Status</th><th>Notes</th></tr>
-    <tr><td>Keyboard and mouse</td><td><span class="badge badge-done">Verified</span></td><td>Desktop and web. Typed cheat words use CNA's ordered key-down events, so short presses between updates count.</td></tr>
-    <tr><td>Gamepad</td><td><span class="badge badge-wip">Virtual only</span></td><td>The first connected pad in XNA slots 1-4 (<code>GamepadInput.hpp</code>), in play, menus and the editor. Checked with an SDL virtual gamepad (2026-11-08 onwards); no physical gamepad yet.</td></tr>
-    <tr><td>Touch screen</td><td><span class="badge badge-wip">Simulated only</span></td><td>On-screen controls appear only when CNA reports a touch screen; several fingers at once. Direct-touch events checked under Xvfb; no real touch screen yet.</td></tr>
-    <tr><td>Accelerometer</td><td><span class="badge badge-planned">Not working yet</span></td><td>The Setup's <em>Accelerometer</em> toggle steers Blupi by tilting where CNA finds a sensor (Android). <code>GALAXY_ACCEL_PAD=1</code> shows its on-screen pad on a desktop. On a phone it was reported not to react (not reproduced yet).</td></tr>
+    <tr><td>Keyboard and mouse</td><td><span class="badge badge-done">Verified</span></td><td>Desktop and web. Typed cheat words use the key presses in their order, so short presses between updates count.</td></tr>
+    <tr><td>Gamepad</td><td><span class="badge badge-wip">Virtual only</span></td><td>The first connected pad (<code>GamepadInput.hpp</code>), in play, menus and the editor. Checked with an SDL virtual gamepad (2026-11-08 onwards); no physical gamepad yet.</td></tr>
+    <tr><td>Touch screen</td><td><span class="badge badge-wip">Simulated only</span></td><td>On-screen controls appear only when there is a touch screen; several fingers at once. Direct-touch events checked under Xvfb; no real touch screen yet.</td></tr>
+    <tr><td>Accelerometer</td><td><span class="badge badge-planned">Not working yet</span></td><td>The Setup's <em>Accelerometer</em> toggle steers Blupi by tilting where there is a sensor (Android). <code>GALAXY_ACCEL_PAD=1</code> shows its on-screen pad on a desktop. On a phone it was reported not to react (not reproduced yet).</td></tr>
   </table>
   <p>Bindings: <a href="controls.html">Controls</a>; implementation: <a href="input.html">Input</a>.</p>
 
@@ -136,7 +121,7 @@
   <table>
     <tr><th>Platform</th><th>Game data (read-only)</th><th>Player's files</th></tr>
     <tr><td>Linux</td><td>Beside the executable: <code>Content/</code>, <code>worlds3d/</code>, <code>textures3d/</code>, <code>avatars3d/</code></td><td><code>$XDG_DATA_HOME/Galaxy Eggbert</code> or <code>~/.local/share/Galaxy Eggbert</code></td></tr>
-    <tr><td>Windows</td><td>Beside <code>GalaxyEggbert.exe</code>, with the SDL DLLs</td><td><code>%LOCALAPPDATA%\Galaxy Eggbert</code></td></tr>
+    <tr><td>Windows</td><td>Beside <code>GalaxyEggbert.exe</code></td><td><code>%LOCALAPPDATA%\Galaxy Eggbert</code></td></tr>
     <tr><td>Any desktop</td><td>-</td><td><code>--user DIR</code> or <code>GALAXY_USER_DIR</code> when given</td></tr>
     <tr><td>Web</td><td>The <code>.data</code> pack; music fetched from <code>Content/music/</code></td><td><code>/save</code>, kept in the browser's IndexedDB</td></tr>
     <tr><td>Android</td><td>Inside the APK, copied to internal storage on first start</td><td>The app's internal storage (<code>/data/data/org.openeggbert.galaxyeggbert/files</code>), private, removed on uninstall</td></tr>
