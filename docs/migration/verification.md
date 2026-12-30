@@ -94,3 +94,28 @@ internet play and are not part of the game.
 - Two computers in one local network: the network scenarios ran on one.
 - Listening. All runs were silent. That the same sounds are asked for at the same moments was compared; how they
   sound was not.
+
+## The order's conditions, one by one
+
+The owner's order of the migration names what has to hold at its end. *Open* means that a person or a decision is
+needed.
+
+| Condition | State | Where to see it |
+|---|---|---|
+| The original kept and built again for comparison | holds | [baseline.md](baseline.md) |
+| Native C++23, none of the four old libraries in the build | holds | above, *No old library is left* |
+| No XNA or .NET layer under other names | holds | [architecture.md](architecture.md) |
+| One renderer for OpenGL ES 3.0, OpenGL 3.3 and WebGL 2 | holds | `src/GalaxyEggbert/Render/`, *Platforms* above |
+| MetaGL as a pinned submodule, used by a fresh clone | holds | `.gitmodules`; v0.4.2, `52d12d09` |
+| Every feature and asset kept | holds **but for internet play through a server** (*open*) | [handover.md](handover.md); no asset was changed |
+| The same behaviour, shown by tests | holds | traces, sounds and ends of all worlds; the tests |
+| The same pictures at every level, differences explained | holds | [visual-parity.md](visual-parity.md) |
+| Saves, worlds, recordings, network games | holds | above, *The game against the original* |
+| Linux and the web built and run | holds | *Platforms* |
+| Windows and Android: their state told as it is | Wine and a virtual phone only; real ones *open* | *Platforms*, *Not run* |
+| ANGLE possible, not required | holds on Linux | *ANGLE* |
+| No build for Apple's systems | holds | [apple-via-angle.md](apple-via-angle.md) |
+| No test left out or changed to pass | holds | *Tests*; the pictures in `tests/golden/` are the original's |
+| Documents for a person | written; no person has used them yet (*open*) | [the handbook](../handbook/README.md) |
+| A policy for development without AI | holds | [AI_POLICY.md](../../AI_POLICY.md) |
+| Nothing published, no history rewritten, no other repository changed | holds | the local branch `removecna` |
