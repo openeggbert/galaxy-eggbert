@@ -32,7 +32,7 @@ import org.libsdl.app.SDLActivity;
  */
 public class SpeedyBlupiActivity extends SDLActivity {
 
-    // The network game's LAN discovery (CNA SystemLink, a UDP broadcast): many devices drop
+    // The network game's LAN discovery (a UDP broadcast): many devices drop
     // broadcast packets in Wi-Fi power save, so while the game is in the foreground it holds a
     // multicast lock (as ../blupi_recon's port does), and a phone hosting a game is found.
     private WifiManager.MulticastLock multicastLock;

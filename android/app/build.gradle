@@ -2,33 +2,14 @@ plugins {
     id 'com.android.application'
 }
 
-// The workstation's shared compiler cache and its six-job ceiling (../../CLAUDE.md rules 1 and 5):
-// ccache only where it is installed; ninja's compile jobs pooled to six.
+// ccache where it is installed, and at most four compile jobs.
 def ccacheOnPath = System.getenv("PATH").split(File.pathSeparator).any { new File(it, "ccache").canExecute() }
-def nativeBuildExtraArguments = ["-DCMAKE_JOB_POOLS=compile=6", "-DCMAKE_JOB_POOL_COMPILE=compile"] +
+def nativeBuildExtraArguments = ["-DCMAKE_JOB_POOLS=compile=4", "-DCMAKE_JOB_POOL_COMPILE=compile"] +
         (ccacheOnPath ? ["-DCMAKE_C_COMPILER_LAUNCHER=ccache", "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"] : [])
-
-// CNA and cna-engine: local.properties' cna.home / cna.engine.home, else the environment's CNA_HOME /
-// CNA_ENGINE_HOME, else the siblings ../cna and ../cna-engine of this repository (the root
-// CMakeLists.txt's own defaults). The SDL3 Java glue is CNA's own copy of SDL, so that it always
-// matches the libSDL3.so CNA builds.
-def localProperties = new Properties()
-def localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localPropertiesFile.withInputStream { localProperties.load(it) }
-}
-def repoRoot = rootProject.file("..").canonicalFile
-def siblingPath = { String property, String variable, String sibling ->
-    def value = localProperties.getProperty(property) ?: System.getenv(variable)
-    return value ? new File(value).canonicalFile : new File(repoRoot, "../" + sibling).canonicalFile
-}
-def cnaHome = siblingPath("cna.home", "CNA_HOME", "cna")
-def cnaEngineHome = siblingPath("cna.engine.home", "CNA_ENGINE_HOME", "cna-engine")
-nativeBuildExtraArguments += ["-DCNA_HOME=${cnaHome}", "-DCNA_ENGINE_HOME=${cnaEngineHome}"]
 
 // The game reads its files with relative paths (std::ifstream, std::filesystem), which do not see
 // the APK's assets: on start it copies them into internal storage and works there
-// (src/GalaxyEggbertCNA/AndroidAssets.cpp). assets.txt lists every packaged file, its first line a
+// (src/GalaxyEggbert/App/AndroidAssets.cpp). assets.txt lists every packaged file, its first line a
 // stamp over their names, sizes and times; a changed stamp copies them again.
 abstract class GalaxyAssetManifest extends DefaultTask {
     // Content/icons2x and Content/backgrounds2x: the desktop's 2x sheets (TextureScale.hpp), not packaged.
@@ -81,15 +62,14 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "org.openeggbert.speedyblupi"
     compileSdkVersion 35
-    // NDK r29, the stable release CNA's Android SDL cache (cna/.sdl-prebuilt-Android-*) is built
-    // with; r30 is still a beta (OR-0011, 2026-11-03).
+    // NDK r29, the stable release (2026-11-03).
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
         // Its own id: mobile-eggbert's Android app is org.openeggbert.speedyblupi, and the two must
         // install side by side (2026-11-09).
         applicationId "org.openeggbert.galaxyeggbert"
-        // API 24: CNA's minimum (cna/docs/devices-build.md).
+        // Android 7.0.
         minSdkVersion 24
         targetSdkVersion 35
         versionCode 9 // 0.5.0 (0.1.0 was 1, 0.1.1 2, 0.1.2 3, 0.1.3 4, 0.2.0 5, 0.3.0 6, 0.4.0 7, 0.4.1 8): every published APK a higher one
@@ -104,16 +84,14 @@ android {
                 // Pass Android platform and C++ STL config.
                 arguments "-DANDROID_PLATFORM=android-24",
                           "-DANDROID_STL=c++_static",
-                          // Disable sharp-runtime and CNA tests (they use gtest
-                          // which is not needed in the APK build).
-                          "-DCNA_BUILD_TESTS=OFF",
-                          "-DSHARP_RUNTIME_BUILD_TESTS=OFF",
+                          // The tests are the computer's.
+                          "-DBUILD_TESTING=OFF",
                           *nativeBuildExtraArguments
                 // -PgalaxyAbis=arm64-v8a builds one (a release for phones); unlike Android Studio's
                 // injected ABI it does not mark the APK test-only (2026-11-10).
                 abiFilters(*((project.findProperty("galaxyAbis") ?: "arm64-v8a,x86_64").toString().split(",")))
                 // Only the game (libmain.so) and what it links; not the desktop verifiers.
-                targets "GalaxyEggbertCNA"
+                targets "GalaxyEggbert"
             }
         }
     }
@@ -186,8 +164,9 @@ android {
         main {
             assets.srcDirs = ['src/main/assets']
             java.srcDirs = [
-                // SDL3 Java glue (SDLActivity, SDLAudioManager, etc.) from CNA's SDL
-                new File(cnaHome, 'third_party/SDL/android-project/app/src/main/java'),
+                // SDL's Java side (SDLActivity, SDLAudioManager ...) from the SDL that the native
+                // build compiles, so the two always match.
+                '../../third_party/SDL/android-project/app/src/main/java',
                 // Game-specific Java (just the minimal stub subclassing SDLActivity)
                 'src/main/java'
             ]
