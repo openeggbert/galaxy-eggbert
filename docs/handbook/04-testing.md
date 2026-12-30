@@ -21,7 +21,7 @@ ctest --test-dir build -N                         # list them
 ctest --test-dir build -R VerifyShippedWorlds
 ```
 
-All pass (2026-12-30: 168; 166 without `../mobile-eggbert`). A failure is a real signal. What is in the
+All pass (2026-12-30: 170; 168 without `../mobile-eggbert`). A failure is a real signal. What is in the
 list (`tests/CMakeLists.txt` registers them):
 
 **`GalaxyEggbertWorldsTests`** (GoogleTest, 82 cases, one ctest entry each via `gtest_discover_tests`;
