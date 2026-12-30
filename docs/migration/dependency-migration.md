@@ -66,6 +66,7 @@ Found while comparing; none was thought worth copying.
   `tools/web_play.mjs` can do it (`lose`, `restore`).
 - The editor's highlight of a block draws the twelve edges of the box. The original did so with OpenGL
   ES; with desktop OpenGL it drew the triangles' diagonals too.
+- Changing the frame rate in Setup leaves the window as large as it is. The original put it back to 800x480.
 - The web page's picture has no black outline and follows the size of the browser's window.
 - The log's first word (`GalaxyEggbert:`, once `GalaxyEggbertCNA:`) and the
   lines about the graphics card read differently.

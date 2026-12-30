@@ -1,0 +1,19 @@
+# To the whole screen and back, twice, in a paused mission, where nothing moves.
+# game: --mission 11
+# desktop: 1280x720
+sleep 3
+focus
+key Escape
+sleep 2
+shot window
+key F11
+sleep 3
+shot fullscreen
+key F11
+sleep 3
+shot window-again
+key F11
+sleep 3
+shot fullscreen-again
+key F11
+sleep 1

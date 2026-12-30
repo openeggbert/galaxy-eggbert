@@ -18,7 +18,8 @@ pictures are what the window holds, black stripes included.
     --allow N       pixels a picture may differ in, each by at most 1 of 255 (0)
 
 A line "# ignore: x,y,w,h" in the steps names a part of the pictures not compared, in the 800x480 picture's
-places: the time a build was made, in the main menu.
+places: the time a build was made, in the main menu. A line "# desktop: 1280x720" gives the steps a screen
+of that size with a window manager (tools/small_window_manager.cpp), which going to the whole screen needs.
 
 Returns 1 when anything differs. GALAXY_GRAPHICS=gl33 or gles3 chooses the OpenGL; both builds must use
 the same kind.
@@ -59,10 +60,15 @@ def play(build, steps, folder, options):
     if options.level is not None:
         environment["GALAXY_EFFECTS"] = options.level
     preload = f"{options.out}/fixed_random_device.so {options.out}/scripted_player.so"
+    screen, manager = "2600x1500", ""
+    if desktop := re.search(r"^#\s*desktop:\s*(\d+x\d+)", script, re.MULTILINE):
+        screen, manager = desktop[1], f'"{options.out}/small_window_manager" > window_manager.log 2>&1 & sleep 0.5; '
+    # The window manager ends with the screen.
+    start = manager + 'LD_PRELOAD="$0" exec ./GalaxyEggbert "$@"'
     with open(folder / "game.log", "w") as log:
         try:
-            code = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 2600x1500x24", "env", f"LD_PRELOAD={preload}",
-                                   "./GalaxyEggbert", *arguments], cwd=folder, env=environment, stdout=log,
+            code = subprocess.run(["xvfb-run", "-a", "-s", f"-screen 0 {screen}x24", "bash", "-c", start, preload,
+                                   *arguments], cwd=folder, env=environment, stdout=log,
                                   stderr=subprocess.STDOUT, timeout=options.timeout).returncode
         except subprocess.TimeoutExpired:
             code = "timeout"
@@ -132,6 +138,8 @@ def main():
     for source, more in (("fixed_random_device", []), ("scripted_player", ["-lX11", "-lXtst"])):
         subprocess.run(["c++", "-std=c++23", "-shared", "-fPIC", "-o", options.out / f"{source}.so",
                         REPOSITORY / f"tools/{source}.cpp", *more], check=True)
+    subprocess.run(["c++", "-std=c++23", "-o", options.out / "small_window_manager",
+                    REPOSITORY / "tools/small_window_manager.cpp", "-lX11"], check=True)
     steps = options.steps or sorted((REPOSITORY / "tools/screens").glob("*.txt"))
     failed = 0
     with concurrent.futures.ThreadPoolExecutor(options.jobs) as pool:
