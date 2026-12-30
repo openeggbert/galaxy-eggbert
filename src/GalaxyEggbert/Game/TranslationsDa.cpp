@@ -142,7 +142,7 @@ namespace GalaxyEggbert::Game
         {"Space", "Mellemrum"},
         {"Cancel", "Annullér"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp
+        // App/GalaxyEggbertGameDraw.cpp
         {"Version {0}", "Version {0}"},
         {"Message", "Besked"},
         {"Sure?", "Sikker?"},
@@ -159,15 +159,15 @@ namespace GalaxyEggbert::Game
         {"The others play on: time left {0} (the host waits for the end).",
          "De andre spiller videre: tid tilbage {0} (værten venter på slutningen)."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp
+        // App/GalaxyEggbertGameUpdate.cpp
         {"Not created: {0}", "Ikke oprettet: {0}"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp
+        // App/GalaxyEggbertGameMissions.cpp
         {"Mission {0}: the world as shipped again.", "Mission {0}: verdenen som leveret igen."},
         {"Mission {0}: the world as shipped from the next start.",
          "Mission {0}: verdenen som leveret fra næste start."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp
+        // App/GalaxyEggbertGameDemo.cpp
         {"Recorded", "Optaget"},
         {"Shipped", "Original"},
         {"Empty", "Tom"},
@@ -240,7 +240,7 @@ namespace GalaxyEggbert::Game
         {"{0} has {1} lives left !", "{0} har {1} liv tilbage!"},
         {"{0} got {1} !", "{0} fik {1}!"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameNet.cpp
+        // App/GalaxyEggbertGameNet.cpp
         {"You got {0} !", "Du fik {0}!"},
         {"{0} got you !", "{0} fik dig!"},
         {"My world {0}", "Min verden {0}"},
@@ -309,15 +309,11 @@ namespace GalaxyEggbert::Game
          "Ingen server: kun det lokale netværk (fra næste start)."},
         {"The server {0} is used from the game's next start.", "Serveren {0} bruges fra spillets næste start."},
 
-        // GalaxyEggbertCNA/NetSession.cpp
+        // App/NetSession.cpp
         {"the host left", "værten gik"},
         {"removed by the host", "fjernet af værten"},
-        {"signed out", "logget ud"},
         {"the connection was lost", "forbindelsen blev afbrudt"},
-        {"the network could not start: {0}", "netværket kunne ikke starte: {0}"},
-        {"no sign-in: {0}", "intet login: {0}"},
         {"no search: {0}", "ingen søgning: {0}"},
-        {"search failed: {0}", "søgning mislykkedes: {0}"},
         {"the game could not be created: {0}", "spillet kunne ikke oprettes: {0}"},
         {"could not join: {0}", "kunne ikke deltage: {0}"},
         {"this build has no network game", "denne version har intet netværksspil"},

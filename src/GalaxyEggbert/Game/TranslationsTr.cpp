@@ -142,7 +142,7 @@ namespace GalaxyEggbert::Game
         {"Space", "Boşluk"},
         {"Cancel", "İptal"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp
+        // App/GalaxyEggbertGameDraw.cpp
         {"Version {0}", "Sürüm {0}"},
         {"Message", "Mesaj"},
         {"Sure?", "Emin misin?"},
@@ -158,15 +158,15 @@ namespace GalaxyEggbert::Game
         {"The others play on: time left {0} (the host waits for the end).",
          "Diğerleri oynamaya devam ediyor: kalan süre {0} (ev sahibi sonu bekler)."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp
+        // App/GalaxyEggbertGameUpdate.cpp
         {"Not created: {0}", "Oluşturulmadı: {0}"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp
+        // App/GalaxyEggbertGameMissions.cpp
         {"Mission {0}: the world as shipped again.", "Görev {0}: dünya yine orijinal haliyle."},
         {"Mission {0}: the world as shipped from the next start.",
          "Görev {0}: sonraki açılıştan itibaren orijinal dünya."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp
+        // App/GalaxyEggbertGameDemo.cpp
         {"Recorded", "Kaydedildi"},
         {"Shipped", "Orijinal"},
         {"Empty", "Boş"},
@@ -239,7 +239,7 @@ namespace GalaxyEggbert::Game
         {"{0} has {1} lives left !", "{0}: {1} can kaldı!"},
         {"{0} got {1} !", "{0}, {1} oyuncusunu yakaladı!"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameNet.cpp
+        // App/GalaxyEggbertGameNet.cpp
         {"You got {0} !", "{0} oyuncusunu yakaladın!"},
         {"{0} got you !", "{0} seni yakaladı!"},
         {"My world {0}", "Dünyam {0}"},
@@ -307,15 +307,11 @@ namespace GalaxyEggbert::Game
         {"The server {0} is used from the game's next start.",
          "{0} sunucusu oyunun sonraki açılışından itibaren kullanılır."},
 
-        // GalaxyEggbertCNA/NetSession.cpp
+        // App/NetSession.cpp
         {"the host left", "ev sahibi ayrıldı"},
         {"removed by the host", "ev sahibi tarafından çıkarıldı"},
-        {"signed out", "oturum kapatıldı"},
         {"the connection was lost", "bağlantı koptu"},
-        {"the network could not start: {0}", "ağ başlatılamadı: {0}"},
-        {"no sign-in: {0}", "giriş yok: {0}"},
         {"no search: {0}", "arama yok: {0}"},
-        {"search failed: {0}", "arama başarısız: {0}"},
         {"the game could not be created: {0}", "oyun oluşturulamadı: {0}"},
         {"could not join: {0}", "katılınamadı: {0}"},
         {"this build has no network game", "bu sürümde ağ oyunu yok"},

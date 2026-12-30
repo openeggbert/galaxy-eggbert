@@ -141,9 +141,19 @@ add_library(galaxy_game STATIC
     GalaxyEggbert/Editor/VoxelRaycast.cpp
     GalaxyEggbert/Editor/WorldEditor.cpp
     GalaxyEggbert/Editor/WorldEditorUpdate.cpp
+    GalaxyEggbert/Net/LanProtocol.cpp
     GalaxyEggbert/Net/NetProtocol.cpp
     GalaxyEggbert/Net/NetReplication.cpp)
 target_link_libraries(galaxy_game PUBLIC galaxy_world galaxy_engine)
+if(EMSCRIPTEN)
+    # A browser has no UDP: no network game there.
+    target_sources(galaxy_game PRIVATE GalaxyEggbert/Net/LanUnavailable.cpp)
+else()
+    target_sources(galaxy_game PRIVATE
+        GalaxyEggbert/Net/LanSearch.cpp
+        GalaxyEggbert/Net/LanSession.cpp)
+    target_link_libraries(galaxy_game PRIVATE enet)
+endif()
 
 # --- The program ----------------------------------------------------------------------------------
 if(ANDROID)

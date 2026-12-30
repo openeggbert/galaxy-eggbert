@@ -142,7 +142,7 @@ namespace GalaxyEggbert::Game
         {"Space", "Väli"},
         {"Cancel", "Peruuta"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp
+        // App/GalaxyEggbertGameDraw.cpp
         {"Version {0}", "Versio {0}"},
         {"Message", "Viesti"},
         {"Sure?", "Varmasti?"},
@@ -158,15 +158,15 @@ namespace GalaxyEggbert::Game
         {"The others play on: time left {0} (the host waits for the end).",
          "Muut pelaavat vielä: aikaa jäljellä {0} (isäntä odottaa loppuun)."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp
+        // App/GalaxyEggbertGameUpdate.cpp
         {"Not created: {0}", "Ei luotu: {0}"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp
+        // App/GalaxyEggbertGameMissions.cpp
         {"Mission {0}: the world as shipped again.", "Tehtävä {0}: maailma taas alkuperäisenä."},
         {"Mission {0}: the world as shipped from the next start.",
          "Tehtävä {0}: alkuperäinen maailma seuraavasta käynnistyksestä."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp
+        // App/GalaxyEggbertGameDemo.cpp
         {"Recorded", "Nauhoitettu"},
         {"Shipped", "Alkuperäinen"},
         {"Empty", "Tyhjä"},
@@ -239,7 +239,7 @@ namespace GalaxyEggbert::Game
         {"{0} has {1} lives left !", "{0}: {1} elämää jäljellä!"},
         {"{0} got {1} !", "{0} nappasi pelaajan {1}!"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameNet.cpp
+        // App/GalaxyEggbertGameNet.cpp
         {"You got {0} !", "Nappasit pelaajan {0}!"},
         {"{0} got you !", "{0} nappasi sinut!"},
         {"My world {0}", "Oma maailma {0}"},
@@ -308,15 +308,11 @@ namespace GalaxyEggbert::Game
         {"The server {0} is used from the game's next start.",
          "Palvelinta {0} käytetään pelin seuraavasta käynnistyksestä."},
 
-        // GalaxyEggbertCNA/NetSession.cpp
+        // App/NetSession.cpp
         {"the host left", "isäntä poistui"},
         {"removed by the host", "isäntä poisti"},
-        {"signed out", "kirjauduttu ulos"},
         {"the connection was lost", "yhteys katkesi"},
-        {"the network could not start: {0}", "verkko ei käynnistynyt: {0}"},
-        {"no sign-in: {0}", "ei kirjautumista: {0}"},
         {"no search: {0}", "ei hakua: {0}"},
-        {"search failed: {0}", "haku epäonnistui: {0}"},
         {"the game could not be created: {0}", "peliä ei voitu luoda: {0}"},
         {"could not join: {0}", "liittyminen epäonnistui: {0}"},
         {"this build has no network game", "tässä versiossa ei ole verkkopeliä"},

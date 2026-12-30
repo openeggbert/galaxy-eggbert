@@ -141,7 +141,7 @@ namespace GalaxyEggbert::Game
         {"Space", "Medzera"},
         {"Cancel", "Zrušiť"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp
+        // App/GalaxyEggbertGameDraw.cpp
         {"Version {0}", "Verzia {0}"},
         {"Message", "Správa"},
         {"Sure?", "Naozaj?"},
@@ -155,14 +155,14 @@ namespace GalaxyEggbert::Game
         {"Left / right: another player.  Space: the results.", "Vľavo / vpravo: iný hráč.  Medzerník: výsledky."},
         {"The others play on: time left {0} (the host waits for the end).", "Ostatní hrajú ďalej: zostáva {0} (hostiteľ čaká na koniec)."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp
+        // App/GalaxyEggbertGameUpdate.cpp
         {"Not created: {0}", "Nevytvorené: {0}"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp
+        // App/GalaxyEggbertGameMissions.cpp
         {"Mission {0}: the world as shipped again.", "Misia {0}: znova pôvodný svet."},
         {"Mission {0}: the world as shipped from the next start.", "Misia {0}: pôvodný svet od ďalšieho spustenia."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp
+        // App/GalaxyEggbertGameDemo.cpp
         {"Recorded", "Nahraté"},
         {"Shipped", "Pôvodné"},
         {"Empty", "Prázdne"},
@@ -233,7 +233,7 @@ namespace GalaxyEggbert::Game
         {"{0} has {1} lives left !", "{0} má ešte {1} životy!|{0} má ešte {1} životov!"},
         {"{0} got {1} !", "{0} dostal {1}!"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameNet.cpp
+        // App/GalaxyEggbertGameNet.cpp
         {"You got {0} !", "Dostal si {0}!"},
         {"{0} got you !", "{0} ťa dostal!"},
         {"My world {0}", "Môj svet {0}"},
@@ -296,15 +296,11 @@ namespace GalaxyEggbert::Game
         {"No server: the local network only (from the next start).", "Žiadny server: len miestna sieť (od ďalšieho spustenia)."},
         {"The server {0} is used from the game's next start.", "Server {0} sa použije od ďalšieho spustenia hry."},
 
-        // GalaxyEggbertCNA/NetSession.cpp
+        // App/NetSession.cpp
         {"the host left", "hostiteľ odišiel"},
         {"removed by the host", "hostiteľ ťa vyradil"},
-        {"signed out", "odhlásené"},
         {"the connection was lost", "spojenie sa prerušilo"},
-        {"the network could not start: {0}", "sieť sa nepodarilo spustiť: {0}"},
-        {"no sign-in: {0}", "bez prihlásenia: {0}"},
         {"no search: {0}", "bez hľadania: {0}"},
-        {"search failed: {0}", "hľadanie zlyhalo: {0}"},
         {"the game could not be created: {0}", "hru sa nepodarilo založiť: {0}"},
         {"could not join: {0}", "nepodarilo sa pripojiť: {0}"},
         {"this build has no network game", "táto verzia nemá sieťovú hru"},

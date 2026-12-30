@@ -145,7 +145,7 @@ namespace GalaxyEggbert::Game
         {"Space", "Espace"},
         {"Cancel", "Annuler"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp
+        // App/GalaxyEggbertGameDraw.cpp
         {"Version {0}", "Version {0}"},
         {"Message", "Message"},
         {"Sure?", "Sûr ?"},
@@ -163,15 +163,15 @@ namespace GalaxyEggbert::Game
         {"The others play on: time left {0} (the host waits for the end).",
          "Les autres continuent : temps restant {0} (l'hôte attend la fin)."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp
+        // App/GalaxyEggbertGameUpdate.cpp
         {"Not created: {0}", "Pas créé : {0}"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp
+        // App/GalaxyEggbertGameMissions.cpp
         {"Mission {0}: the world as shipped again.", "Mission {0} : le monde d'origine est revenu."},
         {"Mission {0}: the world as shipped from the next start.",
          "Mission {0} : le monde d'origine au prochain démarrage."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp
+        // App/GalaxyEggbertGameDemo.cpp
         {"Recorded", "Enregistrée"},
         {"Shipped", "D'origine"},
         {"Empty", "Vide"},
@@ -245,7 +245,7 @@ namespace GalaxyEggbert::Game
         {"{0} has {1} lives left !", "Il reste {1} vies à {0} !"},
         {"{0} got {1} !", "{0} a eu {1} !"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameNet.cpp
+        // App/GalaxyEggbertGameNet.cpp
         {"You got {0} !", "Tu as eu {0} !"},
         {"{0} got you !", "{0} t'a eu !"},
         {"My world {0}", "Mon monde {0}"},
@@ -316,15 +316,11 @@ namespace GalaxyEggbert::Game
         {"The server {0} is used from the game's next start.",
          "Le serveur {0} est utilisé dès le prochain démarrage du jeu."},
 
-        // GalaxyEggbertCNA/NetSession.cpp
+        // App/NetSession.cpp
         {"the host left", "l'hôte est parti"},
         {"removed by the host", "exclu par l'hôte"},
-        {"signed out", "déconnecté"},
         {"the connection was lost", "la connexion a été perdue"},
-        {"the network could not start: {0}", "le réseau n'a pas pu démarrer : {0}"},
-        {"no sign-in: {0}", "pas de connexion : {0}"},
         {"no search: {0}", "pas de recherche : {0}"},
-        {"search failed: {0}", "la recherche a échoué : {0}"},
         {"the game could not be created: {0}", "la partie n'a pas pu être créée : {0}"},
         {"could not join: {0}", "impossible de rejoindre : {0}"},
         {"this build has no network game", "cette version n'a pas de jeu en réseau"},

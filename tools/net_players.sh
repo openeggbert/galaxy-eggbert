@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Two to four machines' network game on this one: one instance of the built game per script, each
-# under its own Xvfb, find each other on the local network (CNA SystemLink), join, get ready and
+# under its own Xvfb, find each other on the local network, join, get ready and
 # start (the GALAXY_NET_TEST hooks), then play their --autoplay scripts in real time. The first
 # script is the host's (Ann, yellow), the others join in order (Ben orange, Cid blue, Dan green: the
 # lobby's places). Passes when every script passes, each saw every other, and each line of the
@@ -24,10 +24,12 @@
 # one): each player signs in as the account named after him (ann, ann-password) and plays PlayerMatch.
 # NET_WINDOWS=<windows build dir> NET_WINDOWS_PLAYERS="Ann ...": those players run the Windows build
 # (GalaxyEggbert.exe and its DLLs, a MinGW cross-build) under wine, the others the Linux one.
+# NET_OTHER=<build dir> NET_OTHER_PLAYERS="Ben ...": those players run that other build, such as a
+# released version: do the two still play together?
 # When the scripts write world hashes (autoplay's `hash`), every player's last one must be the same.
 set -u
 if [[ $# -lt 3 || $# -gt 5 ]]; then
-    sed -n '2,29p' "$0" >&2
+    sed -n '2,31p' "$0" >&2
     exit 2
 fi
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -54,8 +56,10 @@ run() { # <name> <mode> <script> [log name]
         script="Z:${script//\//\\}"
         video=windows
     else
+        local from="$build"
+        [[ " ${NET_OTHER_PLAYERS:-} " == *" $1 "* ]] && from="$NET_OTHER"
         rm -f "$dir/GalaxyEggbert"
-        ln "$build/GalaxyEggbert" "$dir/GalaxyEggbert"
+        ln "$from/GalaxyEggbert" "$dir/GalaxyEggbert"
     fi
     (
         cd "$dir"

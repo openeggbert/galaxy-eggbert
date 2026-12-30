@@ -129,4 +129,11 @@ if(NOT EMSCRIPTEN)
     target_link_libraries(GalaxyEggbertWorldsTests PRIVATE galaxy_world GTest::gtest_main)
     include(GoogleTest)
     gtest_discover_tests(GalaxyEggbertWorldsTests)
+
+    # The network game. One test at a time: they share the port on which games are searched.
+    add_executable(GalaxyEggbertNetTests
+        GalaxyEggbert/Net/LanProtocolTests.cpp
+        GalaxyEggbert/Net/LanSessionTests.cpp)
+    target_link_libraries(GalaxyEggbertNetTests PRIVATE galaxy_game GTest::gtest_main)
+    gtest_discover_tests(GalaxyEggbertNetTests PROPERTIES RESOURCE_LOCK lan)
 endif()

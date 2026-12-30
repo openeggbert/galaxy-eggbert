@@ -245,7 +245,7 @@ namespace GalaxyEggbert::App
         }
         for (const std::uint8_t id : n.session.TakeLeft()) NetPlayerLeft(id);
 
-        if (n.session.HasLocalGamer())
+        if (n.session.Active())
         {
             const std::uint8_t me = n.session.LocalId();
             if (n.session.IsHost() && n.lobby.SlotOf(me) < 0 && !n.match)
@@ -270,7 +270,7 @@ namespace GalaxyEggbert::App
         {
             // Our sign of life while the step does not run (a pause, ours or another's).
             n.poseSeconds += dt;
-            if (n.poseSeconds >= kAliveEverySeconds && !n.lost && n.session.HasLocalGamer()) NetSendPose();
+            if (n.poseSeconds >= kAliveEverySeconds && !n.lost && n.session.Active()) NetSendPose();
             // Who is silent too long is gone (a hitch of our own does not count: a frame adds 0.25 s at most).
             for (auto& peer : n.peers)
             {
@@ -295,7 +295,7 @@ namespace GalaxyEggbert::App
         // A client the host does not take (another version, a full game) leaves after a while.
         if (n.screen == NetGame::Screen::Lobby && !n.session.IsHost() && !n.match)
         {
-            if (n.session.HasLocalGamer() && n.lobby.SlotOf(n.session.LocalId()) >= 0) n.lobbySeconds = 0.0f;
+            if (n.session.Active() && n.lobby.SlotOf(n.session.LocalId()) >= 0) n.lobbySeconds = 0.0f;
             else if ((n.lobbySeconds += dt) > kAcceptSeconds)
             {
                 n.session.Leave();
@@ -413,7 +413,7 @@ namespace GalaxyEggbert::App
             if (!host && n.match && sender == n.hostId) n.liftsIn.insert(n.liftsIn.end(), m.lifts.begin(), m.lifts.end());
             return;
         case Net::MessageKind::StopCloud:
-            if (n.match && n.session.HasLocalGamer() && m.target == n.session.LocalId() && peer() != nullptr)
+            if (n.match && n.session.Active() && m.target == n.session.LocalId() && peer() != nullptr)
             {
                 blupi_.StopCloud();
                 std::cout << "GalaxyEggbertCNA: multiplayer: our cloud touched another; it is gone." << std::endl;
@@ -452,7 +452,7 @@ namespace GalaxyEggbert::App
             return;
         case Net::MessageKind::Rejoin:
             if (host || sender != n.session.HostId()) return;
-            if (n.session.HasLocalGamer() && m.target == n.session.LocalId())
+            if (n.session.Active() && m.target == n.session.LocalId())
             {
                 // We are back in the match we dropped from: as it is now.
                 if (n.match || n.screen != NetGame::Screen::Lobby) return;
@@ -467,7 +467,7 @@ namespace GalaxyEggbert::App
                 NetPeerBack(m.rejoinSlot, m.target);
             return;
         case Net::MessageKind::Snapshot:
-            if (!host && sender == n.session.HostId() && n.match && n.session.HasLocalGamer() && m.target == n.session.LocalId())
+            if (!host && sender == n.session.HostId() && n.match && n.session.Active() && m.target == n.session.LocalId())
                 n.incoming.insert(n.incoming.end(), m.events.begin(), m.events.end());
             return;
         case Net::MessageKind::Pause:
@@ -579,7 +579,7 @@ namespace GalaxyEggbert::App
                 l.buttons.push_back(server);
                 l.actions.push_back(n.session.Online() ? kInternet : kServer);
             }
-            if (NetSession::AddressSearch() && !n.session.Internet())
+            if (!n.session.Internet())
             {
                 PanelButton address;
                 address.rect = rect(330.0f, 80.0f, 620.0f, 108.0f);
@@ -619,7 +619,7 @@ namespace GalaxyEggbert::App
         // The lobby.
         const bool host = n.session.IsHost();
         const std::uint8_t me = n.session.LocalId();
-        const int mySlot = n.session.HasLocalGamer() ? n.lobby.SlotOf(me) : -1;
+        const int mySlot = n.session.Active() ? n.lobby.SlotOf(me) : -1;
         const bool ready = mySlot >= 0 && n.lobby.state.slots[static_cast<std::size_t>(mySlot)].ready;
         l.title = n.lobby.state.customHash != 0 ? TrFormat("World: {0}", {n.lobby.state.customName})
                                                 : Net::MissionTitle(n.lobby.state.world);
@@ -870,7 +870,7 @@ namespace GalaxyEggbert::App
         const int action = layout.actions[static_cast<std::size_t>(input.button)];
         const bool host = n.session.IsHost();
         const std::uint8_t me = n.session.LocalId();
-        const int mySlot = n.session.HasLocalGamer() ? n.lobby.SlotOf(me) : -1;
+        const int mySlot = n.session.Active() ? n.lobby.SlotOf(me) : -1;
         switch (action)
         {
         case kJoin:
@@ -1016,7 +1016,7 @@ namespace GalaxyEggbert::App
     void GalaxyEggbertGame::NetSetReady(bool ready)
     {
         auto& n = *net_;
-        if (!n.session.HasLocalGamer() || n.lobby.SlotOf(n.session.LocalId()) < 0) return;
+        if (!n.session.Active() || n.lobby.SlotOf(n.session.LocalId()) < 0) return;
         if (ready && !NetHasLobbyWorld()) return; // the host's editor world not here yet
         if (n.session.IsHost())
         {
@@ -1072,7 +1072,7 @@ namespace GalaxyEggbert::App
             else if (!n.session.Found().empty()) NetJoinGame(0);
             return;
         }
-        if (n.screen != NetGame::Screen::Lobby || !n.session.HasLocalGamer()) return;
+        if (n.screen != NetGame::Screen::Lobby || !n.session.Active()) return;
         const int slot = n.lobby.SlotOf(n.session.LocalId());
         if (slot < 0) return;
         // GALAXY_NET_WORLD: the mission the test's host chooses (one installed), else the first.
@@ -1128,7 +1128,7 @@ namespace GalaxyEggbert::App
     void GalaxyEggbertGame::StartNetMatch(int worldNumber)
     {
         auto& n = *net_;
-        const int slot = n.session.HasLocalGamer() ? n.lobby.SlotOf(n.session.LocalId()) : -1;
+        const int slot = n.session.Active() ? n.lobby.SlotOf(n.session.LocalId()) : -1;
         // A multiplayer world, or the host's of the editor (Q-022), whole here.
         const bool custom = n.lobby.state.customHash != 0;
         const auto bytes = custom ? (NetHasLobbyWorld() ? std::optional<std::string>(std::string(n.customBytes.begin(), n.customBytes.end()))

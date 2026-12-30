@@ -140,7 +140,7 @@ namespace GalaxyEggbert::Game
         {"Space", "Spazio"},
         {"Cancel", "Annulla"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp
+        // App/GalaxyEggbertGameDraw.cpp
         {"Version {0}", "Versione {0}"},
         {"Message", "Messaggio"},
         {"Sure?", "Sicuro?"},
@@ -154,14 +154,14 @@ namespace GalaxyEggbert::Game
         {"Left / right: another player.  Space: the results.", "Sinistra / destra: un altro giocatore.  Spazio: i risultati."},
         {"The others play on: time left {0} (the host waits for the end).", "Gli altri continuano: mancano {0} (l'host aspetta la fine)."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp
+        // App/GalaxyEggbertGameUpdate.cpp
         {"Not created: {0}", "Non creato: {0}"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp
+        // App/GalaxyEggbertGameMissions.cpp
         {"Mission {0}: the world as shipped again.", "Missione {0}: di nuovo il mondo originale."},
         {"Mission {0}: the world as shipped from the next start.", "Missione {0}: il mondo originale dal prossimo avvio."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp
+        // App/GalaxyEggbertGameDemo.cpp
         {"Recorded", "Registrata"},
         {"Shipped", "Originale"},
         {"Empty", "Vuota"},
@@ -232,7 +232,7 @@ namespace GalaxyEggbert::Game
         {"{0} has {1} lives left !", "A {0} restano {1} vite!"},
         {"{0} got {1} !", "{0} ha eliminato {1}!"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameNet.cpp
+        // App/GalaxyEggbertGameNet.cpp
         {"You got {0} !", "Hai eliminato {0}!"},
         {"{0} got you !", "{0} ti ha eliminato!"},
         {"My world {0}", "Il mio mondo {0}"},
@@ -295,15 +295,11 @@ namespace GalaxyEggbert::Game
         {"No server: the local network only (from the next start).", "Nessun server: solo la rete locale (dal prossimo avvio)."},
         {"The server {0} is used from the game's next start.", "Il server {0} si usa dal prossimo avvio del gioco."},
 
-        // GalaxyEggbertCNA/NetSession.cpp
+        // App/NetSession.cpp
         {"the host left", "l'host se n'è andato"},
         {"removed by the host", "escluso dall'host"},
-        {"signed out", "disconnesso"},
         {"the connection was lost", "la connessione si è persa"},
-        {"the network could not start: {0}", "la rete non è partita: {0}"},
-        {"no sign-in: {0}", "nessun accesso: {0}"},
         {"no search: {0}", "nessuna ricerca: {0}"},
-        {"search failed: {0}", "la ricerca non è riuscita: {0}"},
         {"the game could not be created: {0}", "non è stato possibile creare la partita: {0}"},
         {"could not join: {0}", "non è stato possibile unirsi: {0}"},
         {"this build has no network game", "questa versione non ha il gioco in rete"},

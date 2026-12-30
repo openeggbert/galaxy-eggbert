@@ -4,11 +4,16 @@
 #   third_party/meta-gl     meta-gl::meta-gl          the OpenGL functions, loaded and typed
 #   third_party/SDL         SDL3::SDL3                window, input, files, sound device
 #   third_party/SDL_mixer   SDL3_mixer::SDL3_mixer    decoding and mixing the sounds and the music
+#   third_party/enet        enet                      the network game's connections (not on the web)
 
-foreach(_ge_submodule meta-gl SDL SDL_mixer)
-    if(GALAXY_EGGBERT_SYSTEM_SDL AND NOT _ge_submodule STREQUAL "meta-gl")
-        continue()
-    endif()
+set(_ge_submodules meta-gl)
+if(NOT EMSCRIPTEN)
+    list(APPEND _ge_submodules enet)
+endif()
+if(NOT GALAXY_EGGBERT_SYSTEM_SDL)
+    list(APPEND _ge_submodules SDL SDL_mixer)
+endif()
+foreach(_ge_submodule IN LISTS _ge_submodules)
     if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/${_ge_submodule}/CMakeLists.txt")
         message(FATAL_ERROR "third_party/${_ge_submodule} is empty. Fetch the submodules first:\n"
                             "  git submodule update --init")
@@ -16,6 +21,13 @@ foreach(_ge_submodule meta-gl SDL SDL_mixer)
 endforeach()
 
 add_subdirectory(third_party/meta-gl EXCLUDE_FROM_ALL SYSTEM)
+
+if(NOT EMSCRIPTEN)
+    add_subdirectory(third_party/enet EXCLUDE_FROM_ALL SYSTEM)
+    # ENet's own CMake file does not say where its headers are.
+    target_include_directories(enet SYSTEM INTERFACE
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/enet/include")
+endif()
 
 if(GALAXY_EGGBERT_SYSTEM_SDL)
     find_package(SDL3 3.4 REQUIRED CONFIG)

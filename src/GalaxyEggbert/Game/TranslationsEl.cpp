@@ -143,7 +143,7 @@ namespace GalaxyEggbert::Game
         {"Space", "Κενό"},
         {"Cancel", "Ακύρωση"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp
+        // App/GalaxyEggbertGameDraw.cpp
         {"Version {0}", "Έκδοση {0}"},
         {"Message", "Μήνυμα"},
         {"Sure?", "Σίγουρα;"},
@@ -161,15 +161,15 @@ namespace GalaxyEggbert::Game
         {"The others play on: time left {0} (the host waits for the end).",
          "Οι άλλοι συνεχίζουν: απομένουν {0} (ο οικοδεσπότης περιμένει το τέλος)."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp
+        // App/GalaxyEggbertGameUpdate.cpp
         {"Not created: {0}", "Δεν δημιουργήθηκε: {0}"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp
+        // App/GalaxyEggbertGameMissions.cpp
         {"Mission {0}: the world as shipped again.", "Αποστολή {0}: ο κόσμος ξανά όπως ήταν αρχικά."},
         {"Mission {0}: the world as shipped from the next start.",
          "Αποστολή {0}: ο αρχικός κόσμος από την επόμενη εκκίνηση."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp
+        // App/GalaxyEggbertGameDemo.cpp
         {"Recorded", "Εγγεγραμμένο"},
         {"Shipped", "Πρωτότυπο"},
         {"Empty", "Κενό"},
@@ -243,7 +243,7 @@ namespace GalaxyEggbert::Game
         {"{0} has {1} lives left !", "{0}: {1} ζωές ακόμα!"},
         {"{0} got {1} !", "{0} έπιασε: {1}!"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameNet.cpp
+        // App/GalaxyEggbertGameNet.cpp
         {"You got {0} !", "Έπιασες: {0}!"},
         {"{0} got you !", "{0}: σε έπιασε!"},
         {"My world {0}", "Ο κόσμος μου {0}"},
@@ -313,15 +313,11 @@ namespace GalaxyEggbert::Game
         {"The server {0} is used from the game's next start.",
          "Ο διακομιστής {0} χρησιμοποιείται από την επόμενη εκκίνηση."},
 
-        // GalaxyEggbertCNA/NetSession.cpp
+        // App/NetSession.cpp
         {"the host left", "ο οικοδεσπότης έφυγε"},
         {"removed by the host", "αφαιρέθηκε από τον οικοδεσπότη"},
-        {"signed out", "αποσυνδέθηκε"},
         {"the connection was lost", "η σύνδεση χάθηκε"},
-        {"the network could not start: {0}", "το δίκτυο δεν ξεκίνησε: {0}"},
-        {"no sign-in: {0}", "χωρίς σύνδεση: {0}"},
         {"no search: {0}", "χωρίς αναζήτηση: {0}"},
-        {"search failed: {0}", "η αναζήτηση απέτυχε: {0}"},
         {"the game could not be created: {0}", "το παιχνίδι δεν δημιουργήθηκε: {0}"},
         {"could not join: {0}", "η συμμετοχή απέτυχε: {0}"},
         {"this build has no network game", "αυτή η έκδοση δεν έχει δικτυακό παιχνίδι"},

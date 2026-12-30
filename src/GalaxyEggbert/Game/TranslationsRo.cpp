@@ -141,7 +141,7 @@ namespace GalaxyEggbert::Game
         {"Space", "Spațiu"},
         {"Cancel", "Renunță"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp
+        // App/GalaxyEggbertGameDraw.cpp
         {"Version {0}", "Versiunea {0}"},
         {"Message", "Mesaj"},
         {"Sure?", "Sigur?"},
@@ -155,14 +155,14 @@ namespace GalaxyEggbert::Game
         {"Left / right: another player.  Space: the results.", "Stânga / dreapta: alt jucător.  Spațiu: rezultatele."},
         {"The others play on: time left {0} (the host waits for the end).", "Ceilalți joacă mai departe: mai sunt {0} (gazda așteaptă sfârșitul)."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp
+        // App/GalaxyEggbertGameUpdate.cpp
         {"Not created: {0}", "Necreat: {0}"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp
+        // App/GalaxyEggbertGameMissions.cpp
         {"Mission {0}: the world as shipped again.", "Misiunea {0}: din nou lumea originală."},
         {"Mission {0}: the world as shipped from the next start.", "Misiunea {0}: lumea originală de la următoarea pornire."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp
+        // App/GalaxyEggbertGameDemo.cpp
         {"Recorded", "Înregistrat"},
         {"Shipped", "Original"},
         {"Empty", "Gol"},
@@ -233,7 +233,7 @@ namespace GalaxyEggbert::Game
         {"{0} has {1} lives left !", "{0} mai are {1} vieți!|{0} mai are {1} de vieți!"},
         {"{0} got {1} !", "{0} l-a prins pe {1}!"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameNet.cpp
+        // App/GalaxyEggbertGameNet.cpp
         {"You got {0} !", "L-ai prins pe {0}!"},
         {"{0} got you !", "{0} te-a prins!"},
         {"My world {0}", "Lumea mea {0}"},
@@ -296,15 +296,11 @@ namespace GalaxyEggbert::Game
         {"No server: the local network only (from the next start).", "Niciun server: doar rețeaua locală (de la următoarea pornire)."},
         {"The server {0} is used from the game's next start.", "Serverul {0} e folosit de la următoarea pornire a jocului."},
 
-        // GalaxyEggbertCNA/NetSession.cpp
+        // App/NetSession.cpp
         {"the host left", "gazda a plecat"},
         {"removed by the host", "eliminat de gazdă"},
-        {"signed out", "deconectat"},
         {"the connection was lost", "conexiunea s-a pierdut"},
-        {"the network could not start: {0}", "rețeaua nu a putut porni: {0}"},
-        {"no sign-in: {0}", "fără conectare: {0}"},
         {"no search: {0}", "fără căutare: {0}"},
-        {"search failed: {0}", "căutarea a eșuat: {0}"},
         {"the game could not be created: {0}", "jocul nu a putut fi creat: {0}"},
         {"could not join: {0}", "nu s-a putut intra: {0}"},
         {"this build has no network game", "această versiune nu are joc în rețea"},

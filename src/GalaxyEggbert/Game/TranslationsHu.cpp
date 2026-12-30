@@ -140,7 +140,7 @@ namespace GalaxyEggbert::Game
         {"Space", "Szóköz"},
         {"Cancel", "Mégse"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp
+        // App/GalaxyEggbertGameDraw.cpp
         {"Version {0}", "Verzió {0}"},
         {"Message", "Üzenet"},
         {"Sure?", "Biztos?"},
@@ -154,14 +154,14 @@ namespace GalaxyEggbert::Game
         {"Left / right: another player.  Space: the results.", "Balra / jobbra: másik játékos.  Szóköz: az eredmények."},
         {"The others play on: time left {0} (the host waits for the end).", "A többiek játszanak tovább: még {0} (a házigazda a végét várja)."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp
+        // App/GalaxyEggbertGameUpdate.cpp
         {"Not created: {0}", "Nem jött létre: {0}"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp
+        // App/GalaxyEggbertGameMissions.cpp
         {"Mission {0}: the world as shipped again.", "{0}. küldetés: ismét az eredeti világ."},
         {"Mission {0}: the world as shipped from the next start.", "{0}. küldetés: az eredeti világ a következő indítástól."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp
+        // App/GalaxyEggbertGameDemo.cpp
         {"Recorded", "Felvett"},
         {"Shipped", "Eredeti"},
         {"Empty", "Üres"},
@@ -232,7 +232,7 @@ namespace GalaxyEggbert::Game
         {"{0} has {1} lives left !", "{0} még {1} élete van!"},
         {"{0} got {1} !", "{0} elkapta: {1}!"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameNet.cpp
+        // App/GalaxyEggbertGameNet.cpp
         {"You got {0} !", "Elkaptad: {0}!"},
         {"{0} got you !", "{0} elkapott!"},
         {"My world {0}", "Saját világom {0}"},
@@ -295,15 +295,11 @@ namespace GalaxyEggbert::Game
         {"No server: the local network only (from the next start).", "Nincs szerver: csak a helyi hálózat (a következő indítástól)."},
         {"The server {0} is used from the game's next start.", "A(z) {0} szerver a játék következő indításától lesz használva."},
 
-        // GalaxyEggbertCNA/NetSession.cpp
+        // App/NetSession.cpp
         {"the host left", "a házigazda kilépett"},
         {"removed by the host", "a házigazda eltávolított"},
-        {"signed out", "kijelentkezve"},
         {"the connection was lost", "megszakadt a kapcsolat"},
-        {"the network could not start: {0}", "a hálózat nem indult el: {0}"},
-        {"no sign-in: {0}", "nincs bejelentkezés: {0}"},
         {"no search: {0}", "nincs keresés: {0}"},
-        {"search failed: {0}", "a keresés sikertelen: {0}"},
         {"the game could not be created: {0}", "a játékot nem sikerült létrehozni: {0}"},
         {"could not join: {0}", "nem sikerült csatlakozni: {0}"},
         {"this build has no network game", "ennek a változatnak nincs hálózati játéka"},

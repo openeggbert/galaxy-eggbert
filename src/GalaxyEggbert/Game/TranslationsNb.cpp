@@ -142,7 +142,7 @@ namespace GalaxyEggbert::Game
         {"Space", "Mellomrom"},
         {"Cancel", "Avbryt"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp
+        // App/GalaxyEggbertGameDraw.cpp
         {"Version {0}", "Versjon {0}"},
         {"Message", "Melding"},
         {"Sure?", "Sikker?"},
@@ -159,14 +159,14 @@ namespace GalaxyEggbert::Game
         {"The others play on: time left {0} (the host waits for the end).",
          "De andre spiller videre: tid igjen {0} (verten venter til slutten)."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp
+        // App/GalaxyEggbertGameUpdate.cpp
         {"Not created: {0}", "Ikke opprettet: {0}"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp
+        // App/GalaxyEggbertGameMissions.cpp
         {"Mission {0}: the world as shipped again.", "Oppdrag {0}: verdenen som levert igjen."},
         {"Mission {0}: the world as shipped from the next start.", "Oppdrag {0}: verdenen som levert fra neste start."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp
+        // App/GalaxyEggbertGameDemo.cpp
         {"Recorded", "Tatt opp"},
         {"Shipped", "Original"},
         {"Empty", "Tom"},
@@ -239,7 +239,7 @@ namespace GalaxyEggbert::Game
         {"{0} has {1} lives left !", "{0} har {1} liv igjen!"},
         {"{0} got {1} !", "{0} tok {1}!"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameNet.cpp
+        // App/GalaxyEggbertGameNet.cpp
         {"You got {0} !", "Du tok {0}!"},
         {"{0} got you !", "{0} tok deg!"},
         {"My world {0}", "Min verden {0}"},
@@ -308,15 +308,11 @@ namespace GalaxyEggbert::Game
          "Ingen server: bare det lokale nettverket (fra neste start)."},
         {"The server {0} is used from the game's next start.", "Serveren {0} brukes fra spillets neste start."},
 
-        // GalaxyEggbertCNA/NetSession.cpp
+        // App/NetSession.cpp
         {"the host left", "verten gikk"},
         {"removed by the host", "fjernet av verten"},
-        {"signed out", "logget ut"},
         {"the connection was lost", "forbindelsen ble brutt"},
-        {"the network could not start: {0}", "nettverket kunne ikke starte: {0}"},
-        {"no sign-in: {0}", "ingen innlogging: {0}"},
         {"no search: {0}", "ingen søking: {0}"},
-        {"search failed: {0}", "søket mislyktes: {0}"},
         {"the game could not be created: {0}", "spillet kunne ikke opprettes: {0}"},
         {"could not join: {0}", "kunne ikke bli med: {0}"},
         {"this build has no network game", "denne versjonen har ikke nettverksspill"},

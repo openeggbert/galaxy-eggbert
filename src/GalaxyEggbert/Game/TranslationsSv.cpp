@@ -140,7 +140,7 @@ namespace GalaxyEggbert::Game
         {"Space", "Mellanslag"},
         {"Cancel", "Avbryt"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDraw.cpp
+        // App/GalaxyEggbertGameDraw.cpp
         {"Version {0}", "Version {0}"},
         {"Message", "Meddelande"},
         {"Sure?", "Säker?"},
@@ -154,14 +154,14 @@ namespace GalaxyEggbert::Game
         {"Left / right: another player.  Space: the results.", "Vänster / höger: en annan spelare.  Mellanslag: resultaten."},
         {"The others play on: time left {0} (the host waits for the end).", "De andra spelar vidare: {0} kvar (värden väntar på slutet)."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameUpdate.cpp
+        // App/GalaxyEggbertGameUpdate.cpp
         {"Not created: {0}", "Inte skapad: {0}"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameMissions.cpp
+        // App/GalaxyEggbertGameMissions.cpp
         {"Mission {0}: the world as shipped again.", "Uppdrag {0}: originalvärlden igen."},
         {"Mission {0}: the world as shipped from the next start.", "Uppdrag {0}: originalvärlden från nästa start."},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameDemo.cpp
+        // App/GalaxyEggbertGameDemo.cpp
         {"Recorded", "Inspelad"},
         {"Shipped", "Original"},
         {"Empty", "Tom"},
@@ -232,7 +232,7 @@ namespace GalaxyEggbert::Game
         {"{0} has {1} lives left !", "{0} har {1} liv kvar!"},
         {"{0} got {1} !", "{0} fick {1}!"},
 
-        // GalaxyEggbertCNA/GalaxyEggbertGameNet.cpp
+        // App/GalaxyEggbertGameNet.cpp
         {"You got {0} !", "Du fick {0}!"},
         {"{0} got you !", "{0} fick dig!"},
         {"My world {0}", "Min värld {0}"},
@@ -295,15 +295,11 @@ namespace GalaxyEggbert::Game
         {"No server: the local network only (from the next start).", "Ingen server: bara det lokala nätverket (från nästa start)."},
         {"The server {0} is used from the game's next start.", "Servern {0} används från spelets nästa start."},
 
-        // GalaxyEggbertCNA/NetSession.cpp
+        // App/NetSession.cpp
         {"the host left", "värden gick"},
         {"removed by the host", "borttagen av värden"},
-        {"signed out", "utloggad"},
         {"the connection was lost", "anslutningen bröts"},
-        {"the network could not start: {0}", "nätverket kunde inte starta: {0}"},
-        {"no sign-in: {0}", "ingen inloggning: {0}"},
         {"no search: {0}", "ingen sökning: {0}"},
-        {"search failed: {0}", "sökningen misslyckades: {0}"},
         {"the game could not be created: {0}", "spelet kunde inte skapas: {0}"},
         {"could not join: {0}", "kunde inte gå med: {0}"},
         {"this build has no network game", "den här versionen har inget nätverksspel"},
