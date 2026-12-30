@@ -2882,8 +2882,8 @@ namespace GalaxyEggbert::Game
             if (focus)
             {
                 const Rect f = *focus;
-                Quad q{f.x0 - 4.0f * scale, f.y0 - 4.0f * scale,
-                       f.x1 + 4.0f * scale, f.y1 + 4.0f * scale};
+                Quad q{f.x0 - 4.0f * scale, f.y0 - 4.0f * scale, f.x1 + 4.0f * scale, f.y1 + 4.0f * scale,
+                       0.0f, 0.0f, 0.0f, 0.0f};
                 PadIconUv(21, padSheetW, padSheetH, q.u0, q.v0, q.u1, q.v1, TextureScaleOf(&padTexture_));
                 pressedQuads.push_back(q);
             }

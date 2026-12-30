@@ -36,7 +36,7 @@ namespace GalaxyEggbert::Game::QuadBatch
     struct Quad
     {
         float x0, y0, x1, y1;
-        float u0, v0, u1, v1;
+        float u0 = 0.0f, v0 = 0.0f, u1 = 0.0f, v1 = 0.0f;
         float rotation = 0.0f; // degrees about its centre, clockwise on screen (an arrow turned)
     };
 

@@ -57,9 +57,15 @@ namespace GalaxyEggbert::Render
 
     void SavePng(const Image& image, const std::string& path)
     {
-        // SDL only reads the pixels, but asks for a pointer that is not const.
-        auto* pixels = const_cast<Math::Color*>(image.pixels.data());
-        const Surface surface(SDL_CreateSurfaceFrom(image.width, image.height, SDL_PIXELFORMAT_RGBA32, pixels,
+        std::vector<Math::Color> pixels = image.pixels;
+        for (Math::Color& pixel : pixels)
+        {
+            if (pixel.a == 0)
+            {
+                pixel = {}; // the colour of a pixel nobody can see
+            }
+        }
+        const Surface surface(SDL_CreateSurfaceFrom(image.width, image.height, SDL_PIXELFORMAT_RGBA32, pixels.data(),
                                                     image.width * static_cast<int>(sizeof(Math::Color))),
                               SDL_DestroySurface);
         if (!surface || !SDL_SavePNG(surface.get(), path.c_str()))

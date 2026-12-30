@@ -8,11 +8,12 @@
 # Like tools/qa_live.sh the game runs from build-probe/autoplay-run/ (AUTOPLAY_RUN=<dir> to use
 # another), whose asset directories are symlinks to the repository's, so savedata.txt is written
 # there and never into the build directory. AUTOPLAY_WORLDS=<dir> uses that directory as worlds3d/.
+# AUTOPLAY_CARD=1 plays on the computer's graphics card, without a window and without Xvfb.
 # The trace is left in the run directory as autoplay_trace.txt, the game's output as game.log.
 set -u
 
 if [[ $# -lt 3 ]]; then
-    sed -n '2,12p' "$0" >&2
+    sed -n '2,13p' "$0" >&2
     exit 2
 fi
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -42,7 +43,9 @@ cd "$run"
 # Silent unless QA_SOUND=1: the runs would otherwise play through the desktop's speakers.
 audio_driver=dummy
 [[ "${QA_SOUND:-}" == 1 ]] && audio_driver="${SDL_AUDIODRIVER:-}"
-SDL_AUDIODRIVER="$audio_driver" SDL_VIDEODRIVER=x11 xvfb-run -a -s "-screen 0 1280x720x24" \
+screen=(env SDL_VIDEODRIVER=x11 xvfb-run -a -s "-screen 0 1280x720x24")
+[[ "${AUTOPLAY_CARD:-}" == 1 ]] && screen=(env -u DISPLAY -u WAYLAND_DISPLAY SDL_VIDEODRIVER=offscreen)
+SDL_AUDIODRIVER="$audio_driver" "${screen[@]}" \
     ./GalaxyEggbert --mission "$mission" --autoplay "$script" "$@" > game.log 2>&1
 code=$?
 cat autoplay_trace.txt 2>/dev/null

@@ -4,6 +4,8 @@ cmake-build-u3d/
 build-windows/
 cmake-build-web/*
 /build/
+/build-gl33/
+/build-asan/
 /build-cna/
 /build-cna-vulkan/
 /build-cna-opengl3/

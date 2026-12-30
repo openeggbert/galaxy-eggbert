@@ -71,7 +71,6 @@
 
 #include "GameInternal.hpp"
 
-#include <GalaxyEggbert/Input/InputDevices.hpp>
 
 namespace GalaxyEggbert::App::detail
 {
@@ -555,7 +554,6 @@ namespace GalaxyEggbert::App::detail
             key.direction = Math::Normalize(Vec3(light.directionX, light.directionY, light.directionZ));
             key.specular = Vec3();
             effect.lights[1].on = false;
-            effect.lights[2].on = false;
         }
 
         // Whether a point (render space) is in a block that stops the camera. Water and blocks

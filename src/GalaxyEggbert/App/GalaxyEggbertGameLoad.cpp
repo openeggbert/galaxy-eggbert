@@ -132,7 +132,6 @@ namespace GalaxyEggbert::App
 
         // Static terrain mesh for the loaded world (plan.md E3D-MIG-054) —
         // one box per non-air cell, textured via TileAtlas.
-        auto& device = device_;
 
         // The textures' size for this run (TextureScale.hpp: the Setup's "Textures", GALAXY_TEXTURES, or
         // auto: 2x with Ultra on a display at least 1000 pixels tall), decided once before any texture loads.
@@ -662,8 +661,6 @@ namespace GalaxyEggbert::App
         worldRuntime_.SetBigDecorShapes(bigDecorShapes_);
         blupi_.SetSolidBoxes(worldRuntime_.SolidBigDecorBoxes());
 
-        auto& device = device_;
-
         // Real mobile-eggbert background image for this world's skyRegion
         // (NEXT.md §3, 2026-07-09) -- direct filename formula, same
         // convention as mobile-eggbert's own Decor::LoadImages()
@@ -882,8 +879,7 @@ namespace GalaxyEggbert::App
         ultraAssets_.irradiance = ultraSkyData_.irradiance;
     }
 
-    const GalaxyEggbert::Game::UltraSceneAssets* GalaxyEggbertGame::UltraSceneAssetsForFrame(
-        Render::Device& device)
+    const GalaxyEggbert::Game::UltraSceneAssets* GalaxyEggbertGame::UltraSceneAssetsForFrame()
     {
         if (!sceneFrame_.effects.ultra || ultraSkyData_.levels.empty())
         {

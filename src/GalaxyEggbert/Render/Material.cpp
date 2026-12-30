@@ -283,8 +283,10 @@ void main()
             program.SetMatrices("uWorld", std::span(&world, 1));
             program.SetMatrix3("uNormalMatrix", NormalMatrix(world));
             program.SetVec3("uEye", Math::Inverse(view).Translation());
-            program.SetVec3("uAmbient", ambient);
-            program.SetVec3("uEmissive", emissive * alpha);
+            // The same light either way, but added up in another order and so rounded differently. The
+            // models have always had it with their own light, everything else with the lamps'.
+            program.SetVec3("uAmbient", skinned ? Vec3{} : ambient);
+            program.SetVec3("uEmissive", (skinned ? emissive + ambient * diffuse : emissive) * alpha);
             program.SetVec3("uSpecular", specular);
             program.SetFloats("uSpecularPower", std::span(&specularPower, 1));
             SetLight(program, lights[0], "uKeyDirection", "uKeyDiffuse", "uKeySpecular");

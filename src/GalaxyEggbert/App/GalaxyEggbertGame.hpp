@@ -1686,8 +1686,7 @@ namespace GalaxyEggbert::App
         std::unique_ptr<Render::Texture> ultraTerrainNormals_;
         std::unique_ptr<Render::Texture> ultraTerrainSurface_;
         // Ultra's lending for this frame (its textures made on its first frame); nullptr below Ultra.
-        const GalaxyEggbert::Game::UltraSceneAssets* UltraSceneAssetsForFrame(
-            Render::Device& device);
+        const GalaxyEggbert::Game::UltraSceneAssets* UltraSceneAssetsForFrame();
         bool worldIntoTarget_ = false; // the world is being drawn into postProcess_'s target
         // The world's sky colour for the effects' distance haze: the middle of its background picture.
         Math::Vec3 backgroundHaze_{0.0f, 35.0f / 255.0f, 98.0f / 255.0f};

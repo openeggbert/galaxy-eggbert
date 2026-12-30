@@ -1384,7 +1384,6 @@ namespace GalaxyEggbert::App
         if (phase_ != GalaxyEggbert::Def::GamePhase::Editor || worldEditor_.IsBrowsing() || !blupiModelIsReal_ ||
             !blupiModel_ || !blupiEffect_ || blupiModel_->Clips().count("Stop") == 0)
             return;
-        auto& device = device_;
         using Math::Color;
         auto starts = CollectPlayerStarts(worldRuntime_.GetWorld());
         if (starts.empty()) return;

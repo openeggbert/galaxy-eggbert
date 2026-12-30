@@ -31,5 +31,6 @@ namespace GalaxyEggbert::Render
 
     // Both throw std::runtime_error with the path and the reason when the file cannot be read or written.
     [[nodiscard]] Image LoadPng(const std::string& path);
+    // SavePng writes pixels with no alpha at all as black, whatever colour they had.
     void SavePng(const Image& image, const std::string& path);
 }

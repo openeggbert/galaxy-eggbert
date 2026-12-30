@@ -759,7 +759,7 @@ namespace GalaxyEggbert::App
         assets.blupi1 = blupi1ObjectEffect_.get();
         assets.bigDecor = bigDecorEffect_.get();
         assets.terrainRenderer = terrainRenderer_.get();
-        assets.ultra = UltraSceneAssetsForFrame(device_);
+        assets.ultra = UltraSceneAssetsForFrame();
         return assets;
     }
 
@@ -1071,9 +1071,11 @@ namespace GalaxyEggbert::App
                 std::array<InputPad::InitGamerInfo, 3> gamers;
                 for (int g = 0; g < 3; ++g)
                 {
-                    gamers[static_cast<std::size_t>(g)] = InputPad::InitGamerInfo{
-                        saveData_.GetLivesForGamer(g), saveData_.GetMainGatesForGamer(g),
-                        saveData_.GetSecondaryGatesForGamer(g)};
+                    InputPad::InitGamerInfo& gamer = gamers[static_cast<std::size_t>(g)];
+                    gamer = InputPad::InitGamerInfo{};
+                    gamer.lives = saveData_.GetLivesForGamer(g);
+                    gamer.mainGates = saveData_.GetMainGatesForGamer(g);
+                    gamer.secondaryGates = saveData_.GetSecondaryGatesForGamer(g);
                     // The player's own galaxy (BD-0119), once it has a main hub or progress, by its name.
                     std::error_code ignored;
                     if (saveData_.GalaxyProgress(g).hasProgress ||
