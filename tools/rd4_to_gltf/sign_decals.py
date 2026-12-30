@@ -64,7 +64,7 @@ def digit_image(coverage: np.ndarray) -> Image.Image:
     rather than enlarging square pixels. Rasterize at four samples per output axis and area
     average: a crisp edge with partial alpha, without an eight-texel-wide blur or ringing halo.
     Padding makes the outside transparent even for a stroke reaching the crop boundary.
-    Store source red premultiplied by coverage: the game's decal pass uses XNA AlphaBlend
+    Store source red premultiplied by coverage: the game's decal pass blends premultiplied colours
     (One, InverseSourceAlpha). Transparent RGB must therefore be zero, or the entire rectangle
     adds red to the sign. Filtering premultiplied colour/alpha together avoids edge halos.
     Geometry/UV placement is unchanged.

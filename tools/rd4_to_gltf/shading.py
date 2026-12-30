@@ -588,8 +588,7 @@ def primitive_texture(tex: TextureMap, kind: str, positions: np.ndarray, normals
 
 def ascii_name(name: str) -> str:
     """``name`` in ASCII letters, digits and ``_.-`` ("Cône" -> "Cone"). Part file names come
-    from material names, and CNA reads a part's file names raw, without decoding the ``\\u``
-    escapes its converter writes for other characters (upstream_bugs.md UB-004)."""
+    from material names: these are safe in every package and file system."""
     plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^A-Za-z0-9_.-]", "_", plain)
 

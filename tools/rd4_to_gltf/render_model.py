@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""Render a CNA SkinnedModelEXT directory the way the game draws it, back faces culled.
+"""Render a model directory the way the game draws it, back faces culled.
 
 The converters' own checks (verify_sprites.py) draw both sides of every triangle, which hides
-faces wound the wrong way; the game culls them (XNA's CullCounterClockwise on clockwise
-triangles). This renders the shipped files (skeleton.bin, clips, parts) with the same skinning
-as CNA's SkinnedModelEXT::ComputeBoneTransformsEXT and keeps only the triangles facing the
-camera, from several directions around the model:
+faces wound the wrong way; the game draws only triangles that are clockwise on the screen. This
+renders the shipped files (skeleton.bin, clips, parts) with the same skinning as
+Assets::SkinnedModel and keeps only the triangles facing the camera, from several directions around the model:
 
-    python3 tools/rd4_to_gltf/render_cna.py avatars3d/blupi --clip Stop --time 0.5 \\
+    python3 tools/rd4_to_gltf/render_model.py avatars3d/blupi --clip Stop --time 0.5 \\
         --out build-probe/blupi-stop.png
-    python3 tools/rd4_to_gltf/render_cna.py avatars3d/objects/exit_fleche --clip Frames
+    python3 tools/rd4_to_gltf/render_model.py avatars3d/objects/exit_fleche --clip Frames
 
 Views: yaw 0/90/180/270 degrees at the given --pitch (default 25 degrees above), plus straight
 from above. Also prints, per part, the triangles facing inwards (from the part's centre, which
@@ -33,7 +32,7 @@ import verify_sprites as vs  # noqa: E402
 
 
 def _quat_matrix(q):
-    """XNA Matrix.CreateFromQuaternion (row vectors)."""
+    """A quaternion's matrix, for row vectors."""
     x, y, z, w = q
     return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0],
                      [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0],

@@ -37,9 +37,9 @@ python3 tools/rd4_to_gltf/verify_sprites.py --glb build-probe/rd4-blupi/blupi-ma
 
 `--clip NAME=SCENE[@FRAME]` (repeatable) puts several scenes' animations on the main scene's
 skeleton (`@FRAME`: one rendered frame as a static pose), and `--frame-rate 20` times them at the
-game's sprite cadence. `export_cna_avatar.py` turns the `.glb` into the game's CNA
-`SkinnedModelEXT` directory with each part's real colour or texture, its triangles turned
-clockwise for XNA's default culling (`upstream_bugs.md` UB-003).
+game's sprite cadence. `export_model.py` turns the `.glb` into the game's own
+model directory (the format is described at its beginning) with each part's real colour or texture,
+its triangles turned clockwise, as the game draws them.
 
 With `--reference-*`, the converter first prints how far Ray Dream's DXF vertices lie from the
 generated surfaces (canonical units; Blupi's parts are 3.4-10.4 across):
@@ -60,8 +60,7 @@ The verifier reads the `.glb` back, skins and textures it on the CPU, renders ev
 (`FSec` per second) with the scene's `Caméra Jeu` and Ray Dream's lighting (ambient 0.5 plus the
 scene's light at 0.5, highlight 0.5), and prints the silhouette IoU against each icon, an IoU
 matrix (frames x icons), and a montage (sprite / render / overlap). It needs only numpy and
-Pillow. The `.glb` also imports into Blender 4.3 (one armature, one action) and converts with
-CNA's `tools/avatar_asset_pipeline/convert_avatar.py --embedded-clips`.
+Pillow. The `.glb` also imports into Blender 4.3 (one armature, one action).
 
 ## Output
 
@@ -76,9 +75,8 @@ CNA's `tools/avatar_asset_pipeline/convert_avatar.py --embedded-clips`.
   TRS. A part missing from a clip's scene (the legs of the squashed `blupi-plat.rd4`) is shrunk to
   nothing there. Without such clips there are no shape joints.
 - One mesh per material, named after it (`BLUPI_rd_ffff00`, `BLUPI_rd_tex_Corps`), all sharing one
-  skin: CNA's converter keeps only the mesh name of each part, not its colour (`upstream_bugs.md`
-  UB-001, UB-002). A material with more than 65 535 vertices is split into meshes `_1`, `_2`, ...
-  of at most that many: CNA's parts have 16-bit indices.
+  skin; the game's parts are named after the meshes. A material with more than 65 535 vertices is split into meshes `_1`, `_2`, ...
+  of at most that many: the parts have 16-bit indices.
 - The face is the body's texture map, embedded as PNG with "white is transparent" already turned
   into the body colour. Each scene embeds its own face (expression).
 - One animation per scene, sampled at 30 fps with LINEAR interpolation.
@@ -130,7 +128,7 @@ or more.
 | Free form: sweep path through the `sap` points (`cv`, handles `cnc`/`cpc`), one cross-section (`st` + cubic `s3` segments) | table above |
 | Envelopes `t`/`b`/`l`/`r` scale the section's `b` axis (positive/negative side) and `a` axis (negative/positive); each is a cubic Bezier in (path position, scale) through `(p0, v0), (p0 + nc[1], nc[0]), (p1 − pc[1], pc[0]), (p1, v1)` | DXF ring positions fall exactly on 16 equal Bezier-parameter steps; ring radii within 0.002 |
 | Section `a` → −X, `b` → +Z for a path along +Y: section x, section y and the path's tangent are right-handed | `blupi.dxf` (`geometry.compare_with_reference`, stop-profil): the eyelash, an asymmetric section, lies 0.0136 from the DXF on average this way and 0.463 mirrored; the body 0.0018 / 0.0033, the foot 0.0082 / 0.0092; and the bird below |
-| Mesh masters (`im`, Ray Dream Studio 5 boolean results such as `blupi-scie.rds`'s half body "Corps et Cube"): one `ff` line per triangle, 3 x (position, a second triple, u, v); the first triple is the position; `idls` gives each triangle's surface domain (0 = the swept body's own surface, u along the path, v around); the triangles are not wound alike, so `geometry.orient_consistently` winds each like its neighbours across their shared edges, then turns each connected piece outwards by its signed volume | the saw scene's falling half matches Clear4's icons at frame IoU 0.71-0.87 that way, 0.31-0.44 with the second triple; "Corps et Cube" has 53 edges run the same way by both its triangles as stored, 0 after (`render_cna.py`, culled like the game: its cut face showed through before) |
+| Mesh masters (`im`, Ray Dream Studio 5 boolean results such as `blupi-scie.rds`'s half body "Corps et Cube"): one `ff` line per triangle, 3 x (position, a second triple, u, v); the first triple is the position; `idls` gives each triangle's surface domain (0 = the swept body's own surface, u along the path, v around); the triangles are not wound alike, so `geometry.orient_consistently` winds each like its neighbours across their shared edges, then turns each connected piece outwards by its signed volume | the saw scene's falling half matches Clear4's icons at frame IoU 0.71-0.87 that way, 0.31-0.44 with the second triple; "Corps et Cube" has 53 edges run the same way by both its triangles as stored, 0 after (`render_model.py`, culled like the game: its cut face showed through before) |
 | Ray Dream Studio 5 shaders nest the channels in `scmp`/`ssub`; the saw's half face is a texture map in a rectangle domain (`srct`, bbox = around, along, around, along like Ray Dream 4's domains) over a plain yellow primary domain, placed unflipped | the eye lands where Clear4's icons have it (colour 0.83-0.94 per frame); the 7 other orientations score worse |
 | The light casts shadows (`spot { shad 1 shdw 1 }`): the verifier renders them with a shadow map from the light's position; shadowed points keep only the ambient light | colour against the icons: walk 0.900 -> 0.926, tank 0.784 -> 0.794, overcraft 0.728 -> 0.750, jeep 0.888 -> 0.891 |
 | Cube primitive (`prim { cube }`, no parameters): half-size 2.5, a 5-unit cube like the cylinder's height | helicopter frames of `helico2.rd4` against icons 61-65: IoU 0.972 / 0.981 / 0.985 / 0.976 / 0.966 at half-size 2.3 / 2.4 / 2.5 / 2.6 / 2.7 |
@@ -209,8 +207,8 @@ python3 tools/rd4_to_gltf/build_clip_library.py --scenes $B --base marche-profil
     --icons build-probe/rd4-blupi/match/icons.csv \
     --controller src/GalaxyEggbert/Game/BlupiController.cpp \
     --sheet ../mobile-eggbert/Content/icons/blupi.png --out build-probe/rd4-blupi/library/blupi.glb
-python3 tools/rd4_to_gltf/export_cna_avatar.py --glb build-probe/rd4-blupi/library/blupi.glb \
-    --cna-home ../../libcna/cna --out avatars3d/blupi
+python3 tools/rd4_to_gltf/export_model.py --glb build-probe/rd4-blupi/library/blupi.glb \
+    --out avatars3d/blupi
 ```
 
 - Icon k of a table becomes a key at k / 20 s holding the pose of the scene frame it matched as
@@ -231,7 +229,7 @@ python3 tools/rd4_to_gltf/export_cna_avatar.py --glb build-probe/rd4-blupi/libra
   lists `rate`, the `part` that wears the face, the face PNGs and, per clip, the face of every
   frame; and `viewer <clip>` for the clips with a frame turned more than 60 degrees toward
   Blupi's right, the side the original camera saw (the squashed and inflated Blupi, the door
-  turn, the dynamite and lollipop scenes, ...). `export_cna_avatar.py` copies it with the faces;
+  turn, the dynamite and lollipop scenes, ...). `export_model.py` copies it with the faces;
   the game swaps the face part's texture and puts the camera on his right for those clips.
 - Without `--skip-check` every clip frame is rendered from the .glb with the base camera and
   compared with its icon (`clips.md`).
@@ -240,7 +238,7 @@ Vehicle clips (`VEHICLES`: helicopter, jeep, tank, overcraft, skateboard) also w
 `vehicles/<name>.glb`: every object of their frames' scenes that is not Blupi's body, as rigid
 parts (one joint each under a root, carrying the part's whole geometry frame, hidden by scaling
 where a frame's scene lacks it) with the same clips, in the same space as Blupi. They are
-separate models because CNA's skinning takes 72 bones and the tank alone has 40 parts; the game
+separate models because the skinning shader takes 72 bones and the tank alone has 40 parts; the game
 draws a vehicle with Blupi's transform and clip time. `clips.txt` names them (`vehicle <name>`).
 Vehicle clips accept matches down to 0.55 (`VEHICLE_USABLE`): without cast shadows, and with the
 overcraft's skirt lighter than in the sprites, their colours score lower while silhouette and

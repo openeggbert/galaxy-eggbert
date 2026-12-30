@@ -8,7 +8,7 @@ v = z + 0.5 in model units, one texture tile a cell) and its texture the given i
 to the mean colour of the part's own flat texture so that the model keeps the tone it was
 calibrated to (`objects.txt` tone=) and gains only the texture's grain.
 
-Run after `export_cna_avatar.py` (which writes the flat texture and zero UVs):
+Run after `export_model.py` (which writes the flat texture and zero UVs):
 
     python3 tools/rd4_to_gltf/top_texture.py --model avatars3d/objects/bridge364_grotte-fragile1 \\
         --texture ../speedyblupi-data/originals/Decor/terre.tif

@@ -256,7 +256,7 @@ class Converter:
         skin_index = {i: i for i in range(len(self.joints))}
         skin_index.update({i: len(self.joints) + k for k, i in enumerate(shaped)})
 
-        # One skinned mesh per material, each named after its material: CNA's convert_avatar.py
+        # One skinned mesh per material, each named after its material: export_model.py
         # names each part after its mesh and keeps no material colour (upstream_bugs.md UB-001,
         # UB-002), so the name is the only place the converted part's colour survives.
         skin = b.add("skins", {"name": self.root.name, "joints": node_of + [shape_node_of[i] for i in shaped],
@@ -335,7 +335,7 @@ def part_geometry(scene: sc.Scene, o: sc.Obj, label: str, gw: np.ndarray, scale:
     """One object's master in glTF space, placed by its Ray Dream geometry frame ``gw``:
     (material key, TextureMap or None, positions, normals, triangles, texture coordinates or None),
     or None when it has no supported master. A textured part's key is ("texture", label) with the
-    label made file-name safe (CNA's converter names part files after it: "Sucette/Cylindre"
+    label made file-name safe (export_model.py names part files after it: "Sucette/Cylindre"
     would be a path)."""
     if not o.master:
         return None
@@ -420,7 +420,7 @@ def write_parts_model(path: Path, root_name: str, parts: list, clips: list, scal
     pose is hidden there. Built in the same glTF space as Blupi's model (``scale``, ``offset``),
     so the game draws both with the same transform and clip time. ``joint_of`` maps each part to
     the part whose joint it rides (by default its own): parts that move together share a joint,
-    which keeps a many-part object within CNA's 72 bones."""
+    which keeps a many-part object within the shader's 72 bones."""
     joint_of = list(range(len(parts))) if joint_of is None else joint_of
     reps = sorted(set(joint_of))
     def shape(gw):
@@ -528,7 +528,7 @@ def write_parts_model(path: Path, root_name: str, parts: list, clips: list, scal
     return len(reps) + 1, len(mesh_nodes)
 
 
-MAX_PART_VERTICES = 65535  # CNA's SkinnedModelEXT parts use 16-bit indices
+MAX_PART_VERTICES = 65535  # the parts have 16-bit indices
 
 
 def split_items(items: list, limit: int = MAX_PART_VERTICES) -> list[list]:

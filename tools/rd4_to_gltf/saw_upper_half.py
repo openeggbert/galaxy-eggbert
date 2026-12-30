@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Clip the posed original saw at its centre, cap the cut and bake its three icon poses.
 
-Run after export_cna_avatar/lower_spheres, before shipping the saw378_scie directory.
+Run after export_model/lower_spheres, before shipping the saw378_scie directory.
 The source scene and icons stay unchanged; this is the owner's upper-half-only display rule.
 Only baking needs numpy. --check uses the standard library and verifies the shipped result.
 """

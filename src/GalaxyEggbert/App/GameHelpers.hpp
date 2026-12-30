@@ -604,7 +604,7 @@ namespace GalaxyEggbert::App::detail
         // continuous 0.5x here (same average effect, no frame-parity
         // bookkeeping needed).
         // A converted model's reach (objectModelRadii_): the farthest vertex from its origin over
-        // its parts' vertex files (export_cna_avatar.py: 52-byte vertices, the position first),
+        // its parts' vertex files (export_model.py: 52-byte vertices, the position first),
         // its bind pose; animated parts stay near it (the frustum test adds a margin).
         inline float ModelFileReach(const std::string& directory)
         {

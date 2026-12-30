@@ -10,7 +10,7 @@ the vehicle shows are compared with the frame's icon in blupi.png, and one map
         --scenes ../speedyblupi-data/originals/Blupi --controller src/GalaxyEggbert/Game/BlupiController.cpp \\
         --sheet ../mobile-eggbert/Content/icons/blupi.png
 
-The suggested ``a,b`` goes to ``export_cna_avatar.py --tone`` when the vehicle is exported.
+The suggested ``a,b`` goes to ``export_model.py --tone`` when the vehicle is exported.
 """
 
 from __future__ import annotations

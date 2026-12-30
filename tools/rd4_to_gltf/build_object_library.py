@@ -25,8 +25,8 @@ axis (the icon's centre) at the depth of the object's middle; in blocks of the g
 pixels, as for Blupi: ``avatars3d/blupi/README.md``). An object its camera looks down at
 (bombe-follow.rd4) so stands upright in the game, and its spin about the scene's vertical stays a
 yaw; the model check renders with the camera's own tilt. The game draws a model where it would
-have drawn the icon's billboard: turned by the icon's yaw about +Y (+Z toward +X, XNA's
-``CreateRotationY``), then flipped as the icon is (1: left-right, 2: upside down; about the
+have drawn the icon's billboard: turned by the icon's yaw about +Y (+Z toward +X),
+then flipped as the icon is (1: left-right, 2: upside down; about the
 icon's centre line, half a pixel off the camera axis: ``mirror_matrix``; the upside-down flip
 assumes a level camera, as the mine's is).
 
@@ -66,7 +66,7 @@ import verify_sprites as vs  # noqa: E402
 FPS = 20.0
 BLOCK_PX = 64.0
 SUPERSAMPLE = 4
-MAX_BONES = 72  # CNA's SkinnedEffect
+MAX_BONES = 72  # Assets::SkinnedModel's shader
 
 
 @dataclass
@@ -346,11 +346,11 @@ def build_model(spec: ObjectSpec, setup: SceneSetup, icon_px: int, path: Path, w
         path, spec.name, bind, [("Frames", poses)], scale, np.zeros(3), warnings,
         {"object": spec.name, "camera": setup.camera}, joint_of)
     if joints > MAX_BONES:
-        raise ValueError(f"{spec.name}: {joints} joints, CNA's skinning takes {MAX_BONES}")
+        raise ValueError(f"{spec.name}: {joints} joints, the skinning shader takes {MAX_BONES}")
 
 
 def yaw_matrix(degrees: float) -> np.ndarray:
-    """XNA's CreateRotationY for column vectors: +Z turns toward +X."""
+    """A turn about +Y for column vectors: +Z turns toward +X."""
     c, s = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
     return np.array([[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]])
 

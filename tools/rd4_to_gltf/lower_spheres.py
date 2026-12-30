@@ -6,7 +6,7 @@ whatever its size: the treasure chest's 59 studs, 2.5 sprite pixels across, are 
 68 068 triangles, the girder's 20 rivets 19 200 of its 19 348. Ray Dream drew them as true
 spheres; the tessellation is the converter's choice, so it can follow their size.
 
-This rewrites a CNA model directory (``export_cna_avatar.py``) in place: each piece (a connected
+This rewrites a model directory (``export_model.py``) in place: each piece (a connected
 set of triangles) that is such a sphere -- 960 triangles, its vertices at one distance from their
 centre, one texture coordinate (a primitive has none of its own), one joint -- becomes a sphere of
 the same centre, radius, joint and winding with ``segments`` = 32 x diameter / FULL_DIAMETER

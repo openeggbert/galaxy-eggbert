@@ -71,7 +71,7 @@ VIEW_MARGIN = 0.02
 # this much lower. The saw death's own icons have no such frame and keep the half body.
 WHOLE_MARGIN = 0.05
 
-# Vehicles are separate models (CNA's skinning takes 72 bones; the tank alone has about 40
+# Vehicles are separate models (the skinning shader takes 72 bones; the tank alone has about 40
 # parts) drawn with Blupi's transform and clip: every object of these clips' scenes that is not
 # part of Blupi's body.
 VEHICLES = {
