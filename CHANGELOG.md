@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the
 - The Windows version is one program file without DLLs. The Linux one asks for OpenGL ES 3.0 and takes
   desktop OpenGL 3.3 when there is none; `GALAXY_GRAPHICS=gl33` chooses the latter.
 - The web page follows the size of its window and starts without the black border.
+- Changing the frame rate in Setup leaves a window that the player has resized as it is.
 - On a touch screen (phones, tablets) the cheats' help shows its words in large letters on more
   pages (eight instead of two); a computer keeps the two pages.
 
