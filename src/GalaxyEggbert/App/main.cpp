@@ -23,9 +23,9 @@ namespace
     int RunGame(int argc, char** argv);
 
     // The player's folder (UserFolder.hpp): `--user DIR`, else GALAXY_USER_DIR (the test scripts:
-    // their run folder), else the system's per-user folder (Platform::PlayerFolder). A player of an earlier build keeps the files it kept in the working folder:
-    // they are copied over the first time (nothing is moved or overwritten). The web keeps /save,
-    // Android its private storage (the working folder).
+    // their run folder), else the system's per-user folder (Platform::PlayerFolder). The files an
+    // earlier build kept in the working folder are copied there the first time (nothing is moved or
+    // overwritten). The web keeps /save, Android its private storage (the working folder).
     void ChooseUserFolder(int argc, char** argv)
     {
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)

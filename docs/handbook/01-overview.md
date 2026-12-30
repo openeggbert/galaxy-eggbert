@@ -7,11 +7,12 @@ game by Daniel Roux and EPSITEC, ported to C++ as `mobile-eggbert`). The player 
 through hub worlds and missions in free 3D space (movement in X and Z, real heights), collects
 treasures, eggs and keys, avoids enemies and hazards, and reaches the exit.
 
-- The only game target is **`GalaxyEggbertCNA`** (CMake target name; the executable file is called
-  `GalaxyEggbert`). It is built on **CNA**, a C++ reimplementation of the XNA 4.0 API, with two
-  strict modules of **cna-engine** (`CnaEngine::Core`, `CnaEngine::Graphics`: camera, mesh builder,
-  GPU meshes, texture regions) as helpers. Game code calls CNA directly; the helpers do not hide
-  it.
+- There is one program, **`GalaxyEggbert`**, in C++23. Below the game's own code are four libraries,
+  all in `third_party/`: **SDL3** (window, input, sound device), **SDL3_mixer** (sounds and music),
+  **MetaGL** (OpenGL's functions with types) and **ENet** (the local network game). The pictures are
+  drawn with OpenGL ES 3.0, desktop OpenGL 3.3 or WebGL 2, by the same code.
+- Up to version 0.5.0 it was written against **CNA**, a C++ reimplementation of Microsoft's XNA 4.0.
+  Older documents and commits speak of it ([docs/migration](../migration/README.md)).
 - The campaign has 78 worlds: the main hub (`world001`), twelve theme hubs
   (`world010`, `world020`, ... `world120`), 64 missions, and the bonus world `world199`. Two more
   worlds are Galaxy's own: `world999` (a mechanics showcase) and `world998` (a gallery of every
@@ -57,15 +58,14 @@ history came from breaking one of them.
 
 ### Repository boundaries
 
-- Do not modify the sibling repositories (`../cna`, `../cna-engine`, `../easy-gl`,
-  `../sharp-runtime`, `../meta-gl`, `../mobile-eggbert`) unless the task is explicitly scoped to
-  them. A defect found there is written down in `upstream_bugs.md` as `UB-NNN`
-  ([07-contributing.md](07-contributing.md)); a bug in cna-engine should be fixed in cna-engine
-  rather than worked around here.
+- Do not modify `../mobile-eggbert` (the reference) or anything in `third_party/` (other people's
+  code, pinned by commit). A defect found there is written down in `upstream_bugs.md` as `UB-NNN`
+  ([07-contributing.md](07-contributing.md)).
 - Keep `InteractionSystem` free of controller, camera and graphics dependencies; it talks to the
   rest of the game through events and requests ([02-architecture.md](02-architecture.md)).
-- Keep the engine-independent data model (`include/GalaxyEggbert/`, `src/GalaxyEggbert/Worlds/`)
-  free of CNA and cna-engine includes.
+- Keep the world's data model (`include/GalaxyEggbert/`, `src/GalaxyEggbert/Worlds/`) free of
+  graphics, sound and SDL. OpenGL is called in `Render/` only (`Platform/Window.cpp` makes its
+  context), SDL in `Platform/`, `Input/`, `Audio/`, `App/` and, for PNG files, `Render/Image.cpp`.
 - Avoid backend-specific branches in game logic.
 - Reuse existing engine-independent code and its verification tests before re-deriving math or
   reference behaviour. `missing.md` records cases where that was missed.
@@ -76,7 +76,8 @@ Directories that are generated or machine-local are marked.
 
 | Path | What lives there |
 |---|---|
-| `src/GalaxyEggbertCNA/` | the thin application host: `main.cpp`, `GalaxyEggbertGame.{hpp,cpp}` (the XNA `Game` subclass: phases, input, the per-tick update, drawing), `AndroidAssets.{hpp,cpp}` |
+| `src/GalaxyEggbert/App/` | the program: `main.cpp`, `GalaxyEggbertGame*` (the loop, the phases, the per-tick update, what is drawn), `NetSession`, `AndroidAssets` |
+| `src/GalaxyEggbert/Math/`, `Render/`, `Platform/`, `Input/`, `Audio/`, `Assets/`, `Net/` | what the game stands on: vectors and matrices, OpenGL, the window, keyboard to gamepad, sound, the model files, the network game ([02-architecture.md](02-architecture.md)) |
 | `src/GalaxyEggbert/Game/` | the game implementation, namespace `GalaxyEggbert::Game`: `BlupiController`, `InteractionSystem`, `WorldRuntime`, `TerrainRenderer`, `Hud`, `InputPad`, `Sound`, `SaveData`, `ResumeLog`, `Autoplay`, the object registry and many render helpers |
 | `src/GalaxyEggbert/Editor/` | the in-game 3D editor, namespace `GalaxyEggbert::Editor` |
 | `src/GalaxyEggbert/Worlds/` | the voxel container: `World`, `Chunk`, bit packing, binary I/O (engine-independent) |
@@ -94,24 +95,26 @@ Directories that are generated or machine-local are marked.
 | `worlds3d/` | the shipped `.vwr` worlds (81 files: 78 campaign worlds, 998, 999, `title.vwr`) |
 | `worlds/` | five old text-format maps (`world001.txt`-`world005.txt`); the game does not read them (not verified for every tool) |
 | `Content/` | runtime 2D assets: `backgrounds/`, `icons/` (sprite sheets), `sounds/`, `music/` (rendered by `tools/music/render_music.py`), `Content.mgcb` |
-| `avatars3d/` | runtime 3D models in CNA's `SkinnedModelEXT` format: `blupi/`, `objects/`, `terrain/`, `blupi_placeholder/` (fallback) |
+| `avatars3d/` | runtime 3D models in the game's own format (`tools/rd4_to_gltf/export_model.py` describes it): `blupi/`, `objects/`, `terrain/`, `blupi_placeholder/` (fallback) |
 | `textures3d/` | Galaxy's own 3D-specific textures (`grass_top.png`) |
 | `plans/` | plans, per-world briefs (`briefs/`), the fidelity-audit ledgers (`audit/`), evidence images (`evidence/`), generated inventories (`inventory/`), old task briefs (`codex/`) |
 | `mobile-eggbert-reference/` | researched notes on the original's behaviour (tiles, objects, sounds, animations, mechanics) |
 | `android/` | Gradle project for the APK (`app/`, `gradlew`, `local.properties.template`) |
-| `cmake/` | `CopyDirectoryIfDifferent.cmake`, `toolchains/mingw-w64.cmake`, `web/` (Emscripten HTML shells) |
+| `third_party/` | the four libraries, git submodules pinned by commit |
+| `cmake/` | the parts of the build: `Dependencies.cmake`, `Assets.cmake`, `BuildStamp.cmake`, `Package.cmake`, `templates/` (the generated version header), `toolchains/mingw-w64.cmake`, `web/shell.html` (the web version's page) |
 | `packaging/` | Linux runtime-bundle launcher template and README |
 | `web/` | the project's static website (deployed by `.github/workflows/pages.yml`); not the game's web build |
-| `.github/workflows/`, `.github/actions/` | `cna-ci.yml` (build and test on pushes to `develop` and `master`), `release.yml` (a version tag builds and publishes the release), `pages.yml` (website); `actions/checkout-siblings/` holds the siblings' pins |
+| `.github/workflows/` | `ci.yml` (build and test on pushes to `develop` and `master`), `release.yml` (a version tag builds and publishes the release), `pages.yml` (website) |
 | `docs/handbook/` | this handbook |
-| `build-cna-opengl3/`, `build-cna-webgl2/`, `build/`, `build-probe/` | build trees and scratch output; git-ignored, machine-local |
+| `docs/migration/` | the record of the move from CNA to native C++23, December 2026 |
+| `build/`, `build-gl33/`, `build-asan/`, `build-web/`, `build-windows/`, `build-probe/` | build trees and scratch output; git-ignored, machine-local |
 | root documents | `CURRENT.md`, `handoff.md`, `plan.md`, `NEXT.md` (frozen), `missing.md`, `REMAKE-ANALYSIS.md`, `renderers*.md`, `easy3d.md` (historical migration analysis), `upstream_bugs.md`, `World Format.md`, `ANDROID.md`, `WINDOWS.md` |
 
 ## Glossary
 
 **Mission** - a numbered world. 1 is the main hub; N0 (10, 20, ... 120) is theme hub N; N1...
 are that theme's missions; 199 is the bonus world. A world's file is `worlds3d/worldNNN.vwr`
-(`MissionWorldPath` in `GalaxyEggbertGame.cpp`), and its mission number is stored in the header.
+(`MissionWorldPath`), and its mission number is stored in the header.
 
 **Hub** - a world whose signs open other worlds. The main hub carries twelve world signs; each
 theme hub carries one sign per mission, with blue bars (tiles 182/183) that open when the previous
@@ -153,16 +156,12 @@ Z by the world centre (`WorldRuntime::kWorldCenterX/Z`); scripts and tools stay 
 **Phase** - the game's screen state, `Def::GamePhase` (Init, Play, Pause, Win, Lost, MainSetup,
 PlaySetup, Resume, Editor, ...).
 
-**CNA** - the engine under the game (repository `libcna/cna`): XNA 4.0's namespaces
-(`Microsoft::Xna::Framework`...) reimplemented in C++, with several graphics back ends selected by
-the CMake cache variable `CNA_GRAPHICS_RENDERER`.
+**CNA, XNA, cna-engine, easy-gl, easy-3d** - what the game was built on up to version 0.5.0. XNA 4.0 is
+Microsoft's former framework for games in C#; CNA reimplements it in C++ (repository `libcna/cna`).
+Nothing of them is used any more, but older documents, commits and ledger rows name them, and a few
+of XNA's conventions were kept on purpose ([02-architecture.md](02-architecture.md)).
 
-**cna-engine** - helper modules over CNA (`CnaEngine::Core`, `CnaEngine::Graphics`) restricted to XNA
-4.0 types. It replaced the former helper library easy-3d on 2026-10-20.
-
-**XNA types** - `Vector3`, `Matrix`, `Texture2D`, `GraphicsDevice`, `BasicEffect`, `Keys`... as CNA
-provides them. The engine-independent model uses plain floats instead, so it can be tested without
-a graphics context.
+**MetaGL** - the library through which the game calls OpenGL (repository `libcna/meta-gl`).
 
 **Ray Dream scene (`.rd4`, `.rds`)** - the 3D scene files the original's sprites were rendered
 from. They live in the sibling data repository `speedyblupi-data` and are converted to the

@@ -1,5 +1,9 @@
 # Backlog and open items (2026-11-14)
 
+> **Since then (December 2026)** the game moved from CNA to its own C++23 code. What that left open is in
+> [docs/migration/handover.md](../migration/handover.md). Section 3 and the commands in it are the state
+> of release 0.5.0, before the move.
+
 Everything that is still open, written for the human authors who continue by hand once the owner
 introduces the AI policy (section 1). Nothing here is a promise; each item says who has to decide or
 act, and where the evidence is. Checked on 2026-11-14 against branch `develop` (equal to
@@ -18,12 +22,11 @@ owner decisions, checks on real devices, platforms not started (macOS, iPhone) a
 | galaxyeggbert.com deploy key | The release workflow's last job updates both websites. The repository secret **`GALAXYEGGBERT_COM_DEPLOY_KEY`** (private half of an SSH deploy key with write access to `openeggbert/galaxyeggbert.com`) is missing, so that push fails with 403 (release run 43586953931). For 0.5.0 the site was updated by the documented manual fallback (`e91b384`); without the key every release needs that by hand. | `docs/releasing.md` ("The websites after a release") |
 | Checks on real devices | Never done by the agents, only under Xvfb with a simulated touch screen or SDL's virtual gamepad: on a **phone or tablet** the cheats' keyboard (hold the middle of the screen 1 s), the cheats' help in large letters (8 pages), the touch controls; a **physical gamepad** (LT for the cheats' keyboard, d-pad/A in panels); **Windows** natively (the CI checks the zip's DLL imports, it was played mostly under Wine); **smoothness at 144 fps** on the owner's machine (the `perf` cheat now draws frame times). The owner played Android on a phone on 2026-11-10 (Q-009). On the desktop, `GALAXY_TOUCH_CONTROLS=1` plays as on a touch screen. | `plans/audit/owner_questions.md` Q-009, `CURRENT.md` |
 | macOS and iPhone | Announced on galaxyeggbert.com ("on the way"); nothing is built or configured for them (only the resume code's executable-hash path names macOS). The only large piece of work still open, if wanted. | galaxyeggbert.com's Download section, `docs/releasing.md` (the four platforms built today) |
-| Internet play without port forwarding | CNA's PlayerMatch relay (`cna-gamer-services-server`) would need a public server with TLS, accounts created by its administrator and a title `galaxy-eggbert`. The owner's decision (Q-022, open). Local network and VPN play work today. | `owner_questions.md` Q-022, `docs/handbook/10-server.md` |
+| Internet play through a server | Version 0.5.0 could use CNA's relay (`cna-gamer-services-server`); the native version cannot (`docs/migration/dependency-migration.md`). It would need an HTTPS and WebSocket library. The owner's decision (Q-022, open). Local network and VPN play work today. | `owner_questions.md` Q-022, `docs/handbook/10-server.md` |
 | Speedy Blupi 1's network worlds 101-110 | They are Speedy Blupi 2's 201-210 under other numbers: the same cells, objects, starts, music and region, except 103 (four cells), 108 (SB2 has fewer ammunition packs, helicopters and a lift fewer) and 110 (SB2's 210 is wider, with a shield and bombs). Galaxy has the network worlds 201-217, and its own numbers 100-125 are the campaign's worlds 10-12. Recommendation: leave it (option (a)); more network worlds would be Galaxy's own design. | `owner_questions.md` Q-022 point 3 |
 | World 199 | Accepted by the owner (2026-11-07, gate 7); played only by the automated passes, never by a person. | `plans/briefs/world199.md`, `tools/autoplay/world199.txt` |
 | Parked skateboard's height | It hangs upright and turns about its long axis as the original (OR-0083, `d6190223`); its height above the floor, `kSkateLift = 0.45f` in `GalaxyEggbertGameScene.cpp`, was tuned by eye on a probe world, never judged in a campaign level. | `plans/evidence/skate-upright-spin.png` |
 | The `.max` sources | Blocked by licence (MR-0001); the offered copy is not used. Nothing else in the asset ledger is open. | `plans/audit/manual_review.md` MR-0001 |
-| Sibling pins for CI | `python3 tools/ci_pin_siblings.py --check` reports the pins in `.github/actions/checkout-siblings/action.yml` older than the local sibling trees. The release built and passed with the current pins; bump them with `python3 tools/ci_pin_siblings.py` only after verifying the newer siblings locally (they must be pushed in their own repositories, which Galaxy Eggbert does not edit). | `tools/ci_pin_siblings.py`, `docs/releasing.md` |
 
 ## 2. Technical backlog (small, none of it blocks a release)
 
@@ -60,8 +63,6 @@ Other known gaps:
   or down (BD-0076). In the 3D hubs some doors lie farther (hub 020: 16 cells, the main hub's gold
   doors: 31), so `opendoors` opens them in silence. The owner decided to keep it (2026-11-13); the
   `sounds` cheat shows such requests as "out of reach".
-- **CNA:** UB-014 (the Guide's own texts are English only) is open in CNA, not here. UB-001..013 are
-  fixed or explained.
 - **Not requested, proposed:** Speedy Blupi 1's network debug words `netpacked`, `znetdebug`,
   `ynosmooth` (`../blupi_recon/src/event.cpp:74-76`) are not implemented.
 - **Documentation.** This handbook's chapters 01-07 were checked on 2026-11-07. Since then came the
@@ -100,8 +101,7 @@ Other known gaps:
 
 - Verified current state: `CURRENT.md`; what changed in each version: `CHANGELOG.md`; where work stood
   and how it was checked, task by task: `handoff.md` (a long log; newest first).
-- Building from a fresh clone on a new machine: `docs/handbook/03-build-and-run.md`, "Building from
-  a fresh clone" (`python3 tools/clone_siblings.py --test-worlds` checks the siblings out at the pins).
+- Building from a fresh clone on a new machine: `docs/handbook/03-build-and-run.md`.
 - Releasing and the websites: `docs/releasing.md`.
 - Owner questions and answers: `plans/audit/owner_questions.md`; owner reports and their fixes:
   `plans/audit/owner_reports.md`; differences from the originals: `plans/audit/behavior_differences.md`

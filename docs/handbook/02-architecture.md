@@ -4,54 +4,96 @@ The code is layered so that most of the game's rules can be tested without a win
 from the bottom:
 
 ```
-CNA (XNA 4.0 API, windowing, audio, GPU)     ../../libcna/cna   (sibling repository)
-cna-engine (Camera, GpuMesh, TextureAtlas)   sibling repository
-        |
-GalaxyEggbertCNA host  src/GalaxyEggbertCNA/        phases, input, tick order, drawing
-        |
-Game + Editor          src/GalaxyEggbert/Game/, Editor/   rules, renderers, UI
-        |
-Engine-independent     include/GalaxyEggbert/, src/GalaxyEggbert/Worlds/, *.cpp beside them
-model                  World, Chunk, records, registries, Def enums
+App/                      the program: loop, phases, input, tick order, what is drawn
+   |
+Game/, Editor/            rules, world and screen drawing, the editor
+   |
+Render/ Input/ Audio/     OpenGL; keyboard to gamepad; sounds and music
+Platform/ Assets/ Net/    the window; the model files; the network game
+   |
+Math/, Worlds/,           vectors and matrices; the voxel world, its records,
+include/GalaxyEggbert/    the block registry, the original's enums
+   |
+third_party/              MetaGL, SDL3, SDL3_mixer, ENet
 ```
 
-"Engine-independent" is enforced for `include/GalaxyEggbert/` and `src/GalaxyEggbert/Worlds/`
-(no CNA or cna-engine include; checked by grep on 2026-11-07, the only hit is a comment). Many files
-in `src/GalaxyEggbert/Game/` are engine-independent too, and that is what makes the cheap tests
-possible (below).
+All are folders of `src/GalaxyEggbert/` and namespaces of the same name (`GalaxyEggbert::Render`).
+CMake makes three libraries and the program of them (`src/CMakeLists.txt`): `galaxy_world` (the
+voxel world, its records and tables, the texts), `galaxy_engine` (`Math/` to `Assets/`), `galaxy_game`
+(`Game/`, `Editor/`, `Net/`, linking both) and the program `GalaxyEggbert` (`App/`). Most rules
+(`BlupiController`, `InteractionSystem`, `WorldRuntime`) see no graphics, sound or window, so the tests
+can run them without any; keep it so.
 
-## The game host: `src/GalaxyEggbertCNA/`
+## The program: `src/GalaxyEggbert/App/`
 
-`main.cpp` creates one `GalaxyEggbertGame` (a `Microsoft::Xna::Framework::Game`), parses the
-command-line flags and calls `Run()`. Flags:
+`main.cpp` makes the window (`Platform::Window`, with the OpenGL context), then one
+`GalaxyEggbertGame`, reads the command line and calls `Run()`. Flags:
 
 | Flag | Effect |
 |---|---|
 | `--mission N` | skip the menus and start mission N in Play |
 | `--spawn x,y,z[,yawDeg]` | with `--mission`: place Blupi at that raw-grid position (yaw 0 faces -Z, 90 faces +X) |
+| `--user <folder>` | keep the player's files in this folder |
 | `--autoplay <script>` | play the mission by an autoplay script, write `autoplay_trace.txt`, exit 0 when it passed |
+| `--record-demo`, `--demo-ticks`, `--demo-title`, `--verify-demo` | the main menu's demos (`tools/record_demo.sh`, `tools/verify_demos.sh`) |
 | `--golden-capture` | deterministic screenshots of world 999 for `tests/golden/` |
 | `--golden-capture-trace` | deterministic movement trace for `tests/golden/golden_trace.txt` |
 
-`GalaxyEggbertGame.cpp` is very large (about 8 400 lines). Its structure:
+`GalaxyEggbertGame` is one large class (about 16 000 lines), split by topic:
 
-- `LoadContent()` loads sprite sheets, sounds, the 3D model libraries (`avatars3d/`), creates the
-  `Sound`, `Hud`, `InputPad`, `SaveData` and `WorldEditor` objects.
-- `Update()` runs once per fixed 1/60 s step. It handles resume-replay, autoplay, one-time
-  start-up modes, then `CaptureInput()` and `UpdateTick()`.
-- `UpdateTick()` is a long function: first the per-phase input handling (menus, setup, pause,
-  editor, win/lost screens), then, in the Play phase, the simulation order below.
-- `Draw()` calls `DrawFrame()`, which draws by phase. Several helpers are in the same file
-  (`LoadMission`, `SetPhase`, `ResolvePendingVoyage`, `ApplyCheat`, vehicle and death handling).
+| File | Holds |
+|---|---|
+| `GalaxyEggbertGameLoop.cpp` | `Run()`: events, how many steps are due (`FrameClock`), pause and focus, the browser's loop |
+| `GalaxyEggbertGameUpdate.cpp` | `UpdateTick()` and its parts: one 1/60 s step (below) |
+| `GalaxyEggbertGameScene.cpp` | the `SceneFrame`: everything the world's drawing needs to know, collected |
+| `GalaxyEggbertGameDraw.cpp` | the frame: background, world, HUD, menus, screenshots |
+| `GalaxyEggbertGameLoad.cpp` | sheets, sounds, models, settings |
+| `GalaxyEggbertGameMissions.cpp` | `LoadMission`, `SetPhase`, the ways in and out of a world |
+| `GalaxyEggbertGameDemo.cpp` | demos, the resume log, replays |
+| `GalaxyEggbertGameNet.cpp` | the network game's menus and match |
+| `GalaxyEggbertGame.cpp` | the constructor, vehicles, sounds, cheats |
 
 `LoadMission(n)` reads `worlds3d/worldNNN.vwr` into `WorldRuntime`, rebuilds the world's
 presentation (meshes, models), runs the hub-door logic (`HubDoors`), places Blupi (`PlaceBlupi`,
 `BlupiController::SettleOnGround`) and starts recording the resume log.
 
-Platform specifics live here only: Android asset copying (`AndroidAssets.cpp`), Emscripten storage
-paths, desktop executable hashing for the resume log.
+**The loop.** On a computer `Run()` loops until the player leaves; in a browser the page calls the same
+step for each picture (`emscripten_set_main_loop_arg`). `FrameClock` says how many steps are due: one a
+sixtieth of a second, several after a slow picture, at most half a second's worth. The simulation
+never sees the real time.
 
-## The engine-independent model
+## What the game stands on
+
+Small classes, each with a comment saying what it promises. Read the headers: together they are
+some 1 500 lines.
+
+- **`Math/`**: `Vec2/3/4`, `Mat4`, `Quat`, `Color`, `Rect`, `Frustum`. A vector is a row and stands on
+  the left (`p * world * view * projection`), +Y is up, the camera looks along -Z, a projected depth runs
+  from 0 to 1. Products are summed in double and rounded once: the golden traces and demos were
+  recorded so, and the whole game is compiled with `-ffp-contract=off` for the same reason.
+- **`Platform/`**: `Window` (SDL's window and the OpenGL context: OpenGL ES 3.0, desktop OpenGL 3.3 or
+  WebGL 2), `PlayerFolder` (where the player's files are).
+- **`Render/`**: the only code that calls OpenGL.
+  - `Device`: where is drawn (`SetTarget`, `Clear`, `Present`) and how: `Device::state`, a plain value
+    with the blending, depth, culling and samplers of the next draw. Keep a copy to put it back.
+  - `GpuResource`: the base of everything on the graphics card. A phone or browser may take the card
+    away; each resource then makes itself again.
+  - `Texture`, `RenderTarget`, `Mesh` (from a `MeshData` or raw vertices; `VertexLayout.hpp` has the six
+    layouts), `Lines`.
+  - `Material`: the standard look (texture, colour, up to three lights, fog, bones). `Shader`: a shader
+    of the game's own. Both are a `Paint`, what `Mesh::Draw` is given. `DrawScreenPass`: one picture
+    through a shader.
+  - `Image` (PNG), `MeshBuilder`, `Camera`, `ScreenLayout.hpp` (the 800 x 480 picture and where it lies in
+    the window).
+- **`Input/`**: `InputDevices` turns SDL's events into states: `KeyboardState`, `MouseState`, `Touch`, the
+  gamepad and the tilt sensor. `Key`'s numbers are stored in demos; never change one.
+- **`Audio/`**: `Mixer`, `Clip` (a sound), `Voice` (one playing of it), `Music`. A computer without
+  loudspeakers plays silently.
+- **`Assets/`**: `SkinnedModel` (the models in `avatars3d/`, their bones and clips), `Json`.
+- **`Net/`**: `LanSession`, `LanSearch`, `LanProtocol` (the packets; the same as in the released versions),
+  `NetProtocol` (what the game says in them). [09-multiplayer.md](09-multiplayer.md).
+
+## The world's data
 
 - `Worlds::World` (`src/GalaxyEggbert/Worlds/World.cpp`) is a 100 x 100 x 100 voxel grid in
   10 x 10 x 10 `Chunk`s. A block is a `uint16_t` (12-bit type, 4-bit metadata). Chunks hold a local
@@ -116,9 +158,9 @@ Per 1/60 s step, in the order of `GalaxyEggbertGame::UpdateTick()`:
 5. **World changes.** Tile reactions (switches, bridges, doors) change blocks through the `World`;
    `RefreshTerrainMeshIfChanged()` uses the change journal to patch the terrain, falling back to a
    full rebuild for unknown history.
-6. **Camera and presentation state.** The chase camera (`ChaseCameraYaw`, `CameraShake`, the
-   cna-engine `Camera`) follows Blupi; the HUD, sounds and effects are updated.
-7. **Draw** (`DrawFrame`): clear, sky background (`Content/backgrounds/decorNNN.png` selected by the
+6. **Camera and presentation state.** The chase camera (`ChaseCameraYaw`, `CameraShake`,
+   `Render::Camera`) follows Blupi; the HUD, sounds and effects are updated.
+7. **Draw** (`DrawFrame`; the world itself by `Game/WorldRenderer` from the `SceneFrame`): clear, sky background (`Content/backgrounds/decorNNN.png` selected by the
    world's sky region), `TerrainRenderer::DrawOpaque` and `DrawGrass`, objects and Blupi (3D models
    from `avatars3d/` where a model exists, otherwise billboards cut from the sprite sheets), the
    transparent terrain pass, then 2D overlays: `Hud`, `InputPad::DrawPlay`, the cheat overlay.
@@ -137,6 +179,22 @@ bytes or the build changed (`plans/audit/behavior_differences.md`, BD-0077).
 
 ## Rendering pipeline in outline
 
+`Game/WorldRenderer` draws a `SceneFrame` and knows nothing of the game's rules. The passes and their
+order are `WorldRenderer::Draw` and the functions it calls (`WorldRenderer.cpp`, `WorldEffects.cpp`).
+The player chooses the effects in Setup; each level adds to the one before
+(`GalaxyEggbertGameScene.cpp`, where `effects.level` is read):
+
+| Level | Adds |
+|---|---|
+| Off | nothing: the standard materials, as the game looked first |
+| Low | haze in the distance, soft round shadows, particles |
+| Medium | darker corners (ambient occlusion), shaders for water and lava, smoothed edges (FXAA) |
+| High | the sun's shadow maps, light from lava and lamps on everything, glow |
+| Ultra | light computed physically in high dynamic range, finer textures and models, mirrors, air, exposure that follows the brightness, antialiasing over time (`UltraFinish`) |
+
+Shaders are strings in the `.cpp` files that use them (`SceneShaders`, `SurfaceShaders`, `PostProcess`,
+`UltraFinish`), written once for all three OpenGLs; `Render::Program` puts the `#version` line before them.
+
 - **Tile atlas.** `TileAtlas` maps block icons to UV rectangles in `object-m.png` (a padded copy
   with 16 px borders is used for mipmapping). `BlockTypes::tileUV` is the pure function behind it.
 - **Terrain meshes.** `TerrainRenderer` builds static meshes from the world: opaque cubes, a
@@ -150,8 +208,8 @@ bytes or the build changed (`plans/audit/behavior_differences.md`, BD-0077).
   `TerrainRelief` lays each terrain tile's Ray Dream relief on exposed faces near the camera target
   (`avatars3d/terrain/`).
 - **Object models.** `ObjectModelTable` reads each `avatars3d/objects/<name>/icons.txt`: which sprite
-  icon is drawn as which pose of which model. An icon not listed stays a billboard. Models are CNA
-  `SkinnedModelEXT` directories drawn with `SkinnedEffect`. Blupi (`avatars3d/blupi/`) has one clip per
+  icon is drawn as which pose of which model. An icon not listed stays a billboard. Models are
+  directories read by `Assets::SkinnedModel`. Blupi (`avatars3d/blupi/`) has one clip per
   `BlupiController::AnimState`; if the directory is absent a fox placeholder
   (`avatars3d/blupi_placeholder/`) is used.
 - **Sprites and 2D.** `QuadBatch`, `Hud` and `InputPad` draw in the original's 640 x 480 space,

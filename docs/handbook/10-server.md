@@ -1,5 +1,9 @@
 # 10. The server for internet games
 
+> **Only for players of version 0.5.0 and older.** The present version has no client for this server
+> ([why, and what adding one takes](../migration/dependency-migration.md)); its players use the local network,
+> an address or ZeroTier ([09-multiplayer.md](09-multiplayer.md)).
+
 Galaxy Eggbert's games over the internet (the owner's choice, `plans/audit/owner_questions.md` Q-022)
 go through **cna-gamer-services-server**, libcna's service for CNA games. Every packet goes through
 its relay, so no player has to forward ports on a router. The players sign in with accounts the

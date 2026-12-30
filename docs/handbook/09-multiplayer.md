@@ -62,7 +62,11 @@ like a local one. Over the internet the host's router must forward **UDP 61190**
 **UDP 61191** (the game) to the host's machine; type the router's public address. With a virtual
 network (ZeroTier below) type the host's ZeroTier address instead: no forwarding needed.
 
-## Playing over the internet: a server (no router to set up)
+## Playing over the internet: a server (only version 0.5.0 and older)
+
+**The present version cannot do this**: the client for the server was part of CNA, which the game no
+longer uses ([dependency-migration.md](../migration/dependency-migration.md)). Use an address or ZeroTier,
+above and below. In version 0.5.0 it works so:
 
 With a **cna-gamer-services-server** on the internet (libcna's; someone runs it and makes each
 player's account: `10-server.md`), nothing has to be forwarded: every packet goes through
@@ -99,11 +103,12 @@ is taken).
 
 ## For developers
 
-- Code: `src/GalaxyEggbert/Net/` (engine-independent: `NetProtocol` the messages and their checks,
+- Code: `src/GalaxyEggbert/Net/` (`LanSession` the session on ENet, `LanSearch` finding games,
+  `LanProtocol` the packets below the game's messages, the same as in the released versions, so old and new
+  play together; `NetProtocol` the messages and their checks,
   `NetLobby`, `NetRules` SB2's rules and texts, `NetReplication` what a step changed in the world
   and who made which object),
-  `src/GalaxyEggbertCNA/NetSession.*` (CNA's SystemLink session; a stand-in without CNA
-  networking), `GalaxyEggbertGameNet.cpp` (the screens, the match), `NetGame.hpp` (its state).
+  `src/GalaxyEggbert/App/NetSession.*` (what the game asks of a session), `GalaxyEggbertGameNet.cpp` (the screens, the match), `NetGame.hpp` (its state).
 - Worlds: `tools/worlds/world201.py`-`world217.py` (213-217 Galaxy's own) with `tools/worlds/arena.py` (its `check()`:
   every start and object on solid ground, run as each world is written); briefs in
   `plans/briefs/world201.md`-`world217.md`; `tools/autoplay/net/start_*.txt` starts a match in one
@@ -114,7 +119,7 @@ is taken).
   (`GALAXY_NET_TEST=host|join`) and the match (`--autoplay`, real time); scenarios in
   `tools/autoplay/net/`: `bomb` (with `NET_LIVES=1`), `laid`, `shot`, `vehicle`, `cloud` (with
   `NET_WORLD=205`), `rematch` (with `NET_WORLD=205 NET_LIVES=0`). `NET_LOSS=0.2 NET_LATENCY=150`
-  makes the network a bad one (CNA's simulated loss and latency); `GALAXY_NET_ADDRESS` sets the
+  makes the network a bad one (simulated loss and latency); `GALAXY_NET_ADDRESS` sets the
   host's address.
 - `tools/net_players.sh <build> <host script> <join script>...` (Q-022) runs two to four (Ann the
   host, Ben, Cid, Dan): `NET_EXPECT=<file>` lines `Name: regex` each to be found in that player's
@@ -128,7 +133,7 @@ is taken).
   tools/autoplay/net/rejoin_cid2.txt"`: Cid's game ends, he starts again and is taken back), `soak_*` (`NET_TIMEOUT=780`: ten minutes at random,
   the four worlds hashed at the end), each with its `.expect`. Autoplay's network commands and
   conditions: `pause`, `wander`, `hash`, `say`, `netpause`, `netplayers`.
-- `tools/net_internet.sh <build> <server build> <host script> <join script>...` starts a disposable
+- (Version 0.5.0 only.) `tools/net_internet.sh <build> <server build> <host script> <join script>...` starts a disposable
   cna-gamer-services-server on 127.0.0.1 (plain HTTP, `--insecure-loopback`; built out of its
   repository, e.g. in `build-probe/gss`), makes the title and the accounts ann ... dan, and runs
   `tools/net_players.sh` with `NET_SERVER`: everyone signs in through the Guide and plays over the

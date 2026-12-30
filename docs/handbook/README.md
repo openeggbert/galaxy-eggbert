@@ -1,12 +1,14 @@
 # Galaxy Eggbert handbook for human authors
 
 Galaxy Eggbert is a faithful 3D remake of *Mobile Eggbert* (the C++ port of *Speedy Blupi*, a
-2013 Windows Phone game), built on the CNA engine. This handbook is for a developer who knows
+2013 Windows Phone game), written in C++23 over SDL3 and OpenGL ES 3.0. This handbook is for a developer who knows
 C++ and Python, has never seen this repository, and will make changes by hand.
 
 It is a condensed guide, not a replacement for the rest of the documentation. Every statement was
-checked against the source tree, `CMakeLists.txt`, the scripts and the tools as of **2026-11-07**
-(branch `develop`). Where something could not be checked it says "not verified". Many older
+checked against the source tree, `CMakeLists.txt`, the scripts and the tools as of **2026-11-07**;
+chapters 1 to 4 again on **2026-12-30**, after the game had moved off the CNA engine to its own code
+([the record of that](../migration/README.md)). Where something could not be checked it says "not
+verified". Many older
 documents in the repository (`handoff.md`, `plan.md`, `plans/`, the code comments) are long
 working logs; use them for history and evidence, and use this handbook to find your way in.
 
@@ -28,9 +30,9 @@ working logs; use them for history and evidence, and use this handbook to find y
 ## First hour
 
 1. Read [01-overview.md](01-overview.md), sections "The rules" and "Repository map".
-2. Make sure the sibling repositories (CNA, cna-engine, ...) are where CMake expects them
-   ([03-build-and-run.md](03-build-and-run.md), "Prerequisites").
-3. Build into the existing tree and run `ctest` (about two seconds once built).
+2. Fetch the libraries (`git submodule update --init`) and build
+   ([03-build-and-run.md](03-build-and-run.md)).
+3. Run `ctest` (under a minute once built).
 4. Run the game from its build directory and walk through world 001, then `--mission 999` (the
    showcase) and `--mission 998` (the gallery of every block and object).
 5. Skim one generator (`tools/worlds/world012.py`) and its brief (`plans/briefs/world012.md`):

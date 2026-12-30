@@ -40,17 +40,16 @@ Pipeline:
    format and build geometry (cones, spheres, cylinders, free-form surfaces, deformers).
 2. `rd4_to_gltf.py` converts one animated scene into a skinned glTF (`.glb`), one joint per scene
    object. `gltf.py` writes it.
-3. `scene_render.py`, `shading.py`, `render_cna.py` render scenes or exported models with the
+3. `scene_render.py`, `shading.py`, `render_model.py` render scenes or exported models with the
    original game camera; `verify_sprites.py` compares a render with the sprite icons by silhouette
    IoU (intersection over union) and writes comparison sheets.
-4. `export_cna_avatar.py` runs CNA's own converter (`tools/avatar_asset_pipeline/convert_avatar.py`
-   in the CNA repository) to produce CNA's `SkinnedModelEXT` directory, then fixes what that
-   converter leaves (triangle winding for XNA's culling, per-part colours and textures; see
-   `upstream_bugs.md` UB-001..UB-003).
+4. `export_model.py` writes the folder the game reads (`Assets::SkinnedModel`) from a `.glb`: the mesh in
+   parts, the bones, the clips, colours and textures. Its first lines describe the files. It took the
+   place of CNA's converter and writes the same bytes.
 
 **Blupi.** `match_icons.py` finds which scene frame each sprite icon of `blupi.png` was rendered
 from; `build_clip_library.py` turns every `BlupiController::AnimState` (read from
-`BlupiController.cpp`) into a clip by playing that icon table at 20 fps; `export_cna_avatar.py`
+`BlupiController.cpp`) into a clip by playing that icon table at 20 fps; `export_model.py`
 writes `avatars3d/blupi/` and the vehicles under `avatars3d/blupi/vehicles/`. The exact command
 lines are in `avatars3d/blupi/README.md`. Rebuilding Blupi is expensive and risky: compare the new
 output clip by clip with the committed one before replacing anything (the committed library was
@@ -118,8 +117,7 @@ original's sprites.
 ## Where the originals are (not read for this handbook)
 
 The commands above name `../speedyblupi-data/originals` (scenes) and
-`../mobile-eggbert/Content/icons` (sheets). Those repositories are read-only inputs. Several tools
-also take `--cna-home` (the CNA checkout) for its avatar converter. Without those siblings you can
+`../mobile-eggbert/Content/icons` (sheets). Those repositories are read-only inputs. Without those siblings you can
 still build and play the game and run every test except the two that read `../mobile-eggbert`;
 you cannot regenerate models.
 

@@ -2,7 +2,7 @@
 
 ## Branches and workflow
 
-- `develop` is the working branch (`master` is the main branch). CI (`.github/workflows/cna-ci.yml`)
+- `develop` is the working branch (`master` is the main branch). CI (`.github/workflows/ci.yml`)
   runs on pushes and pull requests to either.
 - The project's habit: one discrete task per commit, with the checks that apply
   ([04-testing.md](04-testing.md), "Which checks for which change") run first. Pushing to `origin` is
@@ -26,15 +26,15 @@ There is no `.clang-format` or `.editorconfig`; follow the surrounding file.
   the host. `[[nodiscard]]`, `constexpr` and `enum class` are used freely.
 - Namespaces: `GalaxyEggbert` (record codecs, registries), `GalaxyEggbert::Worlds` (voxel container;
   lower-camel member functions such as `getBlock`, `saveToFile`), `GalaxyEggbert::Game`,
-  `GalaxyEggbert::Editor`, `GalaxyEggbert::Def` (the original's enums) and `GalaxyEggbert::CNA` (the
-  host only). Types and member functions elsewhere are PascalCase, members end in `_`, constants
+  `GalaxyEggbert::Editor`, `GalaxyEggbert::Def` (the original's enums), and one for each folder below the
+  game (`Math`, `Platform`, `Render`, `Input`, `Audio`, `Assets`, `Net`; [02-architecture.md](02-architecture.md)). Types and member functions elsewhere are PascalCase, members end in `_`, constants
   start with `k` (`kMoveSpeed`).
 - **No legacy `GE` prefix on game-owned or editor-owned names.** Some historic names keep it (the
-  verifier executables `VerifyGE...`, the CMake variable `GE_SHARED_SOURCES`, `GEEditorVerifySupport`);
+  verifier executables `VerifyGE...`, `GEEditorVerifySupport`);
   do not add new ones and do not rename those without a reason.
 - Public engine-independent headers are included as `<GalaxyEggbert/...>` from `include/`; sibling
-  headers in `src/GalaxyEggbert/Game/` as `"..."`. Keep engine-dependent code (CNA includes) out of
-  `include/GalaxyEggbert/` and `Worlds/`.
+  headers in `src/GalaxyEggbert/Game/` as `"..."`. Keep graphics, sound and SDL out of
+  `include/GalaxyEggbert/` and `Worlds/`, and OpenGL calls inside `Render/`.
 - Put per-type facts in the registries, not in `switch` statements spread over files
   ([02-architecture.md](02-architecture.md)).
 - Comments in this code base are long and carry dates and ledger ids. When you change behaviour that
@@ -150,9 +150,9 @@ Other ids you will meet: `D1`-`D60` (the owner-reported defects of 2026-10-25 an
 Some ledger rows contain Czech text from the owner's reports. `plans/evidence/` holds the screenshots
 and CSVs the rows cite.
 
-## Bugs in sibling repositories: `upstream_bugs.md`
+## Bugs in the libraries: `upstream_bugs.md`
 
-CNA, cna-engine, easy-gl, sharp-runtime and the data repositories are not edited from here. A defect
+What is in `third_party/` and the data repositories is not edited from here. A defect
 found in one goes at the end of `upstream_bugs.md` as the next `UB-NNN`, in English:
 
 - Repository, file and line, the date found, and how it was found.
@@ -161,66 +161,15 @@ found in one goes at the end of `upstream_bugs.md` as the next `UB-NNN`, in Engl
 - Status: when fixed upstream, keep the entry, add the fixing commit, and remove the workaround only
   after re-verifying.
 
-Seven entries exist (UB-001 to UB-007), all marked fixed in CNA at the time of writing. A bug in
-cna-engine that blocks this game is fixed in cna-engine with a test and a changelog entry rather than
-worked around here (the owner's rule); that requires the task to be scoped into that repository.
-CI pins sibling revisions; after verifying a build against newer siblings run
-`python3 tools/ci_pin_siblings.py`.
+Entries UB-001 to UB-014 are about CNA, which the game no longer uses; they are kept as history.
 
-## Release status (2026-11-07)
+**A newer version of a library** is one commit of its own: `git -C third_party/<name> fetch`, check out
+the release's tag there, build, run every check of [04-testing.md](04-testing.md) on all platforms you can,
+then commit the submodule and the versions named in `packaging/THIRD_PARTY.txt`.
 
-Sources: `CURRENT.md`, `plans/audit/release_audit.md`, `handoff.md`, and what was re-run for this
-handbook (ctest).
+## Release status
 
-| Target | State |
-|---|---|
-| Linux desktop | the maintained, playable target. 112 of 112 ctest pass (re-run 2026-11-07). The last recorded golden-frame and trace check passed (2026-11-06), and the last full playthrough pass recorded 78 of 78 (2026-11-07, before world 199's latest rework) |
-| Web (WebGL 2) | builds and loads in headless Chrome (2026-11-06); manual, not in CI |
-| Android | builds a debug APK and starts; in an emulator it loads and draws the 3D models (CNA fix UB-007); not played on a device |
-| Windows | **not verified**: the current `SDL_GPU` configuration has no fresh build and live 3D run |
-| Linux bundle (`package` target) | produces a runtime archive; launching it is a host check, not a gate |
-
-The owner's decision is **no release yet**; `release_audit.md` says a desktop and web release then
-waits only on the owner's word. Content: all 78 campaign worlds, the showcase and gallery worlds, the
-title scene and the editor exist; every campaign mission has a scripted playthrough.
-
-What is open, as far as the documents say (verify against them before relying on it):
-
-- World 199 is being reworked after the owner's review (a richer palace, awake follow stars, a
-  helicopter, a longer main route); the generator, brief and both playthroughs change with it.
-- The editor's lift look (BD-0082's note) and the editor's variant behaviour follow-ups.
-- Not tried on real hardware: gamepad, touch controls, accelerometer steering (the sensitivity
-  slider is not drawn yet).
-- A human play pass of the whole game has not been done; the owner accepted the automated
-  playthroughs plus the reachability audit instead (`MR-0007`). The whole-campaign run
-  (`campaign.txt`) is last recorded on 2026-10-27 in `CURRENT.md`.
-- Android and Windows verification as above; the `.max` sources are closed as not convertible.
-- Known visual soft spots are listed in `CURRENT.md` and `plans/audit/render_representation.csv`
-  notes; the owner's visual judgement settles them.
-- Intermittent window-focus or input loss has been seen under Xvfb; it has not been traced to a
-  defect in this code.
-
-## Inconsistencies found in the existing documents (as of 2026-11-07)
-
-These are worth knowing and worth fixing when you touch the documents involved.
-
-- `README.md` and `ANDROID.md` tell you to run `git submodule update --init --recursive`; the repository
-  has no submodules.
-- Job counts: `README.md`, CI and some script messages say `-j2`; the limit is six
-  (the example command in `CLAUDE.md` uses four). Build directory names in `README.md` (`build-package`,
-  `build-windows`) are outside the closed list of the build-hygiene rules.
-- CMake's default sibling location (`../cna`, `../cna-engine`) is not where the maintainer's copies are;
-  they are passed with `-DCNA_HOME`/`-DCNA_ENGINE_HOME`.
-- `CURRENT.md`'s verification table still shows 93 tests and a quarantined `easy-gl` test, and says CI
-  excludes a failing test; today there are 112 tests, all run, and CI runs them all. Its open-work list
-  mentions waves the audit has since closed.
-- `handoff.md` lists the zoom-cheat question (Q-016) as waiting; it was answered and built on
-  2026-11-07 (`OR-0079`).
-- `plans/briefs/README.md` describes a teleporter arrival one cell +Z of the partner; since BD-0017 he
-  lands under the partner.
-- Generated tables can lag: on 2026-11-07 `python3 tools/asset_inventory.py --check` reports
-  `plans/inventory/assets.md` stale, and `tools/audit/world_lessons.py --check` reports
-  `world_lessons.csv` stale (probably from the world 199 work in progress).
-- The header comment of `Autoplay.hpp` omits the `vehicle` condition field the parser accepts.
-- `SaveData.hpp`'s and `GalaxyEggbertGame.hpp`'s leading comments describe earlier states (a single
-  world, no gamer slots, an invisible placeholder Blupi).
+The last release is **0.5.0** (2026-11-14), the last version on CNA. What the native version was tried
+on is in [docs/migration/verification.md](../migration/verification.md), what it leaves to a person in
+[handover.md](../migration/handover.md), and the open items of the game itself in
+[08-backlog.md](08-backlog.md). How to release: [releasing.md](../releasing.md).

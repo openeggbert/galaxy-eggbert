@@ -1,119 +1,84 @@
 # 3. Build and run
 
-Facts here come from `CMakeLists.txt`, `android/app/build.gradle`, `.github/workflows/cna-ci.yml`,
-the scripts in `tools/` and the cache of the existing tree `build-cna-opengl3/`. Nothing in this
-file was verified by running a fresh configure or build in this session; the commands for the
-existing tree are the ones its `CMakeCache.txt` was produced with, and `ctest` on that tree was run
-(112 tests, all passed, 2.4 s). Marked "not verified" where that applies.
+In short, on a Linux computer with the packages below:
 
-## Prerequisites
+```bash
+git clone https://github.com/openeggbert/galaxy-eggbert.git
+cd galaxy-eggbert
+git submodule update --init            # the libraries, into third_party/
+cmake --preset linux
+cmake --build --preset linux
+ctest --preset linux
+cd build && ./GalaxyEggbert
+```
 
-**Toolchain**: CMake 3.21 or newer, a C++23 compiler (GCC or Clang; the project sets
-`CMAKE_CXX_STANDARD 23`), Ninja (the existing tree uses it), and ccache.
+This was run on 2026-12-30 from a fresh clone on Debian 13 with nothing beside it. What was tried
+for the other platforms is said at each of them and in
+[docs/migration/verification.md](../migration/verification.md).
 
-**Sibling repositories.** The game is built against CNA and cna-engine *as source*, through
-`add_subdirectory`. They are plain checkouts, not git submodules (this repository has no
-`.gitmodules`; the instruction `git submodule update --init --recursive` in `README.md` and
-`ANDROID.md` does nothing here).
+## What is needed
 
-| Repository | Needed for |
-|---|---|
-| `cna` (`libcna/cna`) | the engine; configure fails without it. Builds its vendored SDL3 and SDL3_mixer from `third_party/` on the first configure (several minutes) |
-| `cna-engine` (`libcna/cna-engine`) | the strict helper modules; configure fails without it |
-| `easy-gl`, `meta-gl`, `sharp-runtime` | build dependencies of CNA, expected next to it (`../easy-gl`, `../meta-gl`, `../sharp-runtime` from CNA's point of view) |
-| `mobile-eggbert` | `VerifyMoveObjectTypesCna` and `VerifyBigDecorParsingCna` read `../mobile-eggbert/worlds/*.txt`; some Python tools (`world_inventory.py`, the audit generators) read it too. Read-only. CI checks out only its `worlds/` directory |
-| `speedyblupi-data` | only the asset converters in `tools/rd4_to_gltf/` etc.; not needed to build or play |
+**Compiler and tools**: CMake 3.25 or newer, Ninja, a C++23 compiler (GCC 14 is what is used; Clang is
+not verified), git; ccache if you like, by
+`-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache`.
 
-CMake looks for CNA and cna-engine at `../cna` and `../cna-engine` relative to this repository, or
-wherever `-DCNA_HOME=<path>` and `-DCNA_ENGINE_HOME=<path>` point. CI uses the flat layout (all
-five checked out side by side next to `galaxy-eggbert`). On the maintainer's machine they live in a
-different directory, `/rv/data/development/github.com/libcna/`, so the existing tree was configured
-with explicit `-D` paths (its cache has `CNA_HOME` and `CNA_ENGINE_HOME` set there). The revisions
-CI and the releases use are pinned in one place, `.github/actions/checkout-siblings/action.yml` (a
-composite action that `cna-ci.yml` and `release.yml` both call). `python3 tools/clone_siblings.py`
-clones them at those commits for a fresh clone (see "Building from a fresh clone" below);
-`python3 tools/ci_pin_siblings.py` bumps the pins to the local sibling HEADs after a local
-verification, and `--check` reports drift.
+**Libraries**: none to install. MetaGL, SDL3, SDL3_mixer and ENet are git submodules, each at the
+commit that was tested, and are built with the game. `-DGALAXY_EGGBERT_SYSTEM_SDL=ON` takes the
+system's SDL3 and SDL3_mixer instead, for a distribution's packager.
 
-**System libraries** (from the CI job; Debian/Ubuntu names): `build-essential ninja-build
-pkg-config ccache libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev
-libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libdrm-dev libgbm-dev
-libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev libudev-dev libwayland-dev
-wayland-protocols libdecor-0-dev libavcodec-dev libavformat-dev libavutil-dev libswresample-dev
-libcurl4-openssl-dev nlohmann-json3-dev` and a few more audio/IME headers; the workflow file has the
-full list.
+**System packages**: SDL needs the headers of whatever it should support (X11, Wayland, PulseAudio,
+PipeWire, ALSA). Debian 13 and Ubuntu, the list CI uses:
 
-**GoogleTest** is fetched by CMake (`FetchContent`, v1.14.0 from GitHub) when `BUILD_TESTING` is on
-and no `gtest_main` target exists. To avoid a download, pass
-`-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=<checkout>`.
+```bash
+sudo apt-get install -y --no-install-recommends \
+  build-essential cmake ninja-build pkg-config ccache python3 python3-numpy python3-pil \
+  libasound2-dev libpulse-dev libpipewire-0.3-dev \
+  libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+  libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
+  libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev \
+  libdbus-1-dev libudev-dev libwayland-dev wayland-protocols libdecor-0-dev \
+  xvfb xauth libgl1-mesa-dri
+```
 
-**Optional tools**: Python 3 with `numpy` and `Pillow` (asset tools, play-pass sheets);
-`xvfb-run`, `xdotool` and ImageMagick's `import` (live QA scripts); `ffmpeg` (music, video
-evidence); Blender (one terrain-relief step); Emscripten SDK (web); Android Studio, SDK API 35, NDK
-29.0.14206865, JDK 17 or 21 (Android).
+A header SDL does not find is a feature left out quietly: a build without the Wayland ones still
+works, through X11.
 
-## Building from a fresh clone (any Linux machine)
+**GoogleTest** is the one thing CMake downloads (v1.14.0, only when the tests are built). Without a
+network: `-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=<checkout>`, or `-DBUILD_TESTING=OFF`.
 
-What the release workflow's Linux job does on a clean Debian 13 runner
-(`.github/workflows/release.yml`, job `linux`), which built and tested release 0.5.0 from scratch.
-Other distributions are not verified; Debian 13 or a container of it is the safe choice (the
-FFmpeg 7 libraries, glibc 2.38 or newer).
+**Optional**: `../mobile-eggbert` beside this repository (two tests read its `worlds/`; without it
+they are listed as disabled); Python's `numpy` and `Pillow` (asset tools, picture comparisons);
+`xvfb-run`, `xdotool`, ImageMagick (live QA scripts); ffmpeg (music); Blender (one terrain step);
+MinGW-w64 and Wine (Windows); the Emscripten SDK (web); the Android SDK, NDK r29 and a JDK 17 or 21
+(Android).
 
-1. **This repository and its siblings, at the pinned commits:**
+## Presets and options
 
-   ```bash
-   git clone https://github.com/openeggbert/galaxy-eggbert.git
-   cd galaxy-eggbert
-   python3 tools/clone_siblings.py --test-worlds
-   ```
+`CMakePresets.json` has one preset a platform. Each has a build folder of its own:
 
-   `tools/clone_siblings.py` reads the pins from `.github/actions/checkout-siblings/action.yml` and
-   puts `cna` (with its SDL submodules, non-recursive as CI), `cna-engine`, `easy-gl`,
-   `sharp-runtime` and `meta-gl` beside this repository, where CMake looks for them, and with
-   `--test-worlds` only the `worlds/` of `mobile-eggbert` (a few MB of a 2.3 GB repository) for the
-   two tests that read it. It never overwrites: a sibling already there at another commit is
-   reported, and only `--checkout` moves a clean one to its pin. `--dry-run` prints what it would do;
-   `--dest DIR` puts them elsewhere (then configure with `-DCNA_HOME` and `-DCNA_ENGINE_HOME`). Stay on
-   the pins: newer sibling revisions are not verified with this tree.
+| Preset | Folder | For |
+|---|---|---|
+| `linux` | `build/` | Linux, OpenGL ES 3.0 first |
+| `linux-gl33` | `build-gl33/` | Linux, desktop OpenGL 3.3 first |
+| `linux-asan` | `build-asan/` | AddressSanitizer and UndefinedBehaviorSanitizer |
+| `windows` | `build-windows/` | Windows, built on Linux with MinGW-w64 |
+| `web` | `build-web/` | the web page, with Emscripten |
 
-2. **System packages** (Debian 13 names, the release job's list):
+| Option | Default | |
+|---|---|---|
+| `GALAXY_EGGBERT_GRAPHICS` | `GLES3` (Windows `GL33`, web `WEBGL2`) | which OpenGL is asked for first. An impossible choice stops CMake with the possible ones |
+| `GALAXY_EGGBERT_ENABLE_CHEATS` | `ON` | the typed cheats and the cheat menu (below) |
+| `GALAXY_EGGBERT_SYSTEM_SDL` | `OFF` | the system's SDL3 and SDL3_mixer |
+| `GALAXY_EGGBERT_SANITIZE` | `OFF` | what `linux-asan` sets |
+| `BUILD_TESTING` | `ON` | the tests |
 
-   ```bash
-   sudo apt-get install -y --no-install-recommends \
-     build-essential cmake ninja-build pkg-config ccache python3 \
-     libasound2-dev libpulse-dev libaudio-dev libfribidi-dev libjack-jackd2-dev \
-     libsndio-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
-     libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
-     libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev \
-     libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev \
-     libthai-dev libwayland-dev wayland-protocols libdecor-0-dev \
-     libavcodec-dev libavformat-dev libavutil-dev libswresample-dev \
-     libcurl4-openssl-dev nlohmann-json3-dev libzstd-dev libopus-dev
-   ```
+**Which OpenGL.** The game draws the same with each, by the same code. A native program holds both:
+it asks for the preferred one and takes the other when the computer does not have it.
+`GALAXY_GRAPHICS=gles3` or `GALAXY_GRAPHICS=gl33` in the environment asks for one and nothing else, so
+one build is enough to try both. The log's second line says what it got.
 
-3. **Configure, build, test** (the first configure also builds CNA's SDL3 and SDL3_mixer, several
-   minutes; ccache is optional):
-
-   ```bash
-   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGALAXY_EGGBERT_BUILD_CNA=ON \
-     -DCNA_GRAPHICS_RENDERER=OPENGL33 \
-     -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache
-   cmake --build build --parallel 4
-   ctest --test-dir build --output-on-failure
-   ```
-
-   `ctest` needs no display (CI runs it headless). The golden checks outside it,
-   `tools/verify_golden_frames.sh build` and `tools/verify_golden_trace.sh build`, need one: run them
-   under `xvfb-run -a` on a machine without a desktop.
-
-4. **Play:** `cd build && ./GalaxyEggbert` (runtime assets are found relative to the build directory;
-   the player's files go to `~/.local/share/Galaxy Eggbert`).
-
-Windows, the web and Android are built by the release workflow from a version tag
-(`docs/releasing.md`), so none of their toolchains is needed to publish a release; to build them
-locally, see the sections below, `WINDOWS.md` and `ANDROID.md`. The rules in the next section
-("Build-hygiene rules": the shared ccache, job limits, no builds in `/tmp`) belong to the owner's
-shared workstation; on another machine they are only good habits.
+**ANGLE** (OpenGL ES over Direct3D, Vulkan or Metal) needs nothing in the build: put its `libEGL` and
+`libGLESv2` where the system's loader finds them first and ask for `gles3`. Nobody has tried it yet.
 
 ## Build-hygiene rules
 
@@ -132,93 +97,51 @@ principles still apply on yours, and a change that "needs" breaking one needs a 
    `CCACHE_DIR` at a new directory, never set `CCACHE_MAXSIZE` (it overrides the shared cache's own
    config), never export `CCACHE_HASHDIR` (the cache config already sets `hash_dir = false`). Pass
    the launchers to CMake: `-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache`.
-   If ccache is missing, say so instead of silently building without it. (CMake's own
-   `CNA_USE_CCACHE` option defaults to OFF in this project; the launchers above are what actually
-   enable it.)
-2. **Reuse build directories; the list of names is closed**: `build/`, `build-asan/`,
-   `build-ubsan/`, `build-tsan/`, `build-probe/` (throwaway probes and experiments, every task
-   shares it), `build-consumer/`. Never invent another one, never suffix a name with a ticket,
-   date or branch. Separate a task's work by file-name prefix inside the shared directory. This
-   repository's established default tree is `build-cna-opengl3/`, with `build-cna-webgl2/` for the
-   web; reconfigure only when it is broken or the configuration genuinely changed. Before creating
-   a tree for a sample or fixture, look for an existing one.
+   If ccache is missing, say so instead of silently building without it.
+2. **Reuse build directories; the list of names is closed**: here the presets' folders above and
+   `build-probe/` (throwaway probes and experiments, every task shares it). Never invent another one,
+   never suffix a name with a ticket, date or branch. Reconfigure only when a tree is broken or the
+   configuration genuinely changed.
 3. **Never build or clone in `/tmp`** (or any session scratch directory): it is thrown away and
    rebuilt from nothing every time.
 4. **Do not re-clone third-party dependencies.** Keep one checkout under `~/deps/<name>` and point
    CMake at it (`FETCHCONTENT_SOURCE_DIR_<NAME>` or `-D<NAME>_ROOT=...`); prefer
    `FETCHCONTENT_UPDATES_DISCONNECTED=ON`.
-5. **At most 6 parallel jobs** here (the owner's setting of 2026-11-01; four is the habit):
-   `cmake --build <dir> --parallel 6`. Never a bare `--parallel` or `-j$(nproc)`. The machine has
-   30 GB of RAM and no swap; a heavy translation unit that starts swapping is rebuilt with `-j2` or
-   `-j1` for that target only.
+5. **At most 4 parallel compile jobs** (the owner's limit; the presets set it). Never a bare
+   `--parallel` or `-j$(nproc)`.
 6. **Sanitizer builds are expensive** (400-900 MB each): build only the variant the task needs.
 7. **Clean up your probe output, never delete somebody else's.** Before removing a directory you did
    not create, check that no process holds it open.
 
-Notes on the rules versus the repository's own files:
-
-- `README.md` still shows `-j2`, a `build-package` directory and a `rm -rf build-windows`; the first
-  is outdated (the limit is 6), the others are not in the closed list. `CLAUDE.md` says the same
-  about `-j2`.
-- `.gitignore` lists the project's own tree names (`/build/`, `/build-cna-opengl3/`,
-  `/build-cna-webgl2/`, `/build-probe/`, `build-windows/`) but not `build-asan` or the other names of
-  the closed list; add an ignore entry if you create one.
-- CI configures `-B build-cna` and builds with `-j2`; that is CI's business.
-
-## Linux desktop (the verified configuration)
-
-The existing tree `build-cna-opengl3/` was configured as (reconstructed from its cache; do not
-re-run it unless the tree is broken):
+## Linux
 
 ```bash
-cmake -S . -B build-cna-opengl3 -G Ninja -DGALAXY_EGGBERT_BUILD_CNA=ON \
-  -DCMAKE_BUILD_TYPE=Release -DCNA_GRAPHICS_RENDERER=OPENGL33 \
-  -DCNA_HOME=<path to cna> -DCNA_ENGINE_HOME=<path to cna-engine> \
-  -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache
+export CCACHE_DIR=/rv/cnaccache CCACHE_BASEDIR=/rv      # the owner's workstation only
+cmake --preset linux -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+cmake --build --preset linux
+ctest --preset linux
 ```
 
-`GALAXY_EGGBERT_BUILD_CNA` defaults to ON, so it can be omitted; `CNA_HOME` and `CNA_ENGINE_HOME` can
-be omitted when the siblings are at `../cna` and `../cna-engine`. Without `CNA_GRAPHICS_RENDERER`
-the native default is `OPENGLES3` (`WEBGL2` under Emscripten); `OPENGL33` is what the maintainer
-runs. CNA's renderer identity list (`../cna/cmake/RendererSelection.cmake`) is the authority for
-other values.
-
-Build and test (normal work, in the existing tree):
-
-```bash
-export CCACHE_DIR=/rv/cnaccache CCACHE_BASEDIR=/rv
-cmake --build build-cna-opengl3 --target GalaxyEggbertCNA --parallel 6
-cmake --build build-cna-opengl3 --parallel 6          # also the Verify* test executables
-ctest --test-dir build-cna-opengl3 -j4 --output-on-failure
-```
-
-`ctest` needs the whole tree built because the `Verify*` executables and
-`GalaxyEggbertWorldsTests` are separate targets from `GalaxyEggbertCNA`. Expected result today:
-`100% tests passed, 0 tests failed out of 113` (verified 2026-11-08). The last five are the
-`easy-gl-*` tests contributed by the dependency; a failure there is a real signal.
-
-Other useful targets: `VerifyShippedWorlds`, `DumpBlockDefinitions`, `GenerateSampleWorld3D`
-([04-testing.md](04-testing.md)), `GalaxyEggbertDocs` (Doxygen, only when Doxygen is installed).
+The first build compiles SDL too, some minutes; later ones only what changed. `cmake --build` makes
+the game and all tests; `--target GalaxyEggbert` only the game. A Debug build:
+`cmake --preset linux -DCMAKE_BUILD_TYPE=Debug` (in the same folder; set it back to `Release` after).
 
 ### Run
 
-The game reads every asset by a path relative to its working directory, so **run it from the build
-directory**. A post-build step copies `Content/`, `worlds3d/`, `textures3d/` and `avatars3d/` next to
-the executable (changed files only; `cmake/CopyDirectoryIfDifferent.cmake`).
-
 ```bash
-cd build-cna-opengl3
-./GalaxyEggbert                       # the target is GalaxyEggbertCNA, the file is GalaxyEggbert
+cd build
+./GalaxyEggbert
 ./GalaxyEggbert --mission 12          # straight into mission 12 (skips the menus)
 ./GalaxyEggbert --mission 999 --spawn 34,1,6,0
 ```
 
-The build directory also receives `savedata.txt` (settings, per-gamer progress), `resume.txt` (an
-interrupted mission) and `customworlds/` (the editor's worlds): this is the player's own data when
-you play from there. Scripted runs (`tools/autoplay.sh`, `tools/qa_live.sh`) deliberately use their
-own run directories under `build-probe/` with symlinks to the repository's asset directories, so they
-never touch it. `ctest` leaves it alone too (`VerifyGESaveData` uses its own
-`build-cna-opengl3/verify-savedata/`).
+The game reads its data by paths relative to its working directory, so **start it from the build
+folder**, where the build puts them (or from an unpacked package).
+
+The player's own files (`savedata.txt`, `resume.txt`: an interrupted mission, `customworlds/`: the editor's
+worlds, `demos/`) are in `~/.local/share/Galaxy Eggbert` (`$XDG_DATA_HOME`; Windows:
+`%LOCALAPPDATA%\Galaxy Eggbert`). `--user <folder>` or `GALAXY_USER_DIR` chooses another. The scripted
+runs (`tools/autoplay.sh`, `tools/qa_live.sh`) and the tests use folders of their own and never touch them.
 
 Press **F1** for controls help (black text on a translucent white panel). It freezes the current
 screen; F1 or Esc closes it. **WASD or the arrows** move Blupi: W/Up walks forward, A/D or
@@ -243,10 +166,8 @@ chooses right, since either half-turn is valid.
 It is a direction/distance through space, not a route finder. Touch layouts keep the whole panel
 clear of the controls. Recognized cheat prefixes consume their following letter keys until
 release, so the S ending `weelkeys` cannot turn Blupi around; a fresh S still works.
-Play captures ordered physical key-down events through CNA's optional `Keyboard::KeyDownEXT`,
-including short presses released between updates. This works with keyboards on touch devices
-without opening an on-screen keyboard or depending on an IME. No Enter is needed.
-The current source requires CNA commit `594eb28dc` or newer; `Keyboard.GetState()` is unchanged.
+Letters are taken from the key-down events, so a press shorter than a frame counts too. Keyboards on
+touch devices work the same; no on-screen keyboard opens. No Enter is needed.
 Type **help** or **cheats** during play, without Enter, for every supported cheat word and its
 explanation. This overlay pauses the game and closes with F1 or Esc. `cheats` is the Mobile Eggbert
 MODERN name (`InputPad.cpp:1318`); `help` is Galaxy's requested alias. `killegg` is listed with its
@@ -270,7 +191,7 @@ This keeps the animated surface while making underwater swimming readable in bot
 A submerged camera also gets a blue haze and reduced warm colours, fading at the waterline;
 the HUD and menus retain their normal colours. A camera above the surface gets no extra tint.
 
-The first connected gamepad in XNA slots 1-4 controls play (`GamepadInput.hpp`):
+The first connected gamepad controls play (`GamepadInput.hpp`):
 
 | Gamepad control (Xbox names) | Action |
 |---|---|
@@ -283,7 +204,7 @@ The first connected gamepad in XNA slots 1-4 controls play (`GamepadInput.hpp`):
 | Y | Look up |
 | Start or Back | Pause / continue; Back/Escape from the main menu exits |
 
-Play's on-screen controls appear only when CNA detects touch-screen capability, including on
+Play's on-screen controls appear only when SDL reports a touch screen, including on
 devices with both a keyboard and a touch screen. Desktop mouse clicks in their former areas go
 to camera look. The desktop and an SDL virtual gamepad were checked live on 2026-11-08; physical
 gamepad/touch-screen verification remains outstanding. Interrupted-mission logs use format v7 to
@@ -333,98 +254,89 @@ events were checked live, including a touch-only 3×2×8 selection/fill; real ha
 
 ### Building with cheats disabled
 
-Cheats default to enabled. To compile them out of the player's input paths in the existing tree:
+Cheats default to enabled. To compile them out of the player's input paths:
 
 ```bash
-cmake -S . -B build-cna-opengl3 -DGALAXY_EGGBERT_ENABLE_CHEATS=OFF
-cmake --build build-cna-opengl3 --target GalaxyEggbertCNA --parallel 4
+cmake --preset linux -DGALAXY_EGGBERT_ENABLE_CHEATS=OFF
+cmake --build --preset linux
 ```
 
-The macro has the same name, with numeric value 0/1. OFF disables typed words (including help and
-compass), F12, the hidden gesture/menu and cheat application. Set the option back to **ON** and
-rebuild to restore them. Both configurations were tested; the delivered local build is **ON**.
+OFF disables typed words (including help and compass), F12, the hidden gesture/menu and cheat
+application. Set the option back to **ON** and rebuild to restore them.
 
-Headless runs: the game needs a GL context. Under `xvfb-run` set `SDL_AUDIODRIVER=dummy` to keep it
-silent; the QA scripts already do.
+### Running without a screen or sound
 
-### Linux runtime bundle
+The game needs an OpenGL context. `xvfb-run ./GalaxyEggbert` gives it a virtual screen drawn by the
+processor. `SDL_VIDEODRIVER=offscreen` uses the graphics card without a window (Linux with EGL).
+`SDL_AUDIODRIVER=dummy` keeps it silent; the QA scripts set it.
 
-CMake's `package` target produces `GalaxyEggbert-linux-x86_64.tar.gz` (executable, assets, SDL
-libraries, a launcher that sets the working directory; the host still supplies graphics, FFmpeg and
-the C++ runtime). `README.md` builds it in a separate `build-package` Release tree. Following the
-closed-list rule you would use an existing tree instead, for example
-`cmake --build build-cna-opengl3 --target package --parallel 6` (not verified; the tree is Release
-and `GALAXY_EGGBERT_ENABLE_LINUX_BUNDLE` is ON in its cache). Details: `packaging/README-linux-bundle.md`.
+### The Linux package
+
+`cmake --build build --target package` makes `GalaxyEggbert-<version>-linux-x86_64.tar.gz`: the program,
+its data, the licences and a small starting script. The libraries are inside the program; the system
+gives the graphics driver and the C and C++ runtimes (glibc 2.38 when built on Debian 13;
+`tools/release/make_linux_glibc235.sh` is meant for older ones). `packaging/README-linux-bundle.md` goes
+with it. For a release use `tools/release/make_release.sh` ([releasing.md](../releasing.md)).
 
 ## Windows
 
-Notes in `WINDOWS.md`; commands in `README.md`. Status: **not verified**. The earlier packaging
-run worked with a renderer that CNA has since retired; the current configuration uses `SDL_GPU`
-and "has not been rebuilt and run live in 3D", so Windows is not claimed as supported.
-
-- Native (MinGW, e.g. CLion's toolchain): configure with `-DGALAXY_EGGBERT_BUILD_CNA=ON` and build
-  the `GalaxyEggbertCNA` target.
-- Cross-build from Linux with MinGW-w64: configure with
-  `-DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/mingw-w64.cmake -DCNA_GRAPHICS_RENDERER=SDL_GPU
-  -DBUILD_TESTING=OFF` in a clean tree (never reuse a Linux tree for it; `README.md` suggests the
-  directory name `build-windows`). The README also records the ZLIB overrides the earlier run needed.
-- On MinGW the target links the GCC and C++ runtime statically and copies `SDL3.dll`,
-  `SDL3_image.dll`, `SDL3_mixer.dll` and `libwinpthread-1.dll` next to the executable
-  (`CMakeLists.txt`, `if(MINGW)`).
-
-## Web (Emscripten)
-
-Status: builds and loads in headless Chrome (verified 2026-11-06 per `CURRENT.md`); manual, not in CI.
+Built on Linux with MinGW-w64 (Debian's `g++-mingw-w64-x86-64`):
 
 ```bash
-source <emsdk>/emsdk_env.sh
-emcmake cmake -S . -B build-cna-webgl2 -DGALAXY_EGGBERT_BUILD_CNA=ON \
-  -DCNA_HOME=<cna> -DCNA_ENGINE_HOME=<cna-engine> \
-  -DCNA_GRAPHICS_RENDERER=WEBGL2 -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
-cmake --build build-cna-webgl2 --target GalaxyEggbertCNA --parallel 6
-emrun build-cna-webgl2/GalaxyEggbert.html          # or serve the directory over HTTP
+cmake --preset windows
+cmake --build --preset windows
 ```
 
-Output: `GalaxyEggbert.{html,js,wasm,data}`. `Content/icons`, `Content/backgrounds`,
-`Content/sounds`, `worlds3d`, `textures3d` and `avatars3d` are baked into the `.data` pack
-(`--preload-file`); the 27 MB of music is **not** packed: it is staged beside the page in
-`Content/music/` and fetched when a world first plays a track. `file:` URLs are not a valid runtime
-check. Saves and custom worlds go to `/save` (IndexedDB, via `-lidbfs.js`). The browser may require a
-user gesture before audio starts. Tests are disabled for this configuration.
+`build-windows/GalaxyEggbert.exe` is one file: it needs the data folders beside it and no DLL but
+Windows' own. It asks for OpenGL 3.3, which every Windows graphics driver has. With Wine installed the
+tests run too (`ctest --test-dir build-windows`). `tools/release/make_windows_zip.sh` makes the package.
 
-The web package (`GalaxyEggbert-<version>-web.zip`: the four files, `Content/music/`, LICENSE,
-THIRD_PARTY.txt, RELEASE_NOTES.md, `packaging/README-web-bundle.md` as README.md) is made by
-`tools/release/make_web_zip.sh build-cna-webgl2 <out-dir>`, beside the Linux and Windows packages
-(`docs/releasing.md`).
+Tried with Wine 10 on Linux: tests, golden pictures, network games with a Linux player. **Not tried on
+real Windows**, nor built there; with MSYS2's MinGW-w64 the same CMake should do. More in `WINDOWS.md`.
+
+## The web page
+
+```bash
+source <emsdk>/emsdk_env.sh       # Emscripten 7.0.5 is what was used
+cmake --preset web
+cmake --build --preset web
+cd build-web && python3 -m http.server     # then http://localhost:8000/GalaxyEggbert.html
+```
+
+The page is `GalaxyEggbert.html`, `.js`, `.wasm` and `.data`; the last has all data but the music, which lies
+beside it in `Content/music/` and is fetched when a world first plays it. It must come from a web
+server, not from a `file:` address. The player's files are in the browser (IndexedDB). No network game:
+browsers have no UDP. The engine-independent tests run in Node: `ctest --test-dir build-web`.
+
+`node tools/web_play.mjs build-web <out folder> <steps...>` plays it in a Chrome without a window,
+takes pictures, loses and restores the WebGL context (its first lines explain the steps).
+`tools/release/make_web_zip.sh` makes the package.
 
 ## Android
 
-Full instructions in `ANDROID.md`. Status: builds an x86_64 debug APK and starts; in the emulator it
-draws the 3D models since CNA's UB-007 fix; not played on a device (owner's decision, `Q-009`).
+`android/` is a Gradle project around the same CMake build; SDL's Java part comes from
+`third_party/SDL`. It needs the Android SDK (platform 35, build tools), NDK 29.0.14206865 and a JDK 17
+or 21. Full instructions in `ANDROID.md`.
 
 ```bash
 cd android
-./gradlew assembleDebug                                   # all ABIs
-./gradlew assembleDebug -Pandroid.injected.build.abi=x86_64   # emulator ABI only, faster
+./gradlew assembleDebug                                       # all processors
+./gradlew assembleDebug -Pandroid.injected.build.abi=x86_64   # the emulator's only, faster
 ```
 
-The native build is the root `CMakeLists.txt`, target `GalaxyEggbertCNA`, built as `libmain.so`
-(SDLActivity loads it). `android/app/build.gradle` uses ccache when it is on `PATH` and pools Ninja's
-compile jobs to six. CNA and cna-engine are found beside this repository, or named in
-`android/local.properties` (`cna.home`, `cna.engine.home`; see `local.properties.template`) or the
-`CNA_HOME` environment variable. The assets (`Content/`, `worlds3d/`, `avatars3d/`, `textures3d/`)
-are symlinked into the APK's assets and copied into internal storage on first start
-(`src/GalaxyEggbertCNA/AndroidAssets.cpp`). Release signing uses `key.properties` and a keystore,
-both git-ignored: never commit them. Install and log commands (`adb install`, `adb logcat -s SDL
-SpeedyBlupi`) are in `ANDROID.md`.
+The game is `libmain.so` with `libSDL3.so` beside it. The data goes into the APK and is copied into the
+app's own storage at the first start (`src/GalaxyEggbert/App/AndroidAssets.cpp`). Release signing uses
+`key.properties` and a keystore, both git-ignored: never commit them.
+
+Since the move off CNA only the two libraries were built (arm64-v8a and x86_64, NDK r29); **no APK
+was made or started**, because the Android SDK was not on the computer.
 
 ## CI
 
-`.github/workflows/cna-ci.yml` (pushes and pull requests to `develop` and `master`, not for `web/`) checks out the five siblings at their pins plus the
-`worlds/` directory of `mobile-eggbert` (both through `.github/actions/checkout-siblings`), installs
-the system packages, configures with the ccache launchers, builds with `-j2` and runs
-`ctest --output-on-failure`. `release.yml` (a pushed `vX.Y.Z` tag, or a manual dry run) builds and
+`.github/workflows/ci.yml` (pushes and pull requests to `develop` and `master`, not for `web/`) checks
+out the submodules and the `worlds/` of `mobile-eggbert`, installs the packages above, builds the
+`linux` preset and runs `ctest`. `release.yml` (a pushed `vX.Y.Z` tag, or a manual dry run) builds and
 checks the Linux, Windows, web and Android packages, publishes the GitHub release and updates both
-websites (`docs/releasing.md`). Golden frames, the trace and the autoplay playthroughs are not in CI:
-run them locally (`04-testing.md`). `pages.yml` deploys `web/` (the project's website) and ignores
-everything else.
+websites ([releasing.md](../releasing.md)). Golden frames, the trace and the autoplay playthroughs are not in CI: run them
+locally ([04-testing.md](04-testing.md)). `pages.yml` deploys `web/` (the project's website) and ignores everything else.
+The first two were rewritten in the migration and **have not run on GitHub yet**.

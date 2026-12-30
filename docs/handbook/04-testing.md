@@ -5,7 +5,7 @@ ones whenever you touch what they cover.
 
 | Layer | Cost | Covers | Run |
 |---|---|---|---|
-| ctest | about 2 s once built | rules, data model, registries, editor logic, shipped worlds load | always |
+| ctest | under a minute once built | rules, data model, registries, editor logic, shipped worlds load | always |
 | Python world checks | seconds | reachability, structure, water, timing envelopes | after a world change |
 | Golden frames and trace | under a minute, needs a display | rendering and movement did not change | after a render or movement change |
 | Autoplay playthroughs | minutes per world, about two hours for the campaign | every mission can still be finished | after a gameplay or world change |
@@ -16,17 +16,25 @@ Compilation alone is not evidence of visual parity; look at the result.
 ## ctest
 
 ```bash
-ctest --test-dir build-cna-opengl3 -N            # list the 112 tests
-ctest --test-dir build-cna-opengl3 -j4 --output-on-failure
-ctest --test-dir build-cna-opengl3 -R VerifyShippedWorlds
+ctest --preset linux
+ctest --test-dir build -N                         # list them
+ctest --test-dir build -R VerifyShippedWorlds
 ```
 
-Today (2026-11-07) all 112 pass. What is in the list (`CMakeLists.txt` registers them):
+All pass (2026-12-30: 168; 166 without `../mobile-eggbert`). A failure is a real signal. What is in the
+list (`tests/CMakeLists.txt` registers them):
 
 **`GalaxyEggbertWorldsTests`** (GoogleTest, 82 cases, one ctest entry each via `gtest_discover_tests`;
 sources in `tests/GalaxyEggbert/`): `Block`, `BitPacking`, `Chunk`, chunk and world serialization
 (round trips and rejection of bad files), `BlockMetadata`, `MoveObjectRecord`, `BigDecorRecord`,
-`HintZoneRecord`, `HubDoors`. These run without CNA.
+`HintZoneRecord`, `HubDoors`.
+
+**`GalaxyEggbertEngineTests`** (`tests/GalaxyEggbert/Engine/`): the maths, the models' poses, the JSON
+reader, PNG files. The numbers in `tests/golden/maths.txt` and `poses.txt` were written by the original
+libraries (CNA) before the game left them.
+
+**`GalaxyEggbertNetTests`** (`tests/GalaxyEggbert/Net/`): the network game's packets against bytes the
+released version wrote, and whole sessions over 127.0.0.1.
 
 **`Verify*` executables** (plain `main()` that prints `PASS:`/`FAIL:` lines and returns non-zero on
 failure; sources in `tools/`):
@@ -46,43 +54,41 @@ failure; sources in `tools/`):
 | `VerifyTileUvBounds`, `VerifyTileCoverage`, `VerifyTileFaces`, `VerifyTerrainLighting`, `VerifyTerrainAnimDivisor`, `VerifyUnverifiedRenderMapping` | pure render-support functions: atlas rectangles inside the sheet, cut-out versus opaque tiles, faces of directional tiles, light, animation divisors, a bookkeeping table of unconfirmed render mappings |
 | `VerifyCameraShake`, `VerifyChaseCameraYaw` | the camera state machines |
 | `VerifyAutoplay` | the autoplay script parser and its commands against a stand-in Blupi |
-| `VerifyGESaveData` | `SaveData` round trip (runs in `build-cna-opengl3/verify-savedata/`) |
+| `VerifyGESaveData` | `SaveData` round trip (in a folder of its own) |
 | `VerifyGEInputPad` | on-screen pad and menu hit-testing with synthetic mouse state |
 | `VerifyGEWorldEditor`, `VerifyGEEditorPalette`, `VerifyGEEditorStorage`, `VerifyGEEditorObjects` | the editor: placement, undo, palette, slots, backups, objects. Share one object library (`GEEditorVerifySupport`) |
-| `VerifyMoveObjectTypesCna`, `VerifyBigDecorParsingCna` | parse real `../mobile-eggbert/worlds/*.txt` files (need that sibling; run from the repo root) |
+| `VerifyMoveObjectTypes`, `VerifyBigDecorParsing` | parse real `../mobile-eggbert/worlds/*.txt` files (disabled without that sibling) |
 
-The five `easy-gl-*` tests come from the dependency.
+`VerifyFrameClock` checks when the game moves on, `VerifyUltra` and `VerifySceneEffects` the effects'
+arithmetic, `VerifyDemoReplays` and `VerifyDeathSounds` play the game itself under `xvfb-run`.
 
 ### Adding a test
 
 1. Write `tools/VerifyYourThing.cpp` with the `check(cond, "what")` / `ALL CHECKS PASSED` pattern
    used by `tools/VerifyCameraShake.cpp`. Keep it deterministic and free of audio and windows.
-2. In `CMakeLists.txt` add an `add_executable` with the sources it links (engine-independent files
-   from `src/GalaxyEggbert/Game/` plus `${GE_SHARED_SOURCES}` when it needs the world model), the
-   include directories `include` and `src`, and an `add_test(NAME ... COMMAND ...)` inside
-   `if(BUILD_TESTING)`. Give it `WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}` if it opens repo-relative
-   paths. If it touches CNA types (audio, `Texture2D`), copy the link pattern of
-   `VerifyInteractionSystem` or `VerifyGEInputPad`; editor tests use `ge_add_editor_verify`.
+2. In `tests/CMakeLists.txt` add `galaxy_add_check(VerifyYourThing)`, with
+   `DIRECTORY "${PROJECT_SOURCE_DIR}"` if it opens files by paths from the repository's root.
 3. Prefer logic that stays engine-independent so that the test needs no GPU. That is why
    `BlupiController`, `InteractionSystem` and `Autoplay` are written without graphics.
 4. For a unit test of the world model add a `TEST` to `tests/GalaxyEggbert/` and list the file in
-   the `GalaxyEggbertWorldsTests` target.
+   the `GalaxyEggbertWorldsTests` target; for `Math/`, `Render/` or `Assets/`, `GalaxyEggbertEngineTests`.
 5. A gameplay fix should come with a test that fails without it, and a regression test for a bug
    found by playing is the project's usual way to close a ledger row.
 
 ## Golden frames and trace
 
 `tests/golden/` holds three screenshots and a movement trace of the showcase world
-(`golden_frame_0060.png`, `_0120`, `_0180`, `golden_trace.txt`). They are exact byte comparisons, so
-any rendering change shows up. They need a real or virtual display and are not in ctest or CI.
+(`golden_frame_0060.png`, `_0120`, `_0180`, `golden_trace.txt`), and the same frames at the effect levels
+Medium and High. Every pixel is compared, so any rendering change shows up. They need a real or virtual display and are not in ctest or CI.
 
 ```bash
-xvfb-run -a tools/verify_golden_frames.sh build-cna-opengl3
-xvfb-run -a tools/verify_golden_trace.sh build-cna-opengl3
+xvfb-run -a -s "-screen 0 1280x720x24" tools/verify_golden_frames.sh build
+xvfb-run -a -s "-screen 0 1280x720x24" tools/verify_golden_trace.sh build
 ```
 
 Each script runs the game with `--golden-capture` / `--golden-capture-trace` in the build directory
-(20 s timeout), then `cmp`s the fresh files against the references and prints `PASS`/`FAIL`. The trace
+and compares the fresh files with the references (`tools/compare_pictures.py`: pixels, not bytes, so
+that another PNG writer does not matter), then prints `PASS`/`FAIL`. The trace
 mode additionally drives Blupi through a fixed walk and jump and records position, vertical speed,
 grounded state and animation per tick, so movement and collision code is exercised.
 
@@ -93,24 +99,37 @@ references and commit them on their own with the reason, as the history does (fo
 `test(golden): re-baselined after the ball cubes' tops ...`):
 
 ```bash
-cd build-cna-opengl3
+cd build
 xvfb-run -a ./GalaxyEggbert --golden-capture ; xvfb-run -a ./GalaxyEggbert --golden-capture-trace
 cp golden_frame_0060.png golden_frame_0120.png golden_frame_0180.png golden_trace.txt ../tests/golden/
 ```
 
-(The `cp` line is the procedure as the scripts imply it; this session did not run it.) The files were
-reproducible run to run on the maintainer's machine; whether they are byte-identical on other
-drivers is not verified.
+The references were drawn by Mesa's software renderer (llvmpipe), which is what `xvfb-run` gives. A real
+graphics card draws slightly differently and is not compared with them.
+
+## Two builds against each other
+
+The strongest check of a rendering change, or of a clean-up that should change nothing:
+
+```bash
+GALAXY_GRAPHICS=gl33 AUTOPLAY_CARD=1 python3 tools/compare_builds.py <old build> build --level ultra --jobs 2
+```
+
+plays the worlds' scripts with both programs, given the same random numbers, and compares the traces,
+the sounds asked for and a picture every 300 ticks. `--shots 1` with a script of `wait 3` compares the very
+first pictures, where things not yet prepared show. Keep a copy of the old `GalaxyEggbert` in a folder
+of its own as `<old build>`. `AUTOPLAY_CARD=1` draws on the graphics card, without it llvmpipe does (much
+slower). The CNA version was replaced under this check ([visual-parity.md](../migration/visual-parity.md)).
 
 ## Autoplay playthroughs
 
 A script plays a mission through, tick for tick, against the real game.
 
 ```bash
-tools/autoplay.sh build-cna-opengl3 tools/autoplay/world012.txt 12            # one mission
-tools/autoplay_all.sh build-cna-opengl3                                       # every mission script
-tools/autoplay_all.sh build-cna-opengl3 world011 world121                     # chosen ones
-PLAY_PASS_JOBS=4 tools/play_pass.sh build-cna-opengl3 build-probe/play-pass-NN   # all, with frame sheets
+tools/autoplay.sh build tools/autoplay/world012.txt 12            # one mission
+tools/autoplay_all.sh build                                       # every mission script
+tools/autoplay_all.sh build world011 world121                     # chosen ones
+PLAY_PASS_JOBS=4 tools/play_pass.sh build build-probe/play-pass-NN   # all, with frame sheets
 ```
 
 `autoplay.sh` runs the game under its own Xvfb display from `build-probe/autoplay-run/`
@@ -189,10 +208,10 @@ every shipped world, walks ahead two seconds, takes a screenshot and writes a li
 original game's Linux build, to see what the original does where the source leaves it open (never run
 or change the original in place).
 
-**Timing.** `GALAXY_PERF=1` makes the game print, as `GalaxyEggbertCNA perf:` lines, the draw's
+**Timing.** `GALAXY_PERF=1` makes the game print, as `GalaxyEggbert perf:` lines, the draw's
 average every 120 frames, every terrain patch or chunk rebuild and its milliseconds, a world's
 presentation built and an editor edit shown, an update or a draw over 20 ms (with the update's number
-and the phase), and the updates CNA ran back to back to catch up before a draw. Under Xvfb the draws
+and the phase), and the updates run back to back to catch up before a draw. Under Xvfb the draws
 are a CPU rasteriser's (relative only); the updates' times are the game's own.
 
 ## Python checking tools
@@ -230,4 +249,4 @@ Checks that exercise the sibling reference need `../mobile-eggbert`; the audit g
 | rendering | ctest, golden frames, a live look at the affected worlds (`world998` shows every block and object) |
 | the editor | the four editor verifiers, the relevant `tools/qa_steps/editor_*.txt` |
 | `World`/record format | ctest, `tools/vwr_inspect.py` and `tools/worldkit.py` (update both), regenerate nothing blindly: the world files must still load |
-| a block's class in `BlockDefinitionRegistry` | rebuild, refresh `tools/data/blocks.csv` with `build-cna-opengl3/DumpBlockDefinitions > tools/data/blocks.csv` (run from the repo root), then the world checks |
+| a block's class in `BlockDefinitionRegistry` | rebuild, refresh `tools/data/blocks.csv` with `build/DumpBlockDefinitions > tools/data/blocks.csv` (run from the repo root), then the world checks |

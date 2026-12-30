@@ -16,7 +16,13 @@ Inside the program (Android: libSDL3.so beside it in the APK):
 - ENet, the network game's connections (MIT License); not in the web version.
   https://github.com/lsalzman/enet
 
-Their licences are at the end of this file. Used from the system (not bundled):
+Until version 0.5.0 the game was built on CNA (https://github.com/libcna/cna, Microsoft
+Public License; portions derived from FNA, copyright 2009-2021 Ethan Lee and the
+MonoGame Team). It is no longer part of the program; the light and matrix formulas,
+the local network game's packets and the models' file format follow it, so that the
+game looks the same and plays with older versions.
+
+The licences of the four libraries are at the end of this file. Used from the system (not bundled):
 the graphics driver, and on Linux the C and C++ runtimes.
 
 Game data
