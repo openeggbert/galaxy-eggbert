@@ -127,8 +127,12 @@ namespace GalaxyEggbert::Assets
             double number = 0.0;
             const char* first = text_.data() + at_;
             const char* last = text_.data() + text_.size();
+            // from_chars would also take "nan", "inf" and "01", which JSON does not have.
+            const char* digits = first != last && *first == '-' ? first + 1 : first;
+            const auto isDigit = [last](const char* at) { return at != last && *at >= '0' && *at <= '9'; };
+            const bool wellFormed = isDigit(digits) && !(*digits == '0' && isDigit(digits + 1));
             const auto [end, error] = std::from_chars(first, last, number);
-            if (error != std::errc{})
+            if (!wellFormed || error != std::errc{})
             {
                 Fail("a value expected");
             }
