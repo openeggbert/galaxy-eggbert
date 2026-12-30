@@ -106,8 +106,7 @@ namespace GalaxyEggbert::Game
         // kReliefBuildsInFlight at a time; on the web, where there are none, `maxBuilds` chunks in the
         // call) and uploads what they finished; a chunk shows its cubes until its relief is ready.
         // Call once a frame before drawing; never called, every chunk stays cubes.
-        void UpdateRelief(Render::Device& device,
-                          const Math::Vec3& focus, float radius, int maxBuilds = 2);
+        void UpdateRelief(const Math::Vec3& focus, float radius, int maxBuilds = 2);
         // Takes over `previous`'s built (or building) reliefs of the chunks whose cells are the same,
         // so a terrain built again for a few changed blocks (a door opened) does not build every near
         // relief again: only the changed chunks are, a frame or two later.

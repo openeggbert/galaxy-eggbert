@@ -5,6 +5,7 @@
 
 // The browser side (EM_JS: the bodies are JavaScript).
 EM_JS(int, galaxy_offer_download, (const char* file, const char* name), {
+    if (typeof document === 'undefined') return 0; // the tests, run by Node
     try {
         var data = FS.readFile(UTF8ToString(file));
         var url = URL.createObjectURL(new Blob([data], {type: 'application/octet-stream'}));
@@ -22,7 +23,8 @@ EM_JS(int, galaxy_offer_download, (const char* file, const char* name), {
     }
 });
 
-EM_JS(void, galaxy_request_upload, (const char* directory, const char* extension), {
+EM_JS(int, galaxy_request_upload, (const char* directory, const char* extension), {
+    if (typeof document === 'undefined') return 0; // the tests, run by Node
     var dir = UTF8ToString(directory);
     var ext = UTF8ToString(extension);
     var input = document.createElement('input');
@@ -55,6 +57,7 @@ EM_JS(void, galaxy_request_upload, (const char* directory, const char* extension
         reader.readAsArrayBuffer(file);
     };
     input.click();
+    return 1;
 });
 
 EM_JS(int, galaxy_consume_upload_done, (), {
@@ -74,8 +77,7 @@ namespace GalaxyEggbert::Editor
 
     bool RequestUpload(const std::filesystem::path& directory, const std::string& extension)
     {
-        galaxy_request_upload(directory.string().c_str(), extension.c_str());
-        return true;
+        return galaxy_request_upload(directory.string().c_str(), extension.c_str()) != 0;
     }
 
     bool ConsumeUploadDone()

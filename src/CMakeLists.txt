@@ -192,7 +192,6 @@ if(EMSCRIPTEN)
         SUFFIX ".html"
         LINK_DEPENDS "${_ge_web}/shell.html")
     target_link_options(GalaxyEggbert PRIVATE
-        -sALLOW_MEMORY_GROWTH=1
         -sINITIAL_MEMORY=268435456
         -sNO_EXIT_RUNTIME=1
         -sMIN_WEBGL_VERSION=2

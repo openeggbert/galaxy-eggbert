@@ -5,6 +5,11 @@ if(NOT BUILD_TESTING)
     return()
 endif()
 
+if(EMSCRIPTEN)
+    # The tests are run by Node, with the real files.
+    add_link_options(-sNODERAWFS=1)
+endif()
+
 # galaxy_add_check(<name> [DIRECTORY <folder>] [ARGS <argument>...])
 #   Builds tools/<name>.cpp and runs it as the test <name>, in its own empty folder of the build tree
 #   or in <folder>.
@@ -15,10 +20,6 @@ function(galaxy_add_check name)
     if(NOT CHECK_DIRECTORY)
         set(CHECK_DIRECTORY "${PROJECT_BINARY_DIR}/verify-run/${name}")
         file(MAKE_DIRECTORY "${CHECK_DIRECTORY}")
-    endif()
-    if(EMSCRIPTEN)
-        # Run by Node, with the real files.
-        target_link_options(${name} PRIVATE -sNODERAWFS=1)
     endif()
     add_test(NAME ${name} COMMAND ${name} ${CHECK_ARGS} WORKING_DIRECTORY "${CHECK_DIRECTORY}")
 endfunction()

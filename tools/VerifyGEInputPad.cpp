@@ -231,7 +231,7 @@ int main()
             (void)help.Update(KeyboardState{key});
             check(help.page == 0, "cheat help: next press returns to the other page");
         }
-        for (const auto size : {std::pair{800,480},std::pair{800,360}})
+        for (const auto& size : {std::pair{800,480},std::pair{800,360}})
         {
             const float scale = size.second/480.f, ox = (size.first-640*scale)/2;
             for (float x : {230.f,400.f})
@@ -257,7 +257,7 @@ int main()
         int count = 0;
         const auto* words = InputPad::TypedCheatWords(count);
         bool everyRow = true;
-        for (const auto size : {std::pair{640,480},std::pair{800,480},std::pair{800,360}})
+        for (const auto& size : {std::pair{640,480},std::pair{800,480},std::pair{800,360}})
         {
             const float scale = std::min(size.first/640.f,size.second/480.f);
             const float ox = (size.first-640*scale)/2, oy = (size.second-480*scale)/2;
@@ -301,7 +301,7 @@ int main()
                     ++seen[entries[i]];
                     pagesOk &= words[entries[i]].HelpPage() == group;
                     const int want = words[entries[i]].cheat == InputPad::TypedCheat::Help ? -1 : entries[i];
-                    for (const auto size : {std::pair{800,480},std::pair{800,360},std::pair{1066,480}})
+                    for (const auto& size : {std::pair{800,480},std::pair{800,360},std::pair{1066,480}})
                     {
                         const float scale = std::min(size.first/640.f,size.second/480.f);
                         const float ox = (size.first-640*scale)/2, oy = (size.second-480*scale)/2;
@@ -450,7 +450,7 @@ int main()
             slots[4].recorded = true;
             const auto at = [](const QuadBatch::Rect& r) { return std::make_pair(int((r.x0 + r.x1) / 2), int((r.y0 + r.y1) / 2)); };
             // Collection geometry and the exact hit path used by mouse, touch and FocusNavigator.
-            for (const auto [w, h] : {std::pair{640, 480}, std::pair{800, 480}, std::pair{800, 360}})
+            for (const auto& [w, h] : {std::pair{640, 480}, std::pair{800, 480}, std::pair{800, 360}})
             {
                 const auto buttons = InputPad::RecordingButtons(w, h, InputPad::kDemoListRows, 2, true, true);
                 bool bounds = true, separate = true, hits = true;
@@ -723,14 +723,14 @@ int main()
         check(!press.continuePressed, "Pause: Continue does not fire on the press frame");
         check(release.continuePressed, "Pause: Continue fires on release");
 
-        auto press2 = pad.UpdatePause(mouse(420, 350, true), kViewportW, kViewportH, true, true);
+        (void)pad.UpdatePause(mouse(420, 350, true), kViewportW, kViewportH, true, true);
         auto release2 = pad.UpdatePause(mouse(420, 350, false), kViewportW, kViewportH, true, true);
         check(release2.restartPressed && !release2.continuePressed,
               "Pause: Restart fires on release, distinct from Continue");
 
         // Menu now goes to Init (2026-07-13, now that Init exists) --
         // distinct from Continue/Restart.
-        auto pressMenu = pad.UpdatePause(mouse(100, 350, true), kViewportW, kViewportH, true, true);
+        (void)pad.UpdatePause(mouse(100, 350, true), kViewportW, kViewportH, true, true);
         auto releaseMenu = pad.UpdatePause(mouse(100, 350, false), kViewportW, kViewportH, true, true);
         check(releaseMenu.menuPressed && !releaseMenu.continuePressed && !releaseMenu.restartPressed,
               "Pause: Menu fires on release, distinct from Continue/Restart");
@@ -740,7 +740,7 @@ int main()
     // phase change mid-drag can't leak into the next phase's own reading.
     {
         InputPad pad;
-        auto press = pad.UpdatePause(mouse(540, 350, true), kViewportW, kViewportH, true, true);
+        (void)pad.UpdatePause(mouse(540, 350, true), kViewportW, kViewportH, true, true);
         pad.ResetTouchState();
         auto release = pad.UpdatePause(mouse(540, 350, false), kViewportW, kViewportH, true, true);
         check(!release.continuePressed, "ResetTouchState: clears a latched press before its release fires");
@@ -835,7 +835,7 @@ int main()
                           !release.volumeReleased,
                       "Main/Play Setup without a sensor: hidden toggle and sensitivity ignore pointer input, saved on or off");
 
-                for (const auto [width, height] : {std::pair{640, 480}, std::pair{800, 480}, std::pair{1280, 720}})
+                for (const auto& [width, height] : {std::pair{640, 480}, std::pair{800, 480}, std::pair{1280, 720}})
                 {
                     const float scale = static_cast<float>(height) / 480.0f;
                     const auto targets = pad.SetupTargets(width, height, showReset, savedAccel);
@@ -1155,10 +1155,9 @@ int main()
         InputPad pad;
         auto press = pad.UpdatePause(mouse(70, 380, true), 800, 480, true, true);
         auto release = pad.UpdatePause(mouse(70, 380, false), 800, 480, true, true);
-        auto press2 = pad.UpdatePause(mouse(740, 380, true), 800, 480, true, true);
+        (void)pad.UpdatePause(mouse(740, 380, true), 800, 480, true, true);
         auto release2 = pad.UpdatePause(mouse(740, 380, false), 800, 480, true, true);
         (void)press;
-        (void)press2;
         check(release.menuPressed && release2.continuePressed,
               "Pause: the real 140-pixel buttons span x 50-750 at 800x480");
     }

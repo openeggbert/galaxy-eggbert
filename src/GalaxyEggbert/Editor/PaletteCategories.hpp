@@ -9,7 +9,7 @@ namespace GalaxyEggbert::Editor
     // (plan.md EDITOR-106).
     struct PaletteCategory
     {
-        std::string name;
+        std::string name{};
         // The original Free Eggbert editor uses button.png for both the
         // permanent rail and the opened row. Keep those source icon ids
         // alongside Galaxy's selectable block/object ids so the 3D editor
@@ -20,32 +20,32 @@ namespace GalaxyEggbert::Editor
         // the menu (in the original Eggbert 2 position); clicking it shows
         // the temporary "Not yet implemented." notice instead of silently
         // selecting an unrelated 3D item.
-        std::vector<int> iconIds;
+        std::vector<int> iconIds{};
         // Per-entry MoveObject counterpart. Exactly one of iconIds[i]
         // (voxel block) and objectTypeIds[i] (placed object) is normally
         // non-zero. This lets the faithful Eggbert 2 menu mix terrain,
         // hazards, collectibles, enemies and vehicles without a hidden
         // global Blocks/Objects toggle.
-        std::vector<int> objectTypeIds;
-        std::vector<int> buttonIconIds;
+        std::vector<int> objectTypeIds{};
+        std::vector<int> buttonIconIds{};
         // Non-empty only for Galaxy Eggbert's extra Background group.
         // Values are the actual World::skyRegion ids selected by the
         // matching cells; zero is valid here.
-        std::vector<int> skyRegionIds;
+        std::vector<int> skyRegionIds{};
         // Optional per-entry object-m.png icon override. Zero keeps the
         // normal GalaxyEggbert::Def::ObjectType-driven icon. A negative value means "capture
         // the currently selected terrain icon" and is used by Eggbert 2's
         // Secret wooden case: the crate is camouflaged as the current
         // terrain selection instead of looking like an ordinary crate.
-        std::vector<int> objectVisualIconIds;
+        std::vector<int> objectVisualIconIds{};
         // 0 = not a start; 1/2/3/4 select yellow/orange/blue/green independently.
-        std::vector<int> spawnPointIds;
+        std::vector<int> spawnPointIds{};
         // Populated by EDITOR-126 for source BigDecor placements.
-        std::vector<int> bigDecorIconIds;
+        std::vector<int> bigDecorIconIds{};
         // Last, as categories are brace-initialised by position. Non-empty only for Galaxy Eggbert's Background group: after its 32 sky regions (-1 here),
         // the World::musicTrack value each further cell sets (0 none, 1-10 the original tracks;
         // OR-0014, OR-0054: the M key alone was not to be found).
-        std::vector<int> musicTrackIds;
+        std::vector<int> musicTrackIds{};
     };
 
     // Hand-curated categories built ONLY from BlockTypes.hpp's own already-

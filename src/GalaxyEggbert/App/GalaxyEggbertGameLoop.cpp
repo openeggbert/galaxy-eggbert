@@ -29,7 +29,7 @@ namespace GalaxyEggbert::App
         clock_.Restart(std::chrono::steady_clock::now());
         running_ = true;
 #if defined(__EMSCRIPTEN__)
-        // A browser calls the game for each picture; this does not come back.
+        // A browser calls the game for each picture, from after main() on.
         emscripten_set_main_loop_arg(
             [](void* self)
             {
@@ -40,7 +40,7 @@ namespace GalaxyEggbert::App
                     game.OnExiting();
                 }
             },
-            this, 0, true);
+            this, 0, false);
 #else
         while (RunFrame())
         {

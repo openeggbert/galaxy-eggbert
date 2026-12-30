@@ -183,8 +183,12 @@ int RunGame(int argc, char** argv)
     }
     game->PrepareVerticalSync(); // every mode above is known: no device reset in the first update
     game->Run();
+#if defined(__EMSCRIPTEN__)
+    return 0; // the game goes on from here (GalaxyEggbertGame::Run)
+#else
     const int exitCode = game->AutoplayExitCode();
     delete game;
     return exitCode;
+#endif
 }
 }

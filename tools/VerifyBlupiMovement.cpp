@@ -2661,7 +2661,7 @@ int main(int argc, char** argv)
                         hoverWorld.setBlock(x, 0, z, Worlds::Block::make(BlockTypes::Ground));
                     }
                 }
-                const auto climb = [&hoverWorld, dt](BlupiController::VehicleMode mode, float& highest)
+                const auto climb = [&hoverWorld](BlupiController::VehicleMode mode, float& highest)
                 {
                     BlupiController rider;
                     rider.SetPosition(0.0f, 1.0f, 0.0f);
@@ -2707,7 +2707,7 @@ int main(int argc, char** argv)
                         }
                     }
                 }
-                const auto escapes = [&cageWorld, dt](BlupiController::VehicleMode mode)
+                const auto escapes = [&cageWorld](BlupiController::VehicleMode mode)
                 {
                     BlupiController rider;
                     rider.SetPosition(0.0f, 1.0f, 0.0f);

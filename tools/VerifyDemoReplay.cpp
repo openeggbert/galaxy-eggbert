@@ -1,3 +1,4 @@
+#include <GalaxyEggbert/Game/UserFolder.hpp>
 #include <GalaxyEggbert/Game/DemoReplay.hpp>
 #include <GalaxyEggbert/Game/ResumeLog.hpp>
 
@@ -104,6 +105,7 @@ namespace
 int main(int argc, char** argv)
 {
     if (argc > 1 && std::strcmp(argv[1], "--shipped") == 0) return VerifyShipped();
+    GalaxyEggbert::Game::SetUserFolder({}); // the test's own folder, on the web too
 
     // ---- the file format and its compatibility ----
     {
@@ -259,7 +261,9 @@ int main(int argc, char** argv)
               "the embedded world is cached under demos/worlds/<hash>.vwr");
         if (cached)
         {
-            const auto stamp = std::filesystem::file_time_type::clock::now() - std::chrono::hours(24);
+            // Whole seconds: not every file system keeps less.
+            const auto stamp = std::chrono::floor<std::chrono::seconds>(std::filesystem::file_time_type::clock::now()) -
+                               std::chrono::hours(24);
             std::filesystem::last_write_time(*cached, stamp);
             check(CacheDemoWorld(demo) == cached && std::filesystem::last_write_time(*cached) == stamp,
                   "a matching cache file is reused without rewriting");

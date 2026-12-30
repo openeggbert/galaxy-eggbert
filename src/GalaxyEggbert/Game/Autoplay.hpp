@@ -116,11 +116,11 @@ namespace GalaxyEggbert::Game
         int netPaused = 0;
         int netPlayers = 0;
         // Every active lift, as where a rider stands on it: raw x, feet y, raw z.
-        std::vector<std::array<float, 3>> lifts;
+        std::vector<std::array<float, 3>> lifts{};
         // Every crate: raw x, y (its cell), raw z. The trace records them whenever one moves.
-        std::vector<std::array<float, 3>> crates;
+        std::vector<std::array<float, 3>> crates{};
         // Every active enemy and projectile: raw x, y, raw z of its cell centre.
-        std::vector<std::array<float, 3>> enemies;
+        std::vector<std::array<float, 3>> enemies{};
     };
 
     struct AutoplayKeys

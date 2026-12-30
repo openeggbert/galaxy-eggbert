@@ -1,3 +1,4 @@
+#include <GalaxyEggbert/Game/UserFolder.hpp>
 #include <GalaxyEggbert/Game/SaveData.hpp>
 
 #include <cstdio>
@@ -21,6 +22,10 @@ int main()
         std::cout << (cond ? "PASS" : "FAIL") << ": " << what << std::endl;
         if (!cond) allOk = false;
     };
+#if defined(__EMSCRIPTEN__)
+    check(UserFolder() == "/save", "the web's saved games are in /save, which the page keeps (cmake/web/shell.html)");
+#endif
+    SetUserFolder({}); // the test's own folder, on the web too
 
     std::remove("savedata.txt");
 

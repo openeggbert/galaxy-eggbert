@@ -997,7 +997,7 @@ int main(int argc, char** argv)
         // GalaxyEggbert::Def::ObjectType (including 39) elsewhere in the map, so a blind
         // global count is always off by one (same false-positive shape as
         // the bridge-construction test above).
-        const auto countNearbySparkles = [&sparkleWorld, cx, cy, cz, kDist]()
+        const auto countNearbySparkles = [&sparkleWorld, cx, cy, cz]()
         {
             int count = 0;
             for (const auto& obj : sparkleWorld.GetMobileObjects())
@@ -3427,7 +3427,7 @@ int main(int argc, char** argv)
         constexpr float dt = 1.0f / 20.0f; // matches the real 20Hz tick rate obj.phase advances at
 
         flashInteraction.SpawnFanHitFlash(flashWorld, fx, fy, fz);
-        const auto countFlashesAt = [&flashWorld, fx, fy, fz]()
+        const auto countFlashesAt = [&flashWorld]()
         {
             int count = 0;
             for (const auto& obj : flashWorld.GetMobileObjects())
@@ -3621,7 +3621,7 @@ int main(int argc, char** argv)
         flash.currentZ = flash.posStartZ = flash.posEndZ = ez;
         explo1World.GetMobileObjectsMutable().push_back(flash);
 
-        const auto countFlashesAt = [&explo1World, ex, ey, ez]()
+        const auto countFlashesAt = [&explo1World]()
         {
             int count = 0;
             for (const auto& obj : explo1World.GetMobileObjects())
@@ -3675,7 +3675,7 @@ int main(int argc, char** argv)
         flash.currentZ = flash.posStartZ = flash.posEndZ = ez;
         explo3World.GetMobileObjectsMutable().push_back(flash);
 
-        const auto countFlashesAt = [&explo3World, ex, ey, ez]()
+        const auto countFlashesAt = [&explo3World]()
         {
             int count = 0;
             for (const auto& obj : explo3World.GetMobileObjects())
@@ -3729,7 +3729,7 @@ int main(int argc, char** argv)
         flash.currentZ = flash.posStartZ = flash.posEndZ = ez;
         explo2World.GetMobileObjectsMutable().push_back(flash);
 
-        const auto countFlashesAt = [&explo2World, ex, ey, ez]()
+        const auto countFlashesAt = [&explo2World]()
         {
             int count = 0;
             for (const auto& obj : explo2World.GetMobileObjects())
@@ -4200,7 +4200,7 @@ int main(int argc, char** argv)
         constexpr float ax = 25.0f, ay = 1.0f, az = 25.0f;
 
         arcInteraction.SpawnTeleportArc(arcWorld, ax, ay, az);
-        const auto countArcsAt = [&arcWorld, ax, ay, az]()
+        const auto countArcsAt = [&arcWorld]()
         {
             int count = 0;
             for (const auto& obj : arcWorld.GetMobileObjects())
@@ -4872,7 +4872,6 @@ int main(int argc, char** argv)
         using GalaxyEggbert::BlockTypes::isWorldSelect;
         using GalaxyEggbert::BlockTypes::worldSelectIndex;
         using GalaxyEggbert::BlockTypes::WorldSelect1;
-        using GalaxyEggbert::BlockTypes::WorldSelect8;
 
         // From the global hub (mission 1): marker N -> world N*10.
         check(WorldRuntime::ComputeWorldSelectTarget(1, 1) == 10,
@@ -5330,7 +5329,7 @@ int main(int argc, char** argv)
         // GenerateSampleWorld3D.cpp) already places one static specimen of
         // every GalaxyEggbert::Def::ObjectType (including 52) far away, so a blind global type
         // count would always be off by that one pre-existing exhibit.
-        const auto countBridgeObjsHere = [&bridgeWorld, bridgeX, bridgeZ]()
+        const auto countBridgeObjsHere = [&bridgeWorld]()
         {
             int count = 0;
             for (const auto& obj : bridgeWorld.GetMobileObjects())

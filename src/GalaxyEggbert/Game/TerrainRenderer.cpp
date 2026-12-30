@@ -1906,14 +1906,13 @@ namespace GalaxyEggbert::Game
         }
     }
 
-    void TerrainRenderer::UpdateRelief(Render::Device& device,
-                                       const Math::Vec3& focus, float radius, int maxBuilds)
+    void TerrainRenderer::UpdateRelief(const Math::Vec3& focus, float radius, int maxBuilds)
     {
         if (m_reliefs == nullptr)
         {
             return;
         }
-        const auto upload = [&device](ReliefMeshData data) -> std::unique_ptr<ReliefMeshes>
+        const auto upload = [](ReliefMeshData data) -> std::unique_ptr<ReliefMeshes>
         {
             auto meshes = std::make_unique<ReliefMeshes>();
             if (!data.lit.Empty())
@@ -1928,7 +1927,7 @@ namespace GalaxyEggbert::Game
         };
         // Nearest chunks first, so a capped call builds what is closest.
         std::vector<std::pair<float, std::size_t>> wanted;
-        int inFlight = 0;
+        [[maybe_unused]] int inFlight = 0; // not on the web, which has no threads
         for (std::size_t i = 0; i < m_reliefChunks.size(); ++i)
         {
             auto& chunk = m_reliefChunks[i];

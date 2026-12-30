@@ -8,7 +8,6 @@ int main()
     using namespace GalaxyEggbert::Editor;
     using namespace GalaxyEggbert::Game;
     using namespace GalaxyEggbert::Input;
-    using TP = InputPad::TouchPoint;
     bool ok = true;
     const auto check = [&](bool pass, const char *description) {
         std::cout << (pass ? "PASS: " : "FAIL: ") << description << '\n';
@@ -43,7 +42,7 @@ int main()
     {
         EditorDeviceControls controls;
         const auto move = EditorDeviceControls::MoveRect(800, 480);
-        const float cx = (move.x0 + move.x1) * .5f, cy = (move.y0 + move.y1) * .5f;
+        const float cx = (move.x0 + move.x1) * .5f;
         auto frame =
             controls.Update({}, mouse, {}, {{1, cx, move.y0, true, false}, {2, 400, 200, true, false}}, true,
                             true, false, 800, 480, 1.f / 60);

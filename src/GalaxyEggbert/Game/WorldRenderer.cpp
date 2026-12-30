@@ -280,7 +280,7 @@ namespace GalaxyEggbert::Game
         {
             const auto reliefStart = std::chrono::steady_clock::now();
             const int shownBefore = terrain.ReliefChunksShown();
-            terrain.UpdateRelief(device, frame.reliefTarget, frame.reliefRadius, frame.reliefBudget);
+            terrain.UpdateRelief(frame.reliefTarget, frame.reliefRadius, frame.reliefBudget);
             if (frame.reportReliefTiming)
             {
                 const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - reliefStart);

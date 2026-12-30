@@ -105,7 +105,11 @@ namespace GalaxyEggbert::Platform
         };
         // The attributes first: the window is made to fit them.
         SetContextAttributes(gles);
-        window_ = SDL_CreateWindow(title.c_str(), size.width, size.height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
+        SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN;
+#if defined(__EMSCRIPTEN__)
+        flags |= SDL_WINDOW_RESIZABLE; // as large as the page (cmake/web/shell.html), whatever is asked for
+#endif
+        window_ = SDL_CreateWindow(title.c_str(), size.width, size.height, flags);
         if (window_ == nullptr)
         {
             return fail();

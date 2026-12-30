@@ -347,12 +347,18 @@ namespace GalaxyEggbert::Input
 
     bool InputDevices::HasAccelerometer() const
     {
+#if defined(__EMSCRIPTEN__)
+        // A browser says there is one on every computer and may give a phone's only after asking the
+        // player: the web version has never offered it.
+        return false;
+#else
         int count = 0;
         SDL_SensorID* ids = SDL_GetSensors(&count);
         const bool found =
             std::any_of(ids, ids + count, [](SDL_SensorID id) { return SDL_GetSensorTypeForID(id) == SDL_SENSOR_ACCEL; });
         SDL_free(ids);
         return found;
+#endif
     }
 
     void InputDevices::StartAccelerometer()

@@ -1,3 +1,4 @@
+#include <GalaxyEggbert/Game/UserFolder.hpp>
 #include <GalaxyEggbert/Editor/CustomWorldStorage.hpp>
 #include <GalaxyEggbert/Editor/EditorBrowserScreen.hpp>
 #include <GalaxyEggbert/Editor/GalaxyBrowserScreen.hpp>
@@ -25,6 +26,7 @@ int main()
     using GalaxyEggbert::Worlds::Block;
     using GalaxyEggbert::Worlds::World;
     using GalaxyEggbert::Input::KeyboardState;
+    GalaxyEggbert::Game::SetUserFolder({}); // the test's own folder, on the web too
     using GalaxyEggbert::Input::MouseState;
 
     bool allOk = true;
@@ -48,13 +50,9 @@ int main()
 
     constexpr int kStorageSlot = 77;
     std::error_code error;
-    std::filesystem::remove_all(CustomWorldsDir(kStorageSlot), error);
+    std::filesystem::remove_all("customworlds", error); // of an earlier run that did not end
 
-#if defined(__EMSCRIPTEN__)
-    const std::filesystem::path expectedRoot = "/save/customworlds";
-#else
     const std::filesystem::path expectedRoot = "customworlds";
-#endif
     check(CustomWorldsDir(kStorageSlot) == expectedRoot / "gamer77",
           "custom worlds use the expected per-gamer directory");
     check(ListCustomWorlds(kStorageSlot).empty(),
@@ -738,8 +736,13 @@ int main()
         check(!RevertCampaignEdit(worlds / "world012.vwr", originals) && !HasCampaignEdit(worlds / "world012.vwr"),
               "without a kept original the edit is still dropped (the next start loads the shipped world)");
         for (const auto& dir : {worlds, originals, CampaignEditsDir()}) std::filesystem::remove_all(dir, error);
+#if defined(__EMSCRIPTEN__)
+        check(CampaignOriginalsDir() == "worlds3d-shipped",
+              "the web keeps the originals beside worlds3d/, in memory for the page's life");
+#else
         check(CampaignOriginalsDir() == CustomWorldsRoot() / "campaign-originals",
-              "the desktop keeps the originals in customworlds/campaign-originals (the web in memory)");
+              "the desktop keeps the originals in customworlds/campaign-originals");
+#endif
     }
 
     // A whole galaxy in one file: packed, damaged, exported, imported over another gamer's galaxy.

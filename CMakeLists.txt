@@ -43,6 +43,14 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+if(EMSCRIPTEN)
+    # The browsers' own exceptions, for the libraries too. (Without a flag a throw ends the game.)
+    add_compile_options(-fwasm-exceptions)
+    add_link_options(-fwasm-exceptions)
+    # A computer's program has 8 MB of stack; here it would be 64 kB. The memory grows as needed.
+    add_link_options(-sSTACK_SIZE=4MB -sALLOW_MEMORY_GROWTH=1)
+endif()
+
 include(CTest) # the option BUILD_TESTING
 
 # --- Options --------------------------------------------------------------------------------------

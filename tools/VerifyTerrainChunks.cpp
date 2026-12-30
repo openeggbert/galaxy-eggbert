@@ -298,7 +298,8 @@ namespace
         const double whole = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
         GalaxyEggbert::Worlds::World::BlockChanges one;
         one.known = true;
-        one.cells.push_back({n / 2, n / 4, n / 2, 0, 0});
+        const auto middle = static_cast<std::uint16_t>(n / 2);
+        one.cells.push_back({middle, static_cast<std::uint16_t>(n / 4), middle, 0, 0});
         const auto reached = G::TerrainRenderer::ChunksReachedBy(inputs, one, false);
         const std::set<Chunk> set(reached.begin(), reached.end());
         const auto partStart = std::chrono::steady_clock::now();

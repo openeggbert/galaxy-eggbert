@@ -1142,14 +1142,14 @@ namespace GalaxyEggbert::Game
     }
 
     void InteractionSystem::Update(float dt, WorldRuntime& worldRuntime,
-                                      float blupiX, float blupiY, float blupiZ, float blupiMoveDX,
+                                      float blupiX, float blupiY, float blupiZ, float /*blupiMoveDX*/,
                                       Sound& sound, bool blupiCrouching, bool blupiBallooned,
                                       int blupiFacingDX, int blupiFacingDZ, bool blupiInvincible,
                                       bool blupiCanGrantShield, bool blupiCanGrantPower,
                                       bool blupiCanGrantCloud, bool blupiCanGrantHide,
                                       bool blupiFirePressed, bool blupiCanFire, bool blupiCloudActive,
                                       bool blupiCanGrantInvert, bool blupiActionPressedEdge,
-                                      bool blupiCanPushCrate, float blupiMoveDZ, bool blupiHoldingCrate,
+                                      bool blupiCanPushCrate, float /*blupiMoveDZ*/, bool /*blupiHoldingCrate*/,
                                       bool blupiArmoredVehicle, bool blupiDropsGlue, bool blupiHidden,
                                       bool blupiFocused, bool blupiOutOfPlay, bool blupiCanInteract,
                                       std::optional<float> blupiFireYaw, bool freezeObjects)

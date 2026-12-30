@@ -533,7 +533,7 @@ int main()
                   cycler.Cycle(5, 5, 5, 135, 126).value_or(0) == 126,
               "the variants go round and wrap to the first");
         check(!cycler.Cycle(5, 5, 5, 129, 126), "a cell no longer holding the current variant is not cycled");
-        cycler.Cycle(5, 5, 5, 126, 126);
+        (void)cycler.Cycle(5, 5, 5, 126, 126);
         check(cycler.IconToPlace(126, false) == 129, "the next new cell gets the variant last cycled to");
 
         World world = slab;
