@@ -108,7 +108,7 @@ was not quite idle, so take the numbers as a comparison of the two versions, not
 | The Linux program's shared libraries | libc, libm, libstdc++, libgcc_s |
 | The Windows program's | Windows' own only |
 | Source code | the names appear in comments that say where a value or a file format comes from |
-| A fresh clone with its submodules, no other repository beside it | PASS: configured, built, 166 of 166 tests (before the two; two more need `../mobile-eggbert`), packaged |
+| A fresh clone with its submodules, no other repository beside it | PASS: configured, built, 168 of 168 tests (two more need `../mobile-eggbert`), packaged; the unpacked package plays |
 
 `tools/server/galaxy-server.sh` and `tools/net_internet.sh` still speak of CNA's server: they belong to 0.5.0's
 internet play and are not part of the game.
