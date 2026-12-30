@@ -1,16 +1,18 @@
 #include "AndroidAssets.hpp"
 
-// Android only: unpacks the game's files from the APK to a place where they can be read by name. "assets://" makes SDL read the APK's
-// own copy even when internal storage already holds one.
-#include <SDL3/SDL_filesystem.h>
-#include <SDL3/SDL_iostream.h>
+// Android only: unpacks the game's files from the APK to a place where they can be read by name. They are
+// read with Android's own asset manager: SDL_LoadFile() would find the copy of an older version first.
+#include <SDL3/SDL_error.h>
 #include <SDL3/SDL_log.h>
-#include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_system.h>
 
+#include <android/asset_manager.h>
+#include <android/asset_manager_jni.h>
 #include <android/log.h>
+#include <jni.h>
 #include <unistd.h>
 
+#include <cstddef>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -27,17 +29,46 @@ namespace GalaxyEggbert::App
         constexpr const char* kManifest = "assets.txt";
         constexpr const char* kCopiedManifest = ".assets.txt"; // written last: the copy is whole
 
-        bool ReadAsset(const std::string& name, std::string& out)
+        // The APK's files; null when Android does not give them.
+        AAssetManager* PackagedFiles()
         {
-            std::size_t size = 0;
-            void* data = SDL_LoadFile(("assets://" + name).c_str(), &size);
-            if (data == nullptr)
+            auto* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+            auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+            if (env == nullptr || activity == nullptr)
+            {
+                return nullptr;
+            }
+            const jclass type = env->GetObjectClass(activity);
+            const jmethodID getAssets = env->GetMethodID(type, "getAssets", "()Landroid/content/res/AssetManager;");
+            const jobject manager = env->CallObjectMethod(activity, getAssets);
+            // Kept until the program ends: what is returned lives only as long as the Java object.
+            const jobject kept = env->NewGlobalRef(manager);
+            env->DeleteLocalRef(manager);
+            env->DeleteLocalRef(type);
+            env->DeleteLocalRef(activity);
+            return AAssetManager_fromJava(env, kept);
+        }
+
+        bool ReadAsset(AAssetManager* files, const std::string& name, std::string& out)
+        {
+            AAsset* asset = AAssetManager_open(files, name.c_str(), AASSET_MODE_STREAMING);
+            if (asset == nullptr)
             {
                 return false;
             }
-            out.assign(static_cast<const char*>(data), size);
-            SDL_free(data);
-            return true;
+            out.resize(static_cast<std::size_t>(AAsset_getLength64(asset)));
+            std::size_t read = 0;
+            while (read < out.size())
+            {
+                const int count = AAsset_read(asset, out.data() + read, out.size() - read);
+                if (count <= 0)
+                {
+                    break;
+                }
+                read += static_cast<std::size_t>(count);
+            }
+            AAsset_close(asset);
+            return read == out.size();
         }
 
         bool WriteFile(const std::string& name, const std::string& data)
@@ -77,10 +108,11 @@ namespace GalaxyEggbert::App
             SDL_Log("GalaxyEggbert: cannot work in %s: %s", storage, error.message().c_str());
             return false;
         }
+        AAssetManager* files = PackagedFiles();
         std::string manifest;
-        if (!ReadAsset(kManifest, manifest))
+        if (files == nullptr || !ReadAsset(files, kManifest, manifest))
         {
-            SDL_Log("GalaxyEggbert: the APK has no %s: %s", kManifest, SDL_GetError());
+            SDL_Log("GalaxyEggbert: the APK's %s cannot be read", kManifest);
             return false;
         }
         {
@@ -101,9 +133,9 @@ namespace GalaxyEggbert::App
             {
                 continue;
             }
-            if (!ReadAsset(name, data) || !WriteFile(name, data))
+            if (!ReadAsset(files, name, data) || !WriteFile(name, data))
             {
-                SDL_Log("GalaxyEggbert: cannot copy the asset %s: %s", name.c_str(), SDL_GetError());
+                SDL_Log("GalaxyEggbert: cannot copy the asset %s", name.c_str());
                 return false;
             }
             ++copied;

@@ -161,7 +161,7 @@ if(ANDROID)
     add_library(GalaxyEggbert SHARED)
     set_target_properties(GalaxyEggbert PROPERTIES OUTPUT_NAME main)
     target_sources(GalaxyEggbert PRIVATE GalaxyEggbert/App/AndroidAssets.cpp)
-    target_link_libraries(GalaxyEggbert PRIVATE log)
+    target_link_libraries(GalaxyEggbert PRIVATE android log)
 else()
     add_executable(GalaxyEggbert)
     # Beside the build tree's root, where the scripts and the game's folders are.

@@ -70,6 +70,10 @@ namespace GalaxyEggbert::App
         {
             HandleEvent(event);
         }
+        if (suspended_)
+        {
+            return running_; // just gone into the background: SDL has put OpenGL away already
+        }
         input_.Update();
 
         bool draw = false;
