@@ -304,7 +304,7 @@ namespace GalaxyEggbert::Editor
                 for (int i = 0; i < static_cast<int>(state.contentSkyRegionIds.size()); ++i)
                 {
                     const int region = state.contentSkyRegionIds[static_cast<std::size_t>(i)];
-                    char label[4];
+                    char label[12];
                     std::snprintf(label, sizeof(label), "%d", region);
                     const GalaxyEggbert::Game::QuadBatch::Rect cell = layout.PaletteCellRect(
                         i, itemCount, state.openCategory, viewportWidth, viewportHeight);
@@ -344,7 +344,7 @@ namespace GalaxyEggbert::Editor
                 {
                     continue; // a background thumbnail
                 }
-                char label[4];
+                char label[12];
                 if (track == 0)
                 {
                     std::snprintf(label, sizeof(label), "-");

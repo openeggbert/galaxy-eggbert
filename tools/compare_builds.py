@@ -6,7 +6,8 @@
 Each script (tools/autoplay/, all the worlds' when none is named) is played by both builds, each in
 its own folder. Compared are the trace (where Blupi was, what he collected, every 60th step), the
 sounds asked for, and the pictures of every Nth step, pixel by pixel. Everything is kept in the
-output folder, with results.tsv. Returns 1 when anything differs.
+output folder, with results.tsv. Returns 1 when anything differs. Both builds get the same random
+numbers (tools/fixed_random_device.cpp), so that crates blown up fly the same way.
 
     --level NAME    the 3D effects: 0, low, medium, high or ultra (0)
     --shots N       a picture every N steps (300; 0: none)
@@ -38,7 +39,8 @@ REPOSITORY = pathlib.Path(__file__).resolve().parent.parent
 def play(build, script, mission, folder, options):
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
-    environment = dict(os.environ, AUTOPLAY_RUN=str(folder), GALAXY_EFFECTS=options.level, GALAXY_SOUND_LOG="1")
+    environment = dict(os.environ, AUTOPLAY_RUN=str(folder), GALAXY_EFFECTS=options.level, GALAXY_SOUND_LOG="1",
+                       LD_PRELOAD=str(options.out / "fixed_random_device.so"))
     if options.shots:
         environment["AUTOPLAY_SHOTS"] = str(options.shots)
     try:
@@ -114,6 +116,8 @@ def main():
     if missing:
         parser.error("no such script: " + ", ".join(missing))
     options.out.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["c++", "-shared", "-fPIC", "-o", options.out / "fixed_random_device.so",
+                    REPOSITORY / "tools/fixed_random_device.cpp"], check=True)
     failed = 0
     with (concurrent.futures.ThreadPoolExecutor(options.jobs) as pool,
           open(options.out / f"results-{options.level}.tsv", "w") as results):
