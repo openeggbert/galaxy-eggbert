@@ -1,4 +1,7 @@
-# handoff.md — where work stands and how to continue
+# handoff.md — the log of the work done with AI
+
+> **Closed.** Since the end of the move off CNA the project is written by people ([AI_POLICY.md](AI_POLICY.md)). This
+> log stays as it is; what is open is in `docs/migration/handover.md` and `docs/handbook/08-backlog.md`.
 
 For the AI agent that continues this work in a fresh context. Read this file first, then the
 documents it points to. Update it after every committed task (what was done, where it stopped,

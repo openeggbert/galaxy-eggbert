@@ -62,6 +62,11 @@ like Speedy Blupi is checked against it. It is not needed to build or play.
 earlier work and name engines the game no longer uses (Simple3D, easy-3d, CNA, cna-engine). They are
 kept as history.
 
+## Contributing
+
+Changes are written by people, not by AI: [AI_POLICY.md](AI_POLICY.md). Conventions are in
+[docs/handbook/07-contributing.md](docs/handbook/07-contributing.md).
+
 ## Licence
 
 GNU General Public License, version 3: [LICENSE](LICENSE). See [docs/provenance/licences.md](docs/provenance/licences.md)

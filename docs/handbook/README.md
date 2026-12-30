@@ -51,7 +51,8 @@ working logs; use them for history and evidence, and use this handbook to find y
 | `World Format.md` | the `.vwr` binary format | accurate for what ships; has a hypothetical "future header" section |
 | `mobile-eggbert-reference/` | researched notes on Mobile Eggbert's behaviour | background; check against the reference code |
 | `upstream_bugs.md` | defects found in sibling repositories (`UB-NNN`) | live list |
-| `CLAUDE.md`, `AGENTS.md` (the same text under two names) and the shared `../CLAUDE.md` one level up | the maintainer's working rules: fidelity, boundaries, build hygiene; condensed in chapters 1 and 3 | authoritative for those rules |
+| `AI_POLICY.md` | the project is written by people, without AI | authoritative |
+| `AGENTS.md`, `CLAUDE.md` | tell AI tools that they may not change anything here; the project's rules, which stood there until December 2026, are in chapters 1, 3 and 7 | |
 | `ANDROID.md`, `WINDOWS.md`, `packaging/README-linux-bundle.md` | platform notes | see [03-build-and-run.md](03-build-and-run.md) |
 
 ## Conventions in this handbook

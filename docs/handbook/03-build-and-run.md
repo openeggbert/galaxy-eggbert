@@ -88,8 +88,7 @@ SDL_OPENGL_LIBRARY=<folder>/libGLESv2.so ./GalaxyEggbert
 
 ## Build-hygiene rules
 
-These come from `/rv/data/development/github.com/openeggbert/CLAUDE.md` (shared by every project
-in that directory) and this repository's `CLAUDE.md`. They exist because many builds share one SSD
+They exist because many builds share one SSD
 and rebuilding is the main source of wear. They are written for the maintainer's workstation; the
 principles still apply on yours, and a change that "needs" breaking one needs a reason.
 

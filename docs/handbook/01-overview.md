@@ -25,7 +25,7 @@ treasures, eggs and keys, avoids enemies and hazards, and reaches the exit.
 
 ## The rules
 
-These are the project owner's rules, taken from `CLAUDE.md`, `AGENTS.md`, `CURRENT.md` and
+These are the project owner's rules. This chapter is where they are kept; the reasons are in
 `plans/GALAXY_EGGBERT_COMPLETION.md`. They are not style preferences; most defects in the project's
 history came from breaking one of them.
 
@@ -55,6 +55,9 @@ history came from breaking one of them.
 7. **The in-game 3D world editor is the one approved exception**: its UX may be invented, but it
    must not add gameplay behaviour. Its palette order follows the Eggbert 2 editor where the
    original specifies one.
+8. **Multiplayer follows Speedy Blupi 2 / Speedy Eggbert 2**, because Mobile Eggbert has none: its network game
+   as `../blupi_recon` reconstructs it, Speedy Blupi 1 where that is silent, without the originals' evident
+   defects ([09-multiplayer.md](09-multiplayer.md); the owner, 2026-11-10).
 
 ### Repository boundaries
 
@@ -67,6 +70,9 @@ history came from breaking one of them.
   graphics, sound and SDL. OpenGL is called in `Render/` only (`Platform/Window.cpp` makes its
   context), SDL in `Platform/`, `Input/`, `Audio/`, `App/` and, for PNG files, `Render/Image.cpp`.
 - Avoid backend-specific branches in game logic.
+- The game stands on SDL3, SDL3_mixer, ENet and MetaGL and on its own code. Do not bring back CNA or its
+  companions, do not put another engine or an XNA-like layer in their place, and add no library without the
+  owner's approval.
 - Reuse existing engine-independent code and its verification tests before re-deriving math or
   reference behaviour. `missing.md` records cases where that was missed.
 

@@ -16,6 +16,9 @@
   should be reflected in `CURRENT.md`; `plan.md` and `handoff.md` are historical logs and need no
   edits from you.
 
+- **What you contribute is written by you, not by AI**: [AI_POLICY.md](../../AI_POLICY.md). The pull request's
+  template asks you to confirm it.
+
 ## Code conventions as they exist
 
 There is no `.clang-format` or `.editorconfig`; follow the surrounding file.
