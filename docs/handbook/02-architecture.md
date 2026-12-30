@@ -80,7 +80,7 @@ some 1 500 lines.
     away; each resource then makes itself again.
   - `Texture`, `RenderTarget`, `Mesh` (from a `MeshData` or raw vertices; `VertexLayout.hpp` has the six
     layouts), `Lines`.
-  - `Material`: the standard look (texture, colour, up to three lights, fog, bones). `Shader`: a shader
+  - `Material`: the standard look (texture, colour, up to two lights, fog, bones). `Shader`: a shader
     of the game's own. Both are a `Paint`, what `Mesh::Draw` is given. `DrawScreenPass`: one picture
     through a shader.
   - `Image` (PNG), `MeshBuilder`, `Camera`, `ScreenLayout.hpp` (the 800 x 480 picture and where it lies in
