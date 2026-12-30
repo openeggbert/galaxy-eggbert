@@ -135,7 +135,7 @@ if(NOT EMSCRIPTEN)
     include(GoogleTest)
     # PRE_TEST: the tests are listed when they are run, not when they are built, so that another
     # system's program can be built where it cannot run.
-    gtest_discover_tests(GalaxyEggbertWorldsTests DISCOVERY_MODE PRE_TEST)
+    gtest_discover_tests(GalaxyEggbertWorldsTests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60)
 
     # The maths, the models and the pictures, partly against numbers the original libraries gave.
     add_executable(GalaxyEggbertEngineTests
@@ -146,12 +146,12 @@ if(NOT EMSCRIPTEN)
     target_compile_definitions(GalaxyEggbertEngineTests PRIVATE
         GOLDEN_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/golden"
         MODELS_FOLDER="${PROJECT_SOURCE_DIR}/avatars3d")
-    gtest_discover_tests(GalaxyEggbertEngineTests DISCOVERY_MODE PRE_TEST)
+    gtest_discover_tests(GalaxyEggbertEngineTests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60)
 
     # The network game. One test at a time: they share the port on which games are searched.
     add_executable(GalaxyEggbertNetTests
         GalaxyEggbert/Net/LanProtocolTests.cpp
         GalaxyEggbert/Net/LanSessionTests.cpp)
     target_link_libraries(GalaxyEggbertNetTests PRIVATE galaxy_game GTest::gtest_main)
-    gtest_discover_tests(GalaxyEggbertNetTests DISCOVERY_MODE PRE_TEST PROPERTIES RESOURCE_LOCK lan)
+    gtest_discover_tests(GalaxyEggbertNetTests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60 PROPERTIES RESOURCE_LOCK lan)
 endif()

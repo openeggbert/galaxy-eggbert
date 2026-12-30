@@ -552,7 +552,7 @@ content-authoring UX, but not new gameplay mechanics.
   bytes loaded, touch capability, compass and cheat-input lock (2026-11-08); old versions and changed worlds are refused.
   Desktop build identity includes a lazily
   cached executable hash (Linux verified; Windows/macOS paths implemented); unreadable executables,
-  Android and Emscripten retain the compile-time identifier. The existing checkpoint remains the fallback. Native verification:
+  Android and Emscripten use the time of compilation and, since 2026-12-30, the build's stamp. The existing checkpoint remains the fallback. Native verification:
   112/112 CTest, equality self-tests and passing playthroughs for 012/025/045/051/199, plus desktop
   focus-loss/restart/Continue/clean-close checks. Details and platform limits:
   `plans/audit/behavior_differences.md` BD-0077.
@@ -590,7 +590,7 @@ content-authoring UX, but not new gameplay mechanics.
 | Linux, OpenGL 3.3 and OpenGL ES 3.0 | the maintained, playable version; all tests pass, golden pictures and trace as in 0.5.0, every world's playthrough compared with it |
 | Web, WebGL 2 | built, played and compared in a headless Chrome |
 | Windows | built on Linux, tests, pictures and network games in Wine; never on a real Windows |
-| Android | the native libraries build; no APK was made or run since the move |
+| Android | the debug APK builds; played on a virtual phone with Android 15 (x86_64), not on a real one since the move |
 | macOS, iOS | nothing exists |
 
 The details, and everything that was not run, are in
@@ -665,7 +665,7 @@ BD-0119) are done too. What is left:_
 - A physical gamepad on the desktop and a desktop touch screen: verified with an SDL virtual
   gamepad only (the phone's touch screen works).
 - Windows itself: only Wine was at hand.
-- Android since the move off CNA: an APK needs the Android SDK, a check needs a phone.
+- Android since the move off CNA: a check on a real phone, its speed there and its sensor.
 
 ### Decided, kept as they are
 

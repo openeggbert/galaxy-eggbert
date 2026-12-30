@@ -3,9 +3,10 @@
 This document explains how to build, install, and run galaxy-eggbert as an
 Android APK using SDL3, the Android NDK, and CMake.
 
-> **State (2026-12-30):** since the game left the CNA engine only the native libraries were built
-> (arm64-v8a and x86_64, NDK r29). No APK was made, installed or played, because the computer had no
-> Android SDK. The last version played on a phone is 0.5.0.
+> **State (2026-12-30):** the debug APK (arm64-v8a and x86_64, NDK r29) builds, and it was played on a
+> virtual phone (x86_64, Android 15): the menu, a mission by touch, the Setup, the background and back,
+> a mission continued after the system ended the game. On a real phone only 0.5.0, the last version on the
+> CNA engine, was played.
 
 ---
 

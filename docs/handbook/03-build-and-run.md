@@ -328,8 +328,9 @@ The game is `libmain.so` with `libSDL3.so` beside it. The data goes into the APK
 app's own storage at the first start (`src/GalaxyEggbert/App/AndroidAssets.cpp`). Release signing uses
 `key.properties` and a keystore, both git-ignored: never commit them.
 
-Since the move off CNA only the two libraries were built (arm64-v8a and x86_64, NDK r29); **no APK
-was made or started**, because the Android SDK was not on the computer.
+The debug APK needs no key. Checked on 2026-12-30 on a virtual phone (x86_64, Android 15): the menu, a
+mission by touch, the background and back, a mission continued after the system ended the game. Not checked on
+a real phone since the move off CNA.
 
 ## CI
 

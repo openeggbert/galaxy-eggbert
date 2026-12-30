@@ -7,8 +7,9 @@
 // with every picture, however long the picture took. And the keys and the mouse come from inside the
 // game's own process, at the picture the script names. Nothing in the game knows of it.
 //
-// SCRIPT_STEPS names the steps (those of tools/qa_live.sh; a second is 60 pictures), SCRIPT_SHOTS the
-// folder for the pictures, written as the window holds them (PPM).
+// SCRIPT_STEPS names the steps: those of tools/qa_live.sh, but a second is 60 pictures and places are those
+// of the 800x480 picture, whatever the window's size. SCRIPT_SHOTS is the folder for the pictures, written
+// as the window holds them (PPM).
 
 #include <X11/Xlib.h>
 #include <X11/extensions/XTest.h>
@@ -19,6 +20,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -207,6 +209,12 @@ namespace
         {
             Window child = 0;
             int rootX = 0, rootY = 0;
+            // The 800x480 picture lies in the middle of the window, as large as it fits.
+            XWindowAttributes a{};
+            XGetWindowAttributes(display_, window_, &a);
+            const double scale = std::min(a.width / 800.0, a.height / 480.0);
+            x = static_cast<int>(std::lround((a.width - 800 * scale) / 2 + x * scale));
+            y = static_cast<int>(std::lround((a.height - 480 * scale) / 2 + y * scale));
             XTranslateCoordinates(display_, window_, DefaultRootWindow(display_), x, y, &rootX, &rootY, &child);
             XTestFakeMotionEvent(display_, -1, rootX, rootY, 0);
             Deliver();

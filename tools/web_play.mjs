@@ -11,11 +11,14 @@
 //     "type abc"          letters and digits, one after another
 //     "click 400 240"     in the page's points
 //     "touch 400 240"     a finger, down and up
+//     "drag 100 380 100 320 2"  a finger from one place to another, kept there for that many seconds
+//     "choose FILE"       the file given when the page next asks for one (a world to import)
 //     "size 1000 600"     makes the page this large
 //     "shot name"         writes name.png
 //     "files /save"       writes the names of the files kept there into the messages
 //     "reload"            loads the page again (what is saved stays)
 //     "lose"  "restore"   takes the graphics away from the page as a browser may, and gives them back
+//     "away"  "back"      goes to another tab of the browser and returns
 //     "speed 5"           counts the pictures drawn in that many seconds
 //     "eval CODE"         JavaScript in the page; its value goes into the messages
 //     "get /a.png"        writes that file of the game's into the output folder
@@ -25,10 +28,10 @@
 //
 // Node from the Emscripten SDK is enough; CHROME names another browser than google-chrome, CHROME_FLAGS
 // other settings than those by which Chrome draws with a Linux computer's graphics card. The sound is off.
-// The messages are in messages.txt; the exit code is 1 when a step failed or the page had an error.
+// What the page downloads (a world exported) goes into the output folder too. The messages are in messages.txt; the exit code is 1 when a step failed or the page had an error.
 
 import { spawn } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -90,6 +93,7 @@ function send(method, params = {}) {
     return new Promise((done, failed) => waiting.set(id, { done, failed }));
 }
 
+let chosenFile; // for the page's next question for a file
 const messages = [];
 let pageErrors = 0;
 function note(text) {
@@ -109,6 +113,9 @@ socket.addEventListener('message', ({ data }) => {
         ++pageErrors;
         const { text, exception } = params.exceptionDetails;
         note(`[page error] ${text} ${exception?.description ?? exception?.value ?? ''}`);
+    } else if (method === 'Page.fileChooserOpened') {
+        note(`the page asks for a file: ${chosenFile ?? 'none given'}`);
+        if (chosenFile) send('DOM.setFileInputFiles', { files: [chosenFile], backendNodeId: params.backendNodeId });
     }
 });
 
@@ -175,6 +182,18 @@ const actions = {
         await sleep(0.15);
         await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     },
+    drag: async (x, y, toX, toY, seconds) => {
+        const at = (across, down) => [{ x: Number(across), y: Number(down) }];
+        await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(x, y) });
+        await sleep(0.1);
+        await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(toX, toY) });
+        await sleep(Number(seconds));
+        await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    },
+    choose: async (...words) => {
+        chosenFile = resolve(words.join(' '));
+        await send('Page.setInterceptFileChooserDialog', { enabled: true });
+    },
     size: (width, height) => send('Emulation.setDeviceMetricsOverride',
         { width: Number(width), height: Number(height), deviceScaleFactor: 1, mobile: false }),
     shot: async name => {
@@ -188,6 +207,11 @@ const actions = {
     },
     lose: () => evaluate(`(window.galaxyLost = Module.canvas.getContext('webgl2').getExtension('WEBGL_lose_context')).loseContext()`),
     restore: () => evaluate('window.galaxyLost.restoreContext()'),
+    away: async () => {
+        const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+        await send('Target.activateTarget', { targetId });
+    },
+    back: () => send('Page.bringToFront'),
     speed: async seconds => {
         const pictures = await evaluate(`new Promise(done => {
             const times = [], end = performance.now() + ${Number(seconds) * 1000};
@@ -209,6 +233,7 @@ let failed = false;
 try {
     await send('Runtime.enable');
     await send('Page.enable');
+    await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: resolve(output) });
     await actions.size(800, 480);
     // The page's Module, as it is set, gets the arguments and the environment.
     const args = JSON.stringify(process.env.GAME_ARGS?.split(' ') ?? []);
@@ -241,5 +266,7 @@ try {
     await gone;
     server.close();
     rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    // The browser's own downloads, cut off by its end.
+    for (const name of readdirSync(output)) if (name.endsWith('.crdownload')) rmSync(join(output, name));
 }
 process.exit(failed || pageErrors > 0 ? 1 : 0);
