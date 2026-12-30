@@ -104,12 +104,12 @@ if(GE_XVFB_RUN AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_test(NAME VerifyDemoReplays
              COMMAND "${PROJECT_SOURCE_DIR}/tools/verify_demos.sh" "${PROJECT_BINARY_DIR}")
     set_tests_properties(VerifyDemoReplays PROPERTIES
-        ENVIRONMENT "DEMO_RUN=${PROJECT_BINARY_DIR}/verify-demos")
+        ENVIRONMENT "DEMO_RUN=${PROJECT_BINARY_DIR}/verify-demos;LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/leaks-of-others.txt")
     # A death plays its sound once (lava, saw, spike trap of world 999).
     add_test(NAME VerifyDeathSounds
              COMMAND "${PROJECT_SOURCE_DIR}/tools/verify_death_sounds.sh" "${PROJECT_BINARY_DIR}")
     set_tests_properties(VerifyDeathSounds PROPERTIES
-        ENVIRONMENT "DEATH_RUN=${PROJECT_BINARY_DIR}/verify-death-sounds")
+        ENVIRONMENT "DEATH_RUN=${PROJECT_BINARY_DIR}/verify-death-sounds;LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/leaks-of-others.txt")
 endif()
 
 # --- GoogleTest -----------------------------------------------------------------------------------

@@ -1,0 +1,24 @@
+# The loading picture, the main menu with its title scene, the controls' help, the players, the languages.
+# ignore: 505,342,120,52
+sleep 1
+shot loading
+sleep 8
+shot menu
+sleep 3
+shot menu-later
+key F1
+sleep 0.5
+shot controls
+key Escape
+sleep 0.5
+click 55 270
+sleep 0.5
+shot player-b
+click 165 109
+sleep 1
+shot languages
+key Escape
+sleep 1
+click 75 109
+sleep 2
+shot help

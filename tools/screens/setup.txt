@@ -1,0 +1,36 @@
+# The Setup: as it opens, then switches changed, the 3D effects, and the menu with them.
+# ignore: 505,342,120,52
+sleep 9
+click 55 425
+sleep 2
+shot setup
+click 60 130
+sleep 0.5
+shot after-1
+click 60 190
+sleep 0.5
+shot after-2
+click 60 250
+sleep 0.5
+shot after-3
+click 60 310
+sleep 0.5
+shot after-4
+click 460 310
+sleep 0.5
+shot after-5
+click 460 370
+sleep 0.5
+shot after-6
+click 460 250
+sleep 0.5
+shot after-7
+click 480 397
+sleep 1
+shot effects-low
+click 480 397
+sleep 1
+shot effects-medium
+click 660 397
+sleep 2
+shot back-in-menu

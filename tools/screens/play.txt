@@ -1,0 +1,34 @@
+# In a mission: the start, walking, jumping, first person, the pause and its Setup.
+# game: --mission 11
+sleep 1
+shot start
+sleep 2
+shot stands
+keydown Up
+sleep 1
+shot walks
+keyup Up
+keydown Left
+sleep 0.5
+keyup Left
+keydown Control_L
+sleep 0.3
+shot jumps
+keyup Control_L
+sleep 1
+key F3
+sleep 0.5
+shot first-person
+key F3
+sleep 0.5
+key F1
+sleep 0.5
+shot controls
+key F1
+sleep 0.5
+key Escape
+sleep 2
+shot pause
+key Escape
+sleep 2
+shot goes-on

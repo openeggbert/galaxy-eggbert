@@ -121,6 +121,22 @@ first pictures, where things not yet prepared show. Keep a copy of the old `Gala
 of its own as `<old build>`. `AUTOPLAY_CARD=1` draws on the graphics card, without it llvmpipe does (much
 slower). The CNA version was replaced under this check ([visual-parity.md](../migration/visual-parity.md)).
 
+Menus, the HUD, the pause and the editor are compared by
+
+```bash
+GALAXY_GRAPHICS=gl33 python3 tools/compare_screens.py <old build> build --size 1280x720
+```
+
+It goes through the steps in `tools/screens/` (keys, clicks, `shot <name>`) with both programs. Their clock
+stands still between two pictures (`tools/scripted_player.cpp`), so both show the same moment, and what
+the window holds is compared. Add a file of steps for a new screen.
+
+## Errors in memory
+
+The preset `linux-asan` builds with AddressSanitizer and UndefinedBehaviorSanitizer; `ctest --preset
+linux-asan` runs everything with them, the demos too. `tests/leaks-of-others.txt` names what a graphics driver
+never gives back.
+
 ## Autoplay playthroughs
 
 A script plays a mission through, tick for tick, against the real game.

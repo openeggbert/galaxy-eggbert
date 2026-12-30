@@ -1,0 +1,3 @@
+# For LeakSanitizer (LSAN_OPTIONS=suppressions=<this file>): what is never given back outside the game.
+# Mesa's GLX keeps its list of framebuffer configurations until the program ends.
+leak:libGLX_mesa.so

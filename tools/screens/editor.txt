@@ -1,0 +1,34 @@
+# The 3D editor: its worlds, a new one, blocks placed, the camera moved, the palette.
+sleep 9
+click 710 200
+sleep 3
+shot worlds
+click 72 258
+sleep 4
+shot new-world
+click 400 330
+sleep 1
+shot placed
+move 300 300
+sleep 0.5
+shot aim
+keydown Up
+sleep 1
+keyup Up
+sleep 0.5
+shot moved
+click 40 60
+sleep 1
+shot palette-1
+click 40 120
+sleep 1
+shot palette-2
+click 40 200
+sleep 1
+shot palette-3
+click 722 450
+sleep 4
+shot playtest
+key Escape
+sleep 2
+shot pause

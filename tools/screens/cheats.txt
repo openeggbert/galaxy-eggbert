@@ -1,0 +1,36 @@
+# What the cheats draw over the world, and the lost and won screens.
+# game: --mission 12
+sleep 2
+type help
+sleep 1
+shot cheat-help
+key Escape
+sleep 1
+type compass
+sleep 1
+shot compass
+type xray
+sleep 1
+shot xray
+type hitbox
+sleep 1
+shot hitbox
+type trail
+keydown Up
+sleep 1
+keyup Up
+shot trail
+type ids
+sleep 1
+shot ids
+type chunks
+sleep 1
+shot chunks
+key F12
+sleep 1
+shot cheat-menu
+key F12
+sleep 1
+type quicklollipop
+sleep 1
+shot after

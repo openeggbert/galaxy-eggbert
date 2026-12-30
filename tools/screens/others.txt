@@ -1,0 +1,15 @@
+# The main menu's other screens: demos, galaxy, the network game.
+# ignore: 505,342,120,52
+sleep 9
+click 605 42
+sleep 2
+shot demos
+key Escape
+sleep 2
+shot menu
+click 605 109
+sleep 3
+shot galaxy
+key Escape
+sleep 2
+shot after-galaxy

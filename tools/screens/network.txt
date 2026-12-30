@@ -1,0 +1,7 @@
+# The network game's screens, without another player.
+sleep 9
+click 210 425
+sleep 3
+shot multiplayer
+key Escape
+sleep 2
