@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 
 namespace GalaxyEggbert::Game
 {
@@ -3563,7 +3564,9 @@ namespace GalaxyEggbert::Game
                 // anywhere else in this engine; a small deterministic
                 // stand-in seeded by the tick counter is used instead,
                 // since only cosmetic jitter (not gameplay) depends on it.
-                pointX = static_cast<float>(((pollutionTick_ * 1103515245 + 12345) / 65536) % 21 - 10);
+                // Without a sign while it multiplies: the product runs over 32 bits and is meant to.
+                const std::uint32_t scrambled = static_cast<std::uint32_t>(pollutionTick_) * 1103515245u + 12345u;
+                pointX = static_cast<float>(static_cast<std::int32_t>(scrambled) / 65536 % 21 - 10);
                 pointY = 22.0f;
             }
             else
