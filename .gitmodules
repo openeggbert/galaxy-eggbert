@@ -1,0 +1,11 @@
+[submodule "third_party/meta-gl"]
+	path = third_party/meta-gl
+	url = https://github.com/libcna/meta-gl
+[submodule "third_party/SDL"]
+	path = third_party/SDL
+	url = https://github.com/libsdl-org/SDL
+	shallow = true
+[submodule "third_party/SDL_mixer"]
+	path = third_party/SDL_mixer
+	url = https://github.com/libsdl-org/SDL_mixer
+	shallow = true
