@@ -4,6 +4,7 @@
 // not a public interface. Moved from GalaxyEggbertGame.cpp's anonymous namespaces.
 
 #include "GalaxyEggbertGame.hpp"
+#include "BuildStamp.hpp"
 #include "GameInternal.hpp"
 
 #include <GalaxyEggbert/Input/InputDevices.hpp>
@@ -81,7 +82,7 @@ namespace GalaxyEggbert::App::detail
             // Function-local static: even a failed read is attempted only once per process.
             static const std::string build = []
             {
-                std::string result = __DATE__ " " __TIME__;
+                std::string result = std::string(__DATE__ " " __TIME__ " ") + BuildStampText();
                 std::filesystem::path executable;
 #if defined(__linux__) && !defined(__ANDROID__) && !defined(__EMSCRIPTEN__)
                 executable = "/proc/self/exe";

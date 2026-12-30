@@ -126,7 +126,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--allow", type=int, default=0)
     parser.add_argument("--timeout", type=int, default=1200)
-    options = parser.parse_args()
+    options = parser.parse_intermixed_args()
     options.name = "%s-%dx%d" % (options.level or "default", *options.size)
     options.out.mkdir(parents=True, exist_ok=True)
     for source, more in (("fixed_random_device", []), ("scripted_player", ["-lX11", "-lXtst"])):
