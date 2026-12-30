@@ -1,5 +1,7 @@
 # missing.md — known reuse misses
 
+> History (July 2026), from the time of the CNA engine; the lesson stands.
+
 Tracks cases where `GalaxyEggbertCNA` re-derived a problem that engine-independent code in this
 repository had already solved. Kept separate from `NEXT.md` as a quick-scan list of this recurring
 pattern. The retired pre-CNA implementation mentioned by the original incident remains available

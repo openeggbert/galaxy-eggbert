@@ -6,6 +6,10 @@ does not modify those repositories unless a task explicitly scopes them in, so e
 what was observed, how to reproduce it, and how Galaxy Eggbert works around it until it is fixed
 upstream.
 
+Since December 2026 the game no longer uses CNA, cna-engine, easy-gl and sharp-runtime: UB-001 to UB-014
+are history. New entries are about what is in `third_party/` (MetaGL, SDL3, SDL3_mixer, ENet) and the data
+repositories.
+
 Add new entries at the end with the next `UB-NNN` number. When an entry is fixed upstream, keep
 it and add the fixing commit; remove the workaround only after re-verifying.
 

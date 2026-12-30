@@ -4,6 +4,11 @@ What in this repository was produced with AI, which assets are generated, which 
 what derives from the original game, and under which licences. Taken at HEAD `114a4d66`
 (2026-11-07, 1723 commits).
 
+> **Changed since (2026-12-30).** The game left CNA, cna-engine, easy-gl and sharp-runtime for code of its own,
+> written by an AI agent for the owner ([the record](../migration/README.md)). `third-party.md` is
+> brought up to date, and so is question 6 in `licences.md`. The rest of these files, the counts and the
+> paths in them (`src/GalaxyEggbertCNA/` is `src/GalaxyEggbert/App/` now) are the inventory of 2026-11-07.
+
 **This is an inventory with evidence, not legal advice.** Where a licence question needs the owner's
 or a lawyer's decision, the documents state the question and the facts and do not decide it. Where the
 repository holds no record, they say "cannot be determined from the repository".
@@ -110,8 +115,8 @@ Detail and facts for each are in `licences.md` section 3. None is answered in th
    how Mobile Eggbert itself derives from the original?
 5. In whose name and on what basis is GPLv3 granted for the AI-authored code, generators and generated
    data, which derive in part from third-party inputs?
-6. Can a binary that links CNA (Ms-PL) be distributed under GPLv3, and which notices must the bundle
-   carry?
+6. Is any of the code written after CNA's (Ms-PL) a derived work, and may it then be under GPLv3? (Until
+   0.5.0: can a binary that links CNA be?)
 7. "GPLv3 only" or "or later", and should files or the README name the copyright holder?
 8. The Fox placeholder: keep, replace, or attribute (CC BY 4.0 for rig and animation)?
 9. Is `web/LICENSE` (MIT) inside the GPLv3 repository intended, and who wrote the website text?

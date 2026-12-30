@@ -11,8 +11,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the
 
 ### Changed
 
+- The game no longer uses the CNA engine: it is plain C++23 of its own over SDL3 and OpenGL ES 3.0, with
+  the same pictures, rules, saved games, recordings and worlds. It plays network games with 0.5.0 and
+  older.
+- The Windows version is one program file without DLLs. The Linux one asks for OpenGL ES 3.0 and takes
+  desktop OpenGL 3.3 when there is none; `GALAXY_GRAPHICS=gl33` chooses the latter.
+- The web page follows the size of its window and starts without the black border.
 - On a touch screen (phones, tablets) the cheats' help shows its words in large letters on more
   pages (eight instead of two); a computer keeps the two pages.
+
+### Removed
+
+- Internet games through a cna-gamer-services-server: its client was part of CNA. Games on the local
+  network, by an address and over ZeroTier stay.
+- F9 and F10 no longer lose the graphics context on purpose (a debugging aid of CNA's).
 
 ## [0.5.0] — 2026-11-14
 

@@ -6,6 +6,9 @@ constraints (faithful remake, `../mobile-eggbert` never modified, no copied code
 guards for engine differences). Choosing this direction is the project owner's call — this document
 commits to nothing; it only proposes._
 
+> **History.** The names of engines in this file (Simple3D, Easy3D, CNA) are of its time. How the world is
+> drawn today: `docs/handbook/02-architecture.md`, *Rendering pipeline in outline*.
+
 > **Status (2026-11-09):** Phases 1-2 are done as **one** renderer, by the owner's decision (no
 > second renderer): `SceneFrame` (a draw list, `src/GalaxyEggbert/Game/SceneFrame.hpp`) built by
 > `GalaxyEggbertGameScene.cpp`, drawn by `WorldRenderer`, byte-equal to the code before. Phase 4's

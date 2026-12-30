@@ -6,21 +6,19 @@ edits, commits or pushes by themselves; where they seem to differ from the polic
 ## Current direction lock
 
 Galaxy Eggbert is a faithful 3D remake of `mobile-eggbert` / *Speedy Blupi*. The sole game target
-is `GalaxyEggbertCNA`: CNA is the engine/API surface, and cna-engine's strict modules
-(`CnaEngine::Core`, `CnaEngine::Graphics` -- camera, mesh builder, GPU meshes, texture regions; XNA
-4.0 types only) are the helpers beside it. They must not hide CNA: game code calls CNA directly.
-cna-engine replaced the former helper library easy-3d on 2026-10-20 (`NEXT.md` §3, frozen history).
+is `GalaxyEggbert`: C++23 over SDL3, SDL3_mixer, ENet and MetaGL (git submodules in `third_party/`),
+without an engine. The owner decided it in December 2026 and it replaced CNA, cna-engine, easy-gl and
+sharp-runtime (`docs/migration/`). Do not bring them back, put another engine or an XNA-like layer in
+their place, or add a library without the owner's approval.
 
-The retired pre-CNA implementation was removed from the live tree on 2026-07-25 after playable
-parity and explicit user approval (`E3D-MIG-110..112`, `CLEANUP-S3D-001`). Its last state is
-recoverable at git commit `4afd53e`. Do not resurrect that dependency path or add alternate engine
-targets.
+Earlier states are in git: 0.5.0 on CNA at the tag `v0.5.0`, the one before CNA at `4afd53e`.
 
-Read `CURRENT.md` first for verified current state, `handoff.md` for where work stands, commands
-and how to continue, and `plans/GALAXY_EGGBERT_COMPLETION.md` for the active completion plan
+Read `CURRENT.md` first for verified current state, `docs/handbook/` for how the project works,
+`docs/migration/handover.md` for what the move off CNA left open, `handoff.md` for the log of the work
+before it, and `plans/GALAXY_EGGBERT_COMPLETION.md` for the active completion plan
 (direction, art fidelity, inventories, milestones); `plan.md` is the historical log and detailed
 task inventory. `NEXT.md` is obsolete (frozen history since
-2026-10-24); do not add to it. `easy3d.md` is the historical migration analysis, not current build
+2026-10-24); do not add to it. `easy3d.md` is an older migration's analysis, not current build
 guidance.
 
 ## Faithful-remake rules
@@ -54,26 +52,28 @@ guidance.
 
 ## Repository boundaries
 
-- Do not modify sibling repositories (`../cna`, `../cna-engine`, `../easy-gl`, `../sharp-runtime`,
-  `../meta-gl`, `../mobile-eggbert`) unless the user explicitly scopes that repository into the
-  task.
+- Do not modify `../mobile-eggbert`, any other repository beside this one, or anything in
+  `third_party/`, unless the user explicitly scopes it into the task.
 - Keep `InteractionSystem` free of controller, camera, and graphics dependencies.
 - Keep engine-independent world data under `include/GalaxyEggbert/` and
   `src/GalaxyEggbert/Worlds/`.
-- Avoid backend-specific branches in game logic. `GalaxyEggbertCNA` speaks CNA directly.
+- OpenGL is called in `src/GalaxyEggbert/Render/` only, always through MetaGL; SDL in `Platform/`, `Input/`,
+  `Audio/`, `App/` and `Render/Image.cpp`. No branches on the OpenGL variant in game logic.
 - Reuse existing engine-independent code and verification tests before re-deriving math or
   reference behavior; see `missing.md`.
 
 ## Source layout
 
-- `src/GalaxyEggbertCNA/` — thin CNA application host (`GalaxyEggbertGame`) and platform wiring.
-  `GalaxyEggbertGame` is split by topic: `GalaxyEggbertGame.cpp` (constructor, input, vehicles,
-  sounds, cheats), `...Load.cpp`, `...Demo.cpp`, `...Missions.cpp`, `...Update.cpp` (UpdateTick and its steps:
+- `src/GalaxyEggbert/App/` — the program: `main.cpp` and `GalaxyEggbertGame`, split by topic:
+  `GalaxyEggbertGame.cpp` (constructor, vehicles, sounds, cheats), `...Loop.cpp` (the loop and its
+  clock), `...Net.cpp` (the network game), `...Load.cpp`, `...Demo.cpp`, `...Missions.cpp`, `...Update.cpp` (UpdateTick and its steps:
   UpdateTickScreens/UpdateScreenPlay, UpdateTickWorld, UpdateTickActions, UpdateTickEvents,
   UpdateTickCamera),
   `...Scene.cpp` (the SceneFrame: what the world draws), `...Draw.cpp` (the frame); shared
   file-local helpers in `GameHelpers.hpp`/`GameInternal.hpp`. The world is drawn by
   `src/GalaxyEggbert/Game/WorldRenderer` from the SceneFrame (renderers.md).
+- `src/GalaxyEggbert/{Math,Platform,Render,Input,Audio,Assets,Net}/` — what the game stands on
+  (`docs/handbook/02-architecture.md`).
 - `include/GalaxyEggbert/`, `src/GalaxyEggbert/Worlds/` — engine-independent world/data model.
 - `include/GalaxyEggbert/BlockDefinitionRegistry.hpp` — authoritative backend-independent voxel
   definition table; render/collision/gameplay consumers must not duplicate its classifications.
@@ -92,22 +92,20 @@ guidance.
 
 The owner normally builds and runs the tests; build only when the owner asks for it. Then use at
 most four parallel compile jobs (the owner, 2026-11-12), the shared ccache and the build tree
-`build-cna-opengl3/`. Configure that tree only when it does not exist yet or is broken, as
-`docs/handbook/03-build-and-run.md` (*Linux desktop*) describes:
+`build/`. Configure that tree only when it does not exist yet or is broken, as
+`docs/handbook/03-build-and-run.md` describes:
 
 ```bash
 export CCACHE_DIR=/rv/cnaccache CCACHE_BASEDIR=/rv
-cmake --build build-cna-opengl3 --target GalaxyEggbertCNA --parallel 4
-ctest --test-dir build-cna-opengl3 -j4 --output-on-failure
+cmake --build build --target GalaxyEggbert --parallel 4
+ctest --test-dir build -j4 --output-on-failure
 ```
 
-Every test is expected to pass; `easy-gl-resource-smoke-tests` was quarantined until 2026-10-23
-(fixed in easy-gl `0b46d35`, part of the pinned v0.1.1), so a failure there is a real signal now.
-Run the game from its build directory because runtime asset paths are relative:
+Every test is expected to pass. Run the game from its build directory because runtime asset paths are relative:
 
 ```bash
-cd build-cna-opengl3
-./GalaxyEggbert          # the target GalaxyEggbertCNA builds the file GalaxyEggbert
+cd build
+./GalaxyEggbert
 ```
 
 For risky rendering/editor changes, add or update a pure-logic verifier when possible and perform

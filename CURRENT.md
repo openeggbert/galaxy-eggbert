@@ -1,22 +1,17 @@
 # Galaxy Eggbert — Current Truth
 
-_Last verified: 2026-11-09 (native build, 117/117 CTest including the ten main-menu demo replays, live
-and web checks of galaxy and demo sharing and of xnjttjpo's kept edits on the web,
-golden frames equal to tests/golden (2026-11-09; the trace 2026-11-08), live checks of demo recording, xnjttjpo
-and the players' galaxies (with delete/restore and Continue in a galaxy, 2026-11-09), controls/HUD/water checks and mission 051 with the resume self-test). The all-78-playthrough baseline remains
-2026-11-06 (play pass 33: 77 replays equal). The Web/Emscripten build was verified
-2026-11-09 in headless Chrome (demos, recording, galaxy, xnjttjpo, persistence over a reload); the whole-campaign run
-remains the 2026-10-27 verification. Update this file
-whenever a change alters the current state, a known limitation, a supported build, or the actionable
-backlog. Keep historical detail in `plan.md` (and the frozen `NEXT.md`), where work stands in
-`handoff.md`, the active plan in `plans/GALAXY_EGGBERT_COMPLETION.md`._
+_The game as such: last verified 2026-11-14, release 0.5.0. Its program: moved from the CNA engine to
+native C++23 in December 2026 and compared with 0.5.0's source then; what was run with which result is in
+[docs/migration/verification.md](docs/migration/verification.md). Update this file whenever a change
+alters the current state, a known limitation, a supported build, or the open work. Entries below that name
+CNA, cna-engine or `build-cna-opengl3` describe checks made before the move._
 
 ## What this project is
 
 Galaxy Eggbert is a faithful 3D remake of `mobile-eggbert` / *Speedy Blupi*. The sole game target
-is **`GalaxyEggbertCNA`**, built directly on CNA with cna-engine's strict modules as helpers (easy-3d
-until 2026-10-20). The retired pre-CNA implementation was removed from the live tree on 2026-07-25
-and remains available in git history at commit `4afd53e`.
+is **`GalaxyEggbert`**: C++23 over SDL3, SDL3_mixer, ENet and MetaGL (OpenGL ES 3.0, desktop OpenGL 3.3,
+WebGL 2), without an engine. Earlier versions are in git: 0.5.0 on CNA at the tag `v0.5.0`, the one
+before CNA at commit `4afd53e`.
 
 The in-game 3D world editor is the one approved exception to the faithful-remake rule: it may add
 content-authoring UX, but not new gameplay mechanics.
@@ -584,32 +579,22 @@ content-authoring UX, but not new gameplay mechanics.
   thumbnails, save and play-test loop, unsaved-change protection, correctly sourced BigDecor
   scenery, a visible/Escape return from the editor browser to the main menu, and a backend-neutral
   `GalaxyEggbert::Editor` namespace/source tree without legacy `GE` prefixes on editor components.
-- Linux native uses CNA's current OpenGL-family renderer identities. Windows packaging support
-  stages SDL3 and MinGW thread runtime DLLs while statically linking GCC/C++, but the current
-  `SDL_GPU` path still needs a fresh build and live 3D verification. The Web/Emscripten build uses
-  `WEBGL2`; it is manually verified rather than part of CI or a release pipeline.
-- Linux provides a reproducible `GalaxyEggbert-linux-x86_64.tar.gz` runtime bundle through
-  CMake's `package` target. It contains source-tracked assets and bundled SDL libraries; actual
-  desktop launch remains a host-environment check, not a CI/release gate.
-- GitHub Actions CI builds and tests the CNA target from a clean sibling-checkout layout. It excludes
-  one known, unrelated `easy-gl` test failure.
+- Linux, Windows (built on Linux) and the web have CMake presets and packages; Android has its Gradle
+  project ([docs/handbook/03-build-and-run.md](docs/handbook/03-build-and-run.md)). CI builds and tests the
+  Linux version.
 
 ## Verification baseline
 
-The current source and CI use published CNA `594eb28dc` (optional KeyDownEXT), including
-`ee3235984` (UB-009 mip recovery). The native local checks used that exact checkout.
-
-As of the date above, rebuilding, testing, and live-running the current source succeeds for the
-verified native and WebGL 2 configurations:
-
-| Build | Result |
+| What | State (2026-12-30) |
 |---|---|
-| `build-cna-opengl3` (`OPENGL33`) | Build succeeds; 93/93 CTest cases pass with the then-quarantined `easy-gl-resource-smoke-tests` excluded; normal startup and the three-frame golden capture run successfully under Xvfb (2026-10-17, before cna-engine; on 2026-10-20 an `OPENGL33` build on cna-engine ran the menus and the editor under Xvfb) |
-| `OPENGLES3` on cna-engine (2026-10-20) | 93/93 CTest cases pass; golden frames, behavioral trace and startup screenshots byte-identical to the easy-3d build under Xvfb and on the GPU (`NEXT.md` §3, "Moved from easy-3d to cna-engine") |
-| `build-cna-webgl2` (`WEBGL2`) | Emscripten Release build of 2026-11-02 late night (`GalaxyEggbert.{html,js,wasm,data}`, the data pack with the gallery world998, the drip, switch, conveyor and glue models, the re-exported clay bridge, the teleporters' four-sided plates and the Wave E worlds of that night); headless Chrome under Xvfb (SwiftShader WebGL 2, driven over DevTools) loads `world001`, the object models and 93/93 sound channels and draws the gamer-select menu over the title scene with no exception in the console (CNA + cna-engine of that day) |
+| Linux, OpenGL 3.3 and OpenGL ES 3.0 | the maintained, playable version; all tests pass, golden pictures and trace as in 0.5.0, every world's playthrough compared with it |
+| Web, WebGL 2 | built, played and compared in a headless Chrome |
+| Windows | built on Linux, tests, pictures and network games in Wine; never on a real Windows |
+| Android | the native libraries build; no APK was made or run since the move |
+| macOS, iOS | nothing exists |
 
-The deterministic golden-frame and behavioral-trace harnesses are manual `xvfb-run` checks, not
-default CTest cases. Full commands and sibling-repository pins live in `handoff.md`.
+The details, and everything that was not run, are in
+[docs/migration/verification.md](docs/migration/verification.md).
 
 ## Known limitations
 
@@ -640,18 +625,20 @@ default CTest cases. Full commands and sibling-repository pins live in `handoff.
   moving object (projectiles too) and the particles between the 60 steps a second
   (`GALAXY_INTERP_TRACE` shows it per frame). The sun's shadow reaches 160 blocks ahead of the camera (the far
   cascade drawn every third frame); the procedural materials are Ray Dream's colours and parameters over a value noise,
-  not its own noise; skinned models above 56 bones (none today) would be drawn by the stock effect. The shaders, the shadow map and the glow need GLSL source (`ShaderEffect`) and
-  render targets: OPENGL33 and WEBGL2 checked, Android (OPENGLES3) not run; where they do not
-  compile they are left out by themselves (no ambient occlusion either) and the fog, soft shadows
-  and particles remain.
-- The current Windows `SDL_GPU` path has not yet had a fresh cross-build and live 3D run; do not
-  call Windows supported until both pass.
+  not its own noise; skinned models above 56 bones (none today) would be drawn by the standard material. A shader that
+  does not compile on some device is left out by itself (without it no ambient occlusion either) and the
+  fog, soft shadows and particles remain; not seen on any device yet.
+- No internet play through a server: 0.5.0 had it by way of CNA
+  ([docs/migration/dependency-migration.md](docs/migration/dependency-migration.md)). Local network, an
+  address and ZeroTier work.
 - Editor text is deliberately limited to functional readouts/notices (XYZ coordinates, background
   ids, and the temporary not-implemented message); the main tool palette remains icon-driven.
 - Intermittent window-focus/input loss has occurred under Xvfb/live verification. It has not been
   reproduced as a Galaxy Eggbert code defect.
 
 ## Open work, in priority classes
+
+What the move off CNA left open is in [docs/migration/handover.md](docs/migration/handover.md).
 
 _Brought in line with the release audit (`plans/audit/release_audit.md`, 2026-11-06) and the
 fidelity audit's waves (`plans/GALAXY_EGGBERT_FIDELITY_AUDIT.md` §3) on 2026-11-09. The fidelity
@@ -677,8 +664,8 @@ BD-0119) are done too. What is left:_
   (2026-11-11).
 - A physical gamepad on the desktop and a desktop touch screen: verified with an SDL virtual
   gamepad only (the phone's touch screen works).
-- Windows: the `SDL_GPU` path has had no fresh cross-build or live 3D run; not supported until both
-  pass.
+- Windows itself: only Wine was at hand.
+- Android since the move off CNA: an APK needs the Android SDK, a check needs a phone.
 
 ### Decided, kept as they are
 
@@ -701,17 +688,19 @@ BD-0119) are done too. What is left:_
 - Do not invent gameplay mechanics; confirm every gameplay feature against the reference first.
 - Keep `InteractionSystem` independent of `BlupiController`, camera, and graphics. Use its
   established event/request boundary for cross-system behavior.
-- Keep the engine-agnostic `include/GalaxyEggbert/` world/data model free of CNA/cna-engine dependencies.
+- Keep the engine-agnostic `include/GalaxyEggbert/` world/data model free of graphics, sound and SDL.
 
 ## Document ownership
 
 | Document | Use it for |
 |---|---|
 | `CURRENT.md` | Current status, tested baseline, active limitations, and actionable work |
-| `handoff.md` | Where work stands, what to run next, commands, sibling pins, gotchas; updated after every task |
+| `handoff.md` | Where work stands, what to run next, commands, gotchas; a log, newest first |
 | `NEXT.md` | Obsolete since 2026-10-24: frozen chronological write-ups and architecture notes up to then |
 | `plan.md` | Historical implementation log, research evidence, and the complete task inventory |
 | `README.md` | Project introduction and onboarding; it links here for current status |
+| `docs/handbook/` | How the project works, for a person who wants to change it |
+| `docs/migration/` | The move from CNA to native C++23: what was compared, what is open |
 
 When an entry here conflicts with old prose elsewhere, treat this file as the status source and
 correct the stale document in the same change when practical.

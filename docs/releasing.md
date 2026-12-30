@@ -1,11 +1,13 @@
 # Versioning and releasing Galaxy Eggbert
 
+> The workflow and the scripts were rewritten in December 2026, when the game left the CNA engine. The
+> scripts were run by hand on Linux; **the workflow has not run on GitHub since**. Make a dry run first.
+
 *Current release: 0.5.0 (2026-11-14), tag `v0.5.0`, published as a GitHub release of
 openeggbert/galaxy-eggbert with its Windows, Linux, Android and web packages (0.4.1 on 2026-11-12,
 0.2.0-0.4.0 the same day, 0.1.0-0.1.3 on 2026-11-11).*
 
-Galaxy Eggbert follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), set up
-after CNA's own scheme (`../cna/docs/releasing.md`): the version is decided in one place,
+Galaxy Eggbert follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html): the version is decided in one place,
 everything else derives from it, and a release is a reviewed commit with an annotated tag and a
 `CHANGELOG.md` entry.
 
@@ -19,7 +21,7 @@ In exactly **one** place, the first line of `VERSION.txt` at the repository's ro
 ```
 
 No leading `v` (only the Git tag carries one). The root `CMakeLists.txt` reads the file before
-`project()`, refuses anything that is not a Semantic Versioning number, and splits it as CNA does:
+`project()`, refuses anything that is not a Semantic Versioning number, and splits it:
 the numeric part goes to `project(GalaxyEggbert VERSION …)`, the pre-release identifier to
 `GALAXY_EGGBERT_VERSION_PRERELEASE`, and `GALAXY_EGGBERT_VERSION_STRING` is the whole spelling.
 Changing `VERSION.txt` reconfigures the build by itself.
@@ -37,10 +39,9 @@ Maintained by hand on a version change: `CHANGELOG.md` and `packaging/RELEASE_NO
 ## The build's date and time
 
 Under the version, the main menu shows when the build was made, `YYYY-MM-DD HH:MM` in the build
-machine's local time (`GalaxyEggbert::CNA::BuildStampText()`, `src/GalaxyEggbertCNA/BuildStamp.hpp`).
+machine's local time (`BuildStampText()`, `src/GalaxyEggbert/App/BuildStamp.hpp`).
 `cmake/BuildStamp.cmake` writes its source again only when something the game is linked from
-changed: one of its sources, a header under `include/` or `src/`, or a library of its link closure
-(CNA's modules, sharp-runtime, cna-engine, easy-gl, meta-gl). A build that changes nothing keeps the
+changed: one of its sources, a header under `include/` or `src/`, or a library it links. A build that changes nothing keeps the
 stamp and does not relink the game; `SOURCE_DATE_EPOCH`, when set, gives the stamp instead of the
 clock.
 
@@ -51,7 +52,6 @@ clock.
 - **Android's `versionCode`** (`android/app/build.gradle`, 1 today): an integer the store and
   the phone compare; it must grow with every published APK, independently of the version's
   spelling.
-- **CNA's version** (0.2.0 today): the framework's own, in `CNA/Version.hpp`.
 
 ## Pre-1.0 policy
 
@@ -109,25 +109,19 @@ The jobs check:
 - **Metadata:** tag = `v` + VERSION.txt, a dated changelog heading, release notes naming the
   version, and Android's versionCode greater than the preceding `v*` tag. Dry runs check the
   version, changelog and notes without comparing tags.
-- **Linux:** Release/OPENGL33 on Debian 13 (the FFmpeg 7 ABI), every target built and every CTest
-  run, then the unpacked archive started under Xvfb/Mesa from a read-only directory as an
+- **Linux:** a Release build on Debian 13, every target built and every CTest run, then the unpacked archive started under Xvfb/Mesa from a read-only directory as an
   unprivileged user. It must still run after 40 seconds and log Greek selected from `el_GR.UTF-8`.
-- **Windows:** Debian 13's MinGW cross-build, hash-verified Windows libcurl, then the executable's
-  and every bundled DLL's imports checked against the bundle and an explicit system-DLL list.
-  This job does not run wine.
-- **Web:** emsdk 6.0.9, Release/WEBGL2 with the local build's WasmFS and single-threaded options;
-  tests, Draco and optional Devices/CNAExt modules disabled, vendored SDL bootstrapped on the
-  runner. The zip must contain nonempty HTML, JS, WASM, data and `Content/music`.
+- **Windows:** Debian 13's MinGW cross-build, then the program's imports checked against an explicit list
+  of Windows' own DLLs. This job does not run Wine.
+- **Web:** emsdk 7.0.5, the `web` preset without tests. The zip must contain nonempty HTML, JS, WASM, data and `Content/music`.
 - **Android:** Temurin JDK 21, NDK 29.0.14206865, CMake 4.1.2, signed arm64 APK. `apksigner` must
   verify the release certificate SHA-256
   `4cb06914c5c08f8a207e9cc4fe39ae8f754daf104d9af60fdc48ec51d22a8baf`, and `aapt` must report
   VERSION.txt as versionName.
 
 All packages use the checked commit's time for `SOURCE_DATE_EPOCH` and `TZ=Europe/Prague`, so
-their menu stamps agree. ccache, CNA's platform SDL prebuilts (keyed on both SDL submodule
-commits), emsdk, the Windows curl archive and Gradle are cached. The siblings' pins live once in
-`.github/actions/checkout-siblings/action.yml`, shared with the ordinary CNA CI; continue updating
-them with `tools/ci_pin_siblings.py` after local verification.
+their menu stamps agree. ccache, emsdk and Gradle are cached. The libraries are the git submodules, at
+the commits the tagged revision names.
 
 Re-run failed jobs from the Actions run after fixing a transient failure or adding missing
 secrets. Once all package jobs pass, publishing calculates their checksums. If the release
@@ -205,14 +199,14 @@ if its push used `GITHUB_TOKEN`. Rerunning the release's sites job is safe after
 2. **The changelog.** Move what is under `## [Unreleased]` in `CHANGELOG.md` into
    `## [x.y.z] — YYYY-MM-DD`, add its link at the bottom, and update
    `packaging/RELEASE_NOTES.md`.
-3. **For the manual fallback, build and test** in the existing Release trees (`../CLAUDE.md`: reuse
-   them, at most six jobs), then make the packages into one `<out-dir>` (e.g. `build-probe/release/<version>`), the
+3. **For the manual fallback, build and test** in the existing Release trees (at
+   most four jobs), then make the packages into one `<out-dir>` (e.g. `build-probe/release/<version>`), the
    zips first so that the checksums cover them:
 
    ```bash
-   tools/release/make_windows_zip.sh build-probe/windows <out-dir>      # MinGW cross-build, WINDOWS.md
-   tools/release/make_web_zip.sh build-cna-webgl2 <out-dir>             # Emscripten build
-   tools/release/make_release.sh build-cna-opengl3 <out-dir> [--no-android]   # Linux, APK, notes, SHA256SUMS
+   tools/release/make_windows_zip.sh build-windows <out-dir>     # MinGW cross-build, WINDOWS.md
+   tools/release/make_web_zip.sh build-web <out-dir>             # Emscripten build
+   tools/release/make_release.sh build <out-dir> [--no-android]  # Linux, APK, notes, SHA256SUMS
    ```
 
    Check each package unpacked as a player would: the Linux archive from a folder it cannot write
