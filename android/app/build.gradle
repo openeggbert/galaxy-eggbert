@@ -110,18 +110,6 @@ android {
     }
     buildTypes {
         release {
-            if (!keystorePropertiesFile.exists()) {
-                doFirst {
-                    throw new GradleException(
-                        "\n\n" +
-                        "========================================================\n" +
-                        " ERROR: key.properties not found in android/ directory.\n" +
-                        " Cannot build a signed release APK.\n" +
-                        " See ANDROID.md for instructions on creating key.properties.\n" +
-                        "========================================================\n"
-                    )
-                }
-            }
             signingConfig signingConfigs.release
             minifyEnabled false
             debuggable false
@@ -177,6 +165,22 @@ android {
 
     lint {
         abortOnError = false
+    }
+}
+
+// A release needs its key; the debug APK does not.
+if (!keystorePropertiesFile.exists()) {
+    tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+        doFirst {
+            throw new GradleException(
+                "\n\n" +
+                "========================================================\n" +
+                " ERROR: key.properties not found in android/ directory.\n" +
+                " Cannot build a signed release APK.\n" +
+                " See ANDROID.md for instructions on creating key.properties.\n" +
+                "========================================================\n"
+            )
+        }
     }
 }
 
