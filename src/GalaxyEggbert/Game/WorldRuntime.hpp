@@ -23,7 +23,7 @@ namespace GalaxyEggbert::Game
     // MoveObjectRecord: a ground object above a Y=0 floor has Y=1.
     struct MobileObjSpec
     {
-        GalaxyEggbert::Def::ObjectType type;
+        GalaxyEggbert::Def::ObjectType type = GalaxyEggbert::Def::ObjectType::ObjectType0;
         // Optional object-m.png tile override carried by .vwr
         // MoveObjectRecord variants such as the secret wooden case.
         // Zero keeps the normal GalaxyEggbert::Def::ObjectType/phase-derived icon.

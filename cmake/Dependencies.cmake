@@ -66,5 +66,11 @@ foreach(_ge_unused AIFF VOC AU FLAC FLAC_LIBFLAC FLAC_DRFLAC GME MOD MOD_XMP MP3
 endforeach()
 set(_ge_shared_libraries "${BUILD_SHARED_LIBS}")
 set(BUILD_SHARED_LIBS OFF)
+# SDL_mixer switches -fPIC on for the whole project. Only Android's shared library needs it; elsewhere it keeps
+# the compiler from inlining the game's small functions, which made looking through a world twice as slow.
+if(NOT ANDROID)
+    set(CMAKE_POSITION_INDEPENDENT_CODE OFF CACHE BOOL "" FORCE)
+endif()
+
 add_subdirectory(third_party/SDL_mixer EXCLUDE_FROM_ALL SYSTEM)
 set(BUILD_SHARED_LIBS "${_ge_shared_libraries}")
