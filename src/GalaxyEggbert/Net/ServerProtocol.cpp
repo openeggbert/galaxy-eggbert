@@ -303,7 +303,8 @@ namespace GalaxyEggbert::Net::Server
             signIn.name = Text(identity, "gamertag", 32);
             signIn.token = Hex(result, "token", 64);
             signIn.refreshToken = Hex(result, "refreshToken", 64);
-            signIn.seconds = std::max<std::int64_t>(Time(result, "expires") - Time(result, "serverTime"), 0);
+            constexpr std::int64_t kHour = 3600; // the server's tokens are never good for longer
+            signIn.seconds = std::clamp<std::int64_t>(Time(result, "expires") - Time(result, "serverTime"), 0, kHour);
             return signIn;
         });
     }

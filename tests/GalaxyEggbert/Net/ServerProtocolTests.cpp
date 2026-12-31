@@ -165,6 +165,9 @@ TEST(ServerAnswer, SignsIn)
     EXPECT_EQ(signIn.token, kToken);
     EXPECT_EQ(signIn.refreshToken, std::string(64, 'b'));
     EXPECT_EQ(signIn.seconds, 3600);
+    // The latest time an answer may name (the year 9999): the clock must not run over.
+    const SignIn endless = DecodeSignIn(DecodeAnswer(Replaced(answer, "\"expires\":1798714993", "\"expires\":253402300799"), "id-1"));
+    EXPECT_EQ(endless.seconds, 3600);
     EXPECT_EQ(CodeOf([&] { return DecodeSignIn(DecodeAnswer(Replaced(answer, "aaaa", "\\r\\nX"), "id-1")); }), kBadAnswer);
 }
 

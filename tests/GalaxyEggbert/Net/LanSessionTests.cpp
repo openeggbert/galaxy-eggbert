@@ -174,6 +174,34 @@ TEST(LanSession, EveryoneKnowsWhoIsThere)
     EXPECT_NE(ben->LocalId(), cid->LocalId());
 }
 
+TEST(LanSession, NoMoreThanThereArePlaces)
+{
+    const Pointer ann = Session::Host("Ann", {}, 3, 0);
+    // Both ask before either is let in, so both still saw a free place; Ben is in already.
+    const Pointer ben = JoinGame("Ben", *ann);
+    const auto join = [game = Where(*ann)](const char* name) {
+        return std::async(std::launch::async, [game, name]() -> Pointer {
+            try
+            {
+                return Session::Join(name, game);
+            }
+            catch (const std::runtime_error&)
+            {
+                return nullptr;
+            }
+        });
+    };
+    auto cid = join("Cid");
+    auto dan = join("Dan");
+    const auto ready = [](const std::future<Pointer>& one) {
+        return one.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+    };
+    ASSERT_TRUE(UpdateUntil({ann.get(), ben.get()}, [&] { return ready(cid) && ready(dan); }));
+    const Pointer first = cid.get(), second = dan.get();
+    EXPECT_NE(first == nullptr, second == nullptr); // one of them
+    EXPECT_EQ(ann->Players().size(), 3u);
+}
+
 TEST(LanSession, WhatOneSendsEveryOtherGets)
 {
     const Pointer ann = HostGame();

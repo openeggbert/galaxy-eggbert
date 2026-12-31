@@ -21,6 +21,7 @@ namespace GalaxyEggbert::Net::Server
         constexpr std::uint32_t kWaitMilliseconds = 10;
         constexpr std::size_t kMostWaiting = 64;            // datagrams; ENet sends again what matters
         constexpr int kMostFromOnePort = 16;                // before the others' turn
+        constexpr int kMostFromRelay = 512;                 // as many as it takes from one player in a second
 
         // The relay closes the connection of one who sends more than 512 messages or 1 MiB a second.
         class Pace
@@ -296,9 +297,14 @@ namespace GalaxyEggbert::Net::Server
                 waiting.pop_front();
             }
 
-            // From the relay.
-            while (const auto message = relay.Receive())
+            // From the relay: not without end, or one that never stops talking would keep us here.
+            for (int i = 0; i < kMostFromRelay; ++i)
             {
+                const auto message = relay.Receive();
+                if (!message)
+                {
+                    break;
+                }
                 const auto frame = message->text ? std::nullopt : DecodeRelayFrame(message->bytes);
                 if (!frame)
                 {

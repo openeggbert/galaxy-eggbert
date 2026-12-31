@@ -93,7 +93,7 @@ namespace GalaxyEggbert::Net
                     TransmitDelayed();
                     Pump();
                 }
-                if (stage_ == Stage::Opening && Clock::now() > openUntil_)
+                if (stage_ == Stage::Opening && (ended_ || Clock::now() > openUntil_))
                 {
                     Fail(Server::kNoConnection);
                 }
@@ -124,8 +124,8 @@ namespace GalaxyEggbert::Net
             virtual void Connected(ENetPeer* peer) = 0;
             virtual void Disconnected(ENetPeer* peer, std::uint32_t why) = 0;
             virtual void Gets(ENetPeer* peer, std::span<const std::uint8_t> bytes) = 0;
-            // The server's list is another one than @p before: these machines are gone.
-            virtual void Gone(const std::vector<std::string>& machines) = 0;
+            // These machines are not in the server's list any more, which is @p now.
+            virtual void Gone(const std::vector<std::string>& machines, const Game& now) = 0;
             // Something to ask the server for now, instead of who is there.
             virtual std::future<Game> Change() { return {}; }
             virtual void Tick() {}
@@ -283,12 +283,13 @@ namespace GalaxyEggbert::Net
                 {
                     return;
                 }
+                renewing_ = false;
                 look_ = upToDate_ ? Change() : std::future<Game>();
                 if (!look_.valid() && now >= nextLook_)
                 {
-                    const bool renew = now >= nextRenewal_;
-                    look_ = client_.Look(game_.id, renew);
-                    nextRenewal_ = renew ? now + kRenewEvery : nextRenewal_;
+                    renewing_ = now >= nextRenewal_;
+                    look_ = client_.Look(game_.id, renewing_);
+                    nextRenewal_ = renewing_ ? now + kRenewEvery : nextRenewal_;
                 }
                 if (look_.valid())
                 {
@@ -304,6 +305,7 @@ namespace GalaxyEggbert::Net
                 {
                     lookOutage_.Begin();
                     nextLook_ = lastLook_ + kTryAgainAfter;
+                    nextRenewal_ = renewing_ ? nextLook_ : nextRenewal_;
                     if (lookOutage_.TooLong())
                     {
                         ended_ = End::NetworkFailed;
@@ -349,7 +351,7 @@ namespace GalaxyEggbert::Net
                         gone.push_back(machine);
                     }
                 }
-                Gone(gone); // it still knows who they were
+                Gone(gone, game); // game_ still says who they were
                 game_ = std::move(game);
                 upToDate_ = true;
                 relay_->SetMachines(OtherMachines());
@@ -402,6 +404,7 @@ namespace GalaxyEggbert::Net
             Clock::time_point lastLook_{};
             Clock::time_point nextLook_{};
             Clock::time_point nextRenewal_{};
+            bool renewing_ = false;  // with the last look
             Outage lookOutage_;
         };
 
@@ -495,7 +498,7 @@ namespace GalaxyEggbert::Net
                 }
             }
 
-            void Gone(const std::vector<std::string>& machines) override
+            void Gone(const std::vector<std::string>& machines, const Game&) override
             {
                 for (const std::string& machine : machines)
                 {
@@ -553,7 +556,7 @@ namespace GalaxyEggbert::Net
                 {
                     return;
                 }
-                Gone({machine}); // an older connection of his, not yet given up
+                Gone({machine}, game_); // an older connection of his, not yet given up
                 const Player player = PlayerOf(*member, game_);
                 SendToGuests(Encode(Joined{{player}}));
                 guests_.push_back({peer, machine, player.id});
@@ -639,7 +642,7 @@ namespace GalaxyEggbert::Net
                 }
             }
 
-            void Gone(const std::vector<std::string>& machines) override
+            void Gone(const std::vector<std::string>& machines, const Game& now) override
             {
                 if (std::ranges::contains(machines, game_.hostMachine))
                 {
@@ -647,7 +650,13 @@ namespace GalaxyEggbert::Net
                 }
                 for (const std::string& machine : machines)
                 {
-                    RemovePlayer(game_.MemberAt(machine)->player);
+                    // The server gives a free number to the next one who comes. Then the host says when the one
+                    // before has left, and may have done so already: the player with it now is the new one.
+                    const std::uint8_t number = game_.MemberAt(machine)->player;
+                    if (!std::ranges::contains(now.members, number, &Server::Member::player))
+                    {
+                        RemovePlayer(number);
+                    }
                 }
             }
 

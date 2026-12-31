@@ -157,6 +157,11 @@ namespace GalaxyEggbert::Net::Lan
                     enet_peer_disconnect(peer, saidBefore ? kGoodbye : kNotJoinable);
                     return;
                 }
+                if (static_cast<int>(Players().size()) >= mostPlayers_)
+                {
+                    enet_peer_disconnect(peer, kNotJoinable); // someone else took the last place
+                    return;
+                }
                 Player player;
                 player.name = hello.names.front();
                 if (freeIds_.empty())
