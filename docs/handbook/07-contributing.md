@@ -174,7 +174,7 @@ until March 2029; the versions between two such long-lived ones get them for a f
 
 ## Release status
 
-The last release is **0.6.1** (2026-12-31). 0.6.0 of the same day was the first one without CNA; 0.5.0 (2026-11-14) was the last on it.
+The last release is **0.6.2** (2026-12-31). 0.6.0 of the same day was the first one without CNA; 0.5.0 (2026-11-14) was the last on it.
 What the native version was tried on is in [docs/migration/verification.md](../migration/verification.md), what it leaves to a person in
 [handover.md](../migration/handover.md), and the open items of the game itself in
 [08-backlog.md](08-backlog.md). How to release: [releasing.md](../releasing.md).

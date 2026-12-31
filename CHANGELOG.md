@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the
 
 ## [Unreleased]
 
+## [0.6.2] — 2026-12-31
+
+<!-- site-headline: rounder models, sharper pictures, and the clay bridge has its clay again -->
+
+The 3D objects and vehicles of 0.6.1 in full detail. Nothing plays differently: worlds, saved games, recordings
+and the network game are those of 0.6.1.
+
 ### Changed
 
 - The 46 objects and five vehicles taken over in 0.6.1 are finer: rounder forms and sharper pictures (the house's
