@@ -81,7 +81,7 @@ namespace GalaxyEggbert::Input
         StopAccelerometer();
         for (SDL_Gamepad* gamepad : gamepads_)
         {
-            SDL_CloseGamepad(gamepad);
+            SDL_CloseGamepad(gamepad); // nothing for a free place
         }
         SDL_QuitSubSystem(SDL_INIT_SENSOR);
         SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
@@ -277,11 +277,8 @@ namespace GalaxyEggbert::Input
             return;
         }
         SDL_CaptureMouse(on);
-        if (!SDL_SetWindowRelativeMouseMode(window_.Handle(), on))
-        {
-            SDL_CaptureMouse(false);
-            return; // a display without it: the mouse stays as it is
-        }
+        // Where the display cannot do it the mouse stays visible, and turns the view only as far as it gets.
+        SDL_SetWindowRelativeMouseMode(window_.Handle(), on);
         mouseCaptured_ = on;
         SDL_GetRelativeMouseState(nullptr, nullptr); // forget how it moved until now
         movedX_ = 0.0f;
@@ -317,36 +314,33 @@ namespace GalaxyEggbert::Input
 
     void InputDevices::UpdateGamepads()
     {
-        std::erase_if(gamepads_,
-                      [](SDL_Gamepad* gamepad)
-                      {
-                          if (SDL_GamepadConnected(gamepad))
-                          {
-                              return false;
-                          }
-                          SDL_CloseGamepad(gamepad);
-                          return true;
-                      });
+        for (SDL_Gamepad*& gamepad : gamepads_)
+        {
+            if (gamepad != nullptr && !SDL_GamepadConnected(gamepad))
+            {
+                SDL_CloseGamepad(gamepad);
+                gamepad = nullptr;
+            }
+        }
         int count = 0;
         SDL_JoystickID* ids = SDL_GetGamepads(&count);
         for (int i = 0; i < count; ++i)
         {
-            if (SDL_GetGamepadFromID(ids[i]) == nullptr)
+            const auto place = std::ranges::find(gamepads_, nullptr);
+            if (place != gamepads_.end() && SDL_GetGamepadFromID(ids[i]) == nullptr)
             {
-                if (SDL_Gamepad* gamepad = SDL_OpenGamepad(ids[i]))
-                {
-                    gamepads_.push_back(gamepad);
-                }
+                *place = SDL_OpenGamepad(ids[i]);
             }
         }
         SDL_free(ids);
 
         gamepad_ = {};
-        if (gamepads_.empty())
+        const auto first = std::ranges::find_if(gamepads_, [](const SDL_Gamepad* one) { return one != nullptr; });
+        if (first == gamepads_.end())
         {
             return;
         }
-        SDL_Gamepad* gamepad = gamepads_.front();
+        SDL_Gamepad* gamepad = *first;
         const auto axis = [&](SDL_GamepadAxis which) { return static_cast<int>(SDL_GetGamepadAxis(gamepad, which)); };
         const auto down = [&](SDL_GamepadButton which) { return SDL_GetGamepadButton(gamepad, which); };
         gamepad_.connected = true;

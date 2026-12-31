@@ -22,7 +22,9 @@
 #   keydown <keysym> / keyup <keysym>
 #   click <x> <y>            left click at window coordinates
 #   mousedown <x> <y> / mouseup   hold the left button at window coordinates / let it go
+#   rightdown <x> <y> / rightup   the same with the right button
 #   move <x> <y>             move the mouse to window coordinates
+#   moveby <dx> <dy>         move the mouse by that much (what a captured mouse gives)
 #   focus                    give the game window the keyboard focus again
 #   type <word>              type the word's letters (xdotool type: a typed cheat)
 #   resize <w> <h>           resize the game window (QA_LIVE_SCREEN=<w>x<h> enlarges the display,
@@ -30,7 +32,7 @@
 set -u
 
 if [[ $# -lt 3 ]]; then
-    sed -n '2,25p' "$0" >&2
+    sed -n '2,31p' "$0" >&2
     exit 2
 fi
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -98,6 +100,12 @@ while read -r cmd a b; do
             xdotool mousemove $((X + a)) $((Y + b)); sleep 0.2
             xdotool mousedown 1 ;;
         mouseup) xdotool mouseup 1 ;;
+        rightdown)
+            eval "$(geometry)"
+            xdotool mousemove $((X + a)) $((Y + b)); sleep 0.2
+            xdotool mousedown 3 ;;
+        rightup) xdotool mouseup 3 ;;
+        moveby) xdotool mousemove_relative -- "$a" "$b" ;;
         focus) xdotool windowfocus "$wid" 2>/dev/null ;;
         resize) xdotool windowsize "$wid" "$a" "$b" 2>/dev/null ;;
         type) xdotool type --delay 150 "$a" ;;

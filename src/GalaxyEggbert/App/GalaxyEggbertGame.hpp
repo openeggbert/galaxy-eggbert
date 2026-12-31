@@ -199,6 +199,7 @@ namespace GalaxyEggbert::App
         bool running_ = false;
         bool active_ = false;    // the player is at this window
         bool suspended_ = false; // the game is in a phone's background: nothing may be drawn
+        bool windowResized_ = false; // since the last frame
         bool drawSuppressed_ = false; // this step's picture is not wanted
 
         // Camera mode (2026-07-09, NEXT.md §3) -- toggled by F3, edge-

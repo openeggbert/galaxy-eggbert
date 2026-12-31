@@ -1,0 +1,25 @@
+# The editor (a fresh save: QA_LIVE_RUN=<empty dir>), slot 1: the right mouse button held turns the view
+# by as much as the mouse moves. Held still, the view stands still: "before", "held" and "held-longer" show
+# the same; "turned" shows the view turned to the right, "let-go" the same as "turned".
+sleep 14
+focus
+click 710 200
+sleep 3
+click 72 258
+sleep 4
+move 400 200
+sleep 1
+shot before
+rightdown 400 200
+sleep 1
+shot held
+sleep 1
+shot held-longer
+moveby 60 0
+sleep 0.3
+moveby 60 0
+sleep 1
+shot turned
+rightup
+sleep 1
+shot let-go

@@ -9,6 +9,7 @@
 #endif
 
 #include <chrono>
+#include <utility>
 
 namespace GalaxyEggbert::App
 {
@@ -74,11 +75,16 @@ namespace GalaxyEggbert::App
         {
             return running_; // just gone into the background: SDL has put OpenGL away already
         }
+        if (std::exchange(windowResized_, false))
+        {
+            const auto size = window_.PixelSize();
+            device_.ResizeWindow(size.width, size.height);
+        }
         input_.Update();
 
         bool draw = false;
-        const int steps = clock_.TakeSteps(std::chrono::steady_clock::now());
-        for (int i = 0; i < steps && running_; ++i)
+        clock_.Advance(std::chrono::steady_clock::now());
+        while (running_ && clock_.TakeStep())
         {
             drawSuppressed_ = false;
             Update(clock_.StepSeconds());
@@ -86,7 +92,8 @@ namespace GalaxyEggbert::App
         }
         // Fullscreen and switched away from: there is no picture to show.
         const bool hidden = window_.IsFullscreen() && !active_;
-        if (draw && running_ && !hidden)
+        // Nor while a browser has taken OpenGL away: what waits for a picture (a world's thumbnail) goes on waiting.
+        if (draw && running_ && !hidden && device_.CanDraw())
         {
             Draw();
             device_.Present();
@@ -118,11 +125,8 @@ namespace GalaxyEggbert::App
                 window_.NoteFullscreen(false);
                 break;
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
-            {
-                const auto size = window_.PixelSize();
-                device_.ResizeWindow(size.width, size.height);
+                windowResized_ = true; // done in RunFrame(): in the background there is no OpenGL
                 break;
-            }
             case SDL_EVENT_RENDER_DEVICE_RESET:
                 window_.OnContextReplaced();
                 break;

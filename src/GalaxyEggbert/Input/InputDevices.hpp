@@ -6,6 +6,7 @@
 
 #include <SDL3/SDL_events.h>
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -88,7 +89,9 @@ namespace GalaxyEggbert::Input
         int nextFingerId_ = 1;
         bool everTouched_ = false; // some systems report the touch screen only then
 
-        std::vector<SDL_Gamepad*> gamepads_; // open, in the order they were connected
+        // Those open, null for a free place. A new one gets the first free place and the first one plays: the
+        // player's own, pulled out and put in again, plays again although another is connected.
+        std::array<SDL_Gamepad*, 4> gamepads_{};
         Game::GamepadFrame gamepad_;
 
         SDL_Sensor* accelerometer_ = nullptr;

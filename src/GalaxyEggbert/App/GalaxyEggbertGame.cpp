@@ -559,6 +559,10 @@ namespace GalaxyEggbert::App
     {
         using namespace Input;
         tickInput_ = {};
+        if (phase_ != GalaxyEggbert::Def::GamePhase::Editor || worldEditor_.IsBrowsing())
+        {
+            input_.CaptureMouse(false); // the editor was left while the mouse turned its view
+        }
         auto keys = autoplay_ ? autoplayKeys_ : ReadKeyboardState(input_, SuppressLiveInput(),
             phase_ != GalaxyEggbert::Def::GamePhase::Editor && phase_ != GalaxyEggbert::Def::GamePhase::Init,
             phase_ == GalaxyEggbert::Def::GamePhase::Play &&

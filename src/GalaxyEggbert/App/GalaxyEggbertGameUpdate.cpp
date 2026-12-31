@@ -1235,6 +1235,7 @@ namespace GalaxyEggbert::App
                 worldEditor_.Update(phaseKeys, mouse, dt,
                                      tickInput_.viewportWidth, tickInput_.viewportHeight, camera_,
                                      worldRuntime_.GetWorldMutable(), editorNavigation);
+                input_.CaptureMouse(worldEditor_.LooksWithMouse());
                 cameraTarget_ = worldEditor_.CameraTarget();
                 // blupi_recon decblock.cpp MoveStep calls MoveObjectStep even in BUILD.
                 // Preview lift patrols too; authored endpoints and numbered markers stay fixed.

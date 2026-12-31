@@ -38,20 +38,23 @@ namespace GalaxyEggbert::App
                           : Time::zero();
         }
 
-        // The steps due now; they count as made.
-        [[nodiscard]] int TakeSteps(Moment now)
+        // Adds the time that has passed since the last call: once a frame, before the steps are taken.
+        void Advance(Moment now)
         {
             const auto passed = std::chrono::duration_cast<Time>(now - last_);
             last_ += passed;
-            if (!paced_)
+            saved_ = paced_ ? saved_ + std::min(passed, kLongestPause) : step_;
+        }
+
+        // Whether a step is due; it counts as made. One by one, for a step may change how long the next are.
+        [[nodiscard]] bool TakeStep()
+        {
+            if (saved_ < step_)
             {
-                saved_ = Time::zero();
-                return 1;
+                return false;
             }
-            saved_ += std::min(passed, kLongestPause);
-            const auto steps = saved_ / step_;
-            saved_ -= steps * step_;
-            return static_cast<int>(steps);
+            saved_ -= step_;
+            return true;
         }
 
     private:
