@@ -21,14 +21,16 @@ State of 2026-12-31, version 0.6.0. "The original" is described in [baseline.md]
 
 | What | Result |
 |---|---|
-| `ctest`, Linux, Release | PASS, 193 of 193 |
-| `ctest`, Linux, address and undefined-behaviour sanitizers | PASS, 193 of 193. GCC warns ten times there, inside its own `std::regex` |
+| `ctest`, Linux, Release | PASS, 194 of 194 |
+| `ctest`, Linux, address and undefined-behaviour sanitizers | PASS, 194 of 194. GCC warns ten times there, inside its own `std::regex` |
 | `ctest`, Linux, clang 19, Debug | PASS, 168 of 168 (on 2026-12-30, before the games through a server), no warning in the game's code |
 | `ctest`, Windows program in Wine | PASS; one is skipped there by itself (it needs a full disk) |
 | `ctest`, web, in Node | PASS, 37 of 37 |
 | The original's own `ctest` | PASS, 131 of 131 |
 | `tools/verify_golden_frames.sh`, `verify_golden_trace.sh` | PASS, 0 pixels different |
 | Whole worlds after the last change of the program (the setting `-fPIC` taken away, a default value) | repeated with OpenGL ES 3.0: High 78 of 78 the same, Medium 76, with world 41 as before and one spot in world 60 ([visual-parity.md](visual-parity.md)) |
+| After the repairs of the [review](review.md): all worlds, High, OpenGL ES 3.0, against the program before them | 78 of 78 the same: movement, sounds, and the pictures (one every 600 steps) |
+| The network scenarios after them, local and through a server, among themselves and with 0.5.0 as host or guest | PASS, 42 of 42 |
 | Compiler warnings in the game's own code | none on Linux, Windows and the web |
 
 No test of the original was switched off. Those that tested CNA itself went with it.
@@ -177,5 +179,5 @@ needed.
 | No build for Apple's systems | holds | [apple-via-angle.md](apple-via-angle.md) |
 | No test left out or changed to pass | holds | *Tests*; the pictures in `tests/golden/` are the original's |
 | Documents for a person | written; no person has used them yet (*open*) | [the handbook](../handbook/README.md) |
-| A policy for development without AI | holds, in force from here on | [AI_POLICY.md](../../AI_POLICY.md) |
+| A policy for development without AI | holds, in force from 1 February 2027 (the owner's decision of 2026-12-31) | [AI_POLICY.md](../../AI_POLICY.md) |
 | Nothing published, no history rewritten, no other repository changed | holds | the local branch `removecna` |

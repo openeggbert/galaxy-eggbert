@@ -12,6 +12,7 @@ still open.
 | [dependency-migration.md](dependency-migration.md) | What did each removed library do for the game, and what does it now? What is gone? |
 | [verification.md](verification.md) | What was run, on what, with which result? What was not run? |
 | [visual-parity.md](visual-parity.md) | How were the pictures compared, and where do they differ? |
+| [review.md](review.md) | What did others find when they read the finished port, and what became of it? |
 | [handover.md](handover.md) | What remains, and where does a person start? |
 | [apple-via-angle.md](apple-via-angle.md) | What would a macOS or iOS version need? (Nothing of it exists.) |
 

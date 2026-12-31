@@ -39,6 +39,17 @@ Android's versionCode is 10. Network protocol 5: plays with 0.5.0, 0.4.1, 0.4.0 
   screen instead of CNA's window. The game stays signed in as before, but asks once more after coming from
   0.5.0.
 
+### Fixed
+
+- Windows: a player whose Windows name has letters such as `ř` or `ß` keeps settings, progress, demos and own
+  worlds. They were lost at every end of the game.
+- A full disk no longer empties the saved game, and importing a galaxy or a recording onto one leaves
+  what was there.
+- A damaged saved game or recording with a huge number of lives no longer stops the game.
+- Web, Ultra effects: the game goes on after the browser has taken the graphics away for a while. It
+  stopped with an error.
+- The Android package holds the licences of the libraries.
+
 ### Removed
 
 - F9 and F10 no longer lose the graphics context on purpose (a debugging aid of CNA's).

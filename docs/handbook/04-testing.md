@@ -216,7 +216,7 @@ inside a chain. A command that runs out of ticks, or Blupi dying, ends the run a
 `tools/qa_live.sh <build-dir> <out-dir> <steps-file> [game args]` runs the game under its own Xvfb
 display (needs `xvfb-run`, `xdotool`, ImageMagick `import`) from `build-probe/qa-run/` and executes a
 step file: `sleep S`, `shot NAME` (PNG of the window into `<out-dir>`), `key KEYSYM`, `keydown`,
-`keyup`, `click X Y`, `mousedown`, `mouseup`, `move X Y`, `focus`. Environment: `QA_LIVE_RUN=<dir>`
+`keyup`, `click X Y`, `mousedown`, `mouseup`, `rightdown`, `rightup`, `move X Y`, `moveby DX DY`, `focus`. Environment: `QA_LIVE_RUN=<dir>`
 (a separate run directory so two runs can overlap), `QA_LIVE_AVATARS=<dir>` and `QA_LIVE_WORLDS=<dir>`
 (substitute asset directories, for example to look at a re-exported model or a probe world before it
 replaces the committed one), `QA_SOUND=1`. Step files for the editor live in `tools/qa_steps/`
@@ -267,4 +267,4 @@ Checks that exercise the sibling reference need `../mobile-eggbert`; the audit g
 | rendering | ctest, golden frames, a live look at the affected worlds (`world998` shows every block and object) |
 | the editor | the four editor verifiers, the relevant `tools/qa_steps/editor_*.txt` |
 | `World`/record format | ctest, `tools/vwr_inspect.py` and `tools/worldkit.py` (update both), regenerate nothing blindly: the world files must still load |
-| a block's class in `BlockDefinitionRegistry` | rebuild, refresh `tools/data/blocks.csv` with `build/DumpBlockDefinitions > tools/data/blocks.csv` (run from the repo root), then the world checks |
+| a block's class in `BlockDefinitionRegistry` | rebuild, refresh `tools/data/blocks.csv` with `build/tests/DumpBlockDefinitions > tools/data/blocks.csv` (run from the repo root), then the world checks |

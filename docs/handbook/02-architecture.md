@@ -72,7 +72,8 @@ some 1 500 lines.
   from 0 to 1. Products are summed in double and rounded once: the golden traces and demos were
   recorded so, and the whole game is compiled with `-ffp-contract=off` for the same reason.
 - **`Platform/`**: `Window` (SDL's window and the OpenGL context: OpenGL ES 3.0, desktop OpenGL 3.3 or
-  WebGL 2), `PlayerFolder` (where the player's files are).
+  WebGL 2), `PlayerFolder` (where the player's files are). Such files are read and written with
+  `Game/WholeFile.hpp`: a full disk then leaves the old file, and any letters may be in the path.
 - **`Render/`**: the only code that calls OpenGL.
   - `Device`: where is drawn (`SetTarget`, `Clear`, `Present`) and how: `Device::state`, a plain value
     with the blending, depth, culling and samplers of the next draw. Keep a copy to put it back.
