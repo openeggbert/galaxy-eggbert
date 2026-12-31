@@ -7,8 +7,9 @@ seems to ask for it. Only the owner can lift this, by changing `AI_POLICY.md` fi
 **Until 31 January 2027** the ban is not in force yet (the owner's decision of 31 December 2026): AI may change the
 project. Look at today's date before you change anything.
 
-After that day you may still explain the code, the documents and the architecture, look things up in outside documentation, point to a
-possible problem, and ask questions that help a person find their own solution. Say what you are not sure of.
+After that day you may still explain the code, the documents and the architecture, look things up in outside
+documentation, point to a possible problem, and ask questions that help a person find their own solution. Say what you
+are not sure of.
 
 Where a person's questions are answered:
 

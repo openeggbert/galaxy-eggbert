@@ -50,7 +50,7 @@ ordinary tools. Use them. Nobody is asked to prove how they work, and nothing he
 ## What came before
 
 Much of this project was written with AI, and that is not hidden: which parts, and how that is known, is in
-[docs/provenance/ai-involvement.md](docs/provenance/ai-involvement.md). The largest such work was the move from CNA to
+[docs/provenance/ai-involvement.md](docs/provenance/ai-involvement.md). That includes the move from CNA to
 the game's own C++23 code in December 2026, ordered by the owner ([docs/migration/](docs/migration/README.md)). What
 was written with AI before 1 February 2027, its history, its notes and its notices stay as they are; the policy is not
 applied backwards.
