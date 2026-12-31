@@ -33,9 +33,10 @@ abstract class GalaxyAssetManifest extends DefaultTask {
             def name = root.toPath().relativize(file.toPath()).toString().replace(File.separatorChar, '/' as char)
             // aapt's default ignore pattern: hidden files, _directories, backups; and the 2x sheets,
             // which Android never loads (TextureScale.cpp: 1x there), left out of the APK below.
-            def parts = name.split('/')
-            if (parts.any { it.startsWith('.') } || parts[0..-2].any { it.startsWith('_') } || name.endsWith('~') ||
-                parts[0..-2].any { it in SKIPPED_DIRS }) {
+            def parts = name.split('/').toList()
+            def folders = parts.init() // none for a file beside the folders, such as LICENSE
+            if (parts.any { it.startsWith('.') } || folders.any { it.startsWith('_') } || name.endsWith('~') ||
+                folders.any { it in SKIPPED_DIRS }) {
                 return
             }
             names << name
