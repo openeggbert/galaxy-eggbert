@@ -14,6 +14,9 @@ A 3D remake of *Speedy Blupi* (Epsitec) for Windows, Linux, Android and the web 
 - **Touch screens:** the cheats' help shows its words in large letters on more pages.
 - **Internet games through a server** (Windows and Linux): you sign in on the game's own screen, once more after
   0.5.0. Games on the local network can be played without signing in.
+- **Fixed:** on Windows a player whose user name has letters such as `ř` or `ß` no longer loses settings,
+  progress, demos and own worlds at the end of the game; a full disk no longer empties the saved game; in the
+  browser the Ultra effects go on after the graphics were taken away for a while.
 - 0.6.0 plays the network game with 0.5.0, 0.4.1, 0.4.0 and 0.3.0.
 
 ## New in 0.5.0

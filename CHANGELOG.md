@@ -9,7 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the
 
 ## [Unreleased]
 
-## [0.6.0] — not released yet
+## [0.6.0] — 2026-12-31
 
 <!-- site-headline: the game on its own feet, without the CNA engine -->
 
@@ -34,7 +34,6 @@ Android's versionCode is 10. Network protocol 5: plays with 0.5.0, 0.4.1, 0.4.0 
 - Changing the frame rate in Setup leaves a window that the player has resized as it is.
 - On a touch screen (phones, tablets) the cheats' help shows its words in large letters on more
   pages (eight instead of two); a computer keeps the two pages.
-
 - Internet games through a server: the account and the password are typed on the game's own keyboard
   screen instead of CNA's window. The game stays signed in as before, but asks once more after coming from
   0.5.0.
