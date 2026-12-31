@@ -281,6 +281,33 @@ mine flipped that way matches them at 0.981 against 0.769 for a mirror about the
 (which passes through the middle pixel's centre, half a pixel off that line). The game flips a
 model about the same line (`ObjectModelTable.hpp`, `kFlipShift`).
 
+## Object models from rd4-to-gltf
+
+rd4-to-gltf is a separate C++ project (beside this repository) that reads more of a Ray Dream scene
+than this folder's converter: painted regions and labels, procedural patterns, bump, reflections,
+open sections. `adopt_glb.py` puts its geometry and colours into an object's models; which icon shows
+which pose stays as `build_object_library.py` matched it. The objects made this way, each with its
+tone, are in `adopted.txt` (37 objects, 46 models on 2026-12-31).
+
+- `--try NAME` (or `all`) makes an object into `--work` only, fits its tone, draws the sprite, the
+  present model and the new one under each other (`<model>/compare.png`) and prints the errors.
+- `--adopted adopted.txt` makes the listed objects and puts them into `avatars3d/objects`. Run it
+  last, after `export_objects.py` and `procedural_materials.py`, which write every model anew.
+- It leaves an object as it is, and says why, when a model covers its sprite worse, and when other files
+  were made from the present geometry (sign decals, the saw's upper half).
+
+What Blupi can walk through does not change with a model: the solid decor's boxes are in
+`avatars3d/objects/solid.txt`, measured from the models of version 0.6.0.
+
+The game has no normal maps on models and one texture a part, so bump, reflections and glow are drawn
+into the colours, and all of a model's pictures are packed into one.
+
+What was not taken on 2026-12-31: the white columns, the bowl and the railing (`bd_big0108`, `bd_big02`,
+`pillar399`, `rail398`) are angular already in rd4-to-gltf's file; the angel's scene turns, which
+`icons.txt` does a second time (its icons would have to be matched again, for no visible gain); the
+signs and the saw have files made from the present geometry; the green columns (`pillar`) gain a little
+and were not looked at further; the rest is as good as it was.
+
 ## Archive survey
 
 `survey.py scenes` reads every scene of the archive and lists, per scene, whether it parses, its

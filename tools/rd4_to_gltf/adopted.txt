@@ -1,0 +1,49 @@
+# The objects of objects.txt whose models are made from rd4-to-gltf's conversion (adopt_glb.py), each
+# with its tone: sprite = gain x model + lift (0-255), as adopt_glb.py --try fitted it.
+#
+# Taken when, against the present model, the colour's two errors together fall by 4 (of 255) or the
+# silhouette's IoU rises by 0.01, and the picture (compare.png) agrees; or when the picture alone shows
+# what the errors are too coarse for (the statue's name plate, the grain of bd_meca3). The others are as
+# good as they were, worse (the white columns and railings: rd4-to-gltf makes them angular), or kept out
+# by adopt_glb.py itself; --try all lists the reasons.
+#
+# The models in the repository were made with rd4-to-gltf 19b348a (2026-12-31).
+#
+# name        [tone=GAIN,LIFT]
+bd_cabane     tone=0.9,-13
+bd_maison     tone=0.98,-16
+bd_meca1
+bd_meca2
+bd_meca3
+bd_meca4
+bd_plante1a   tone=0.96,-8
+bd_plante1b   tone=0.97,-6
+bd_plante1c   tone=0.93,-7
+bd_plante1d   tone=0.93,-8
+bd_plante2a   tone=0.8,-3
+bd_plante2b   tone=0.79,-3
+bd_plante2c   tone=0.78,-3
+bd_plante3a
+bd_plante3b   tone=0.89,-6
+bd_plante3c
+bd_vase1      tone=0.64,14
+bird          tone=0.84,4
+bridge364     tone=0.83,-5
+bulldozer     tone=0.94,-8
+column
+creature
+drink         tone=0.92,-1
+drip404
+dynamite
+fan           tone=0.99,-13
+fish          tone=1.14,-12
+follow
+girder201
+helicopter    tone=0.93,19
+lift29
+pillar377     tone=0.7,-10
+statue        tone=1.12,-30
+support       tone=1.01,8
+temp324
+treasure
+wasp

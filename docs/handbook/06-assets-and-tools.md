@@ -64,6 +64,15 @@ are in `avatars3d/objects/README.md`. A new object: add a line to `objects.txt`,
 `tone=`, run `calibrate_tone.py` (vehicles: `calibrate_vehicle_tone.py`), add the suggested `tone=`,
 rebuild, compare. `lower_spheres.py` tessellates spheres to their size for speed.
 
+The objects listed in `tools/rd4_to_gltf/adopted.txt` get their geometry and colours from the separate
+project rd4-to-gltf, which reads more of the scenes: `adopt_glb.py` makes them, last of all, and
+refuses a model that fits its sprite worse (`tools/rd4_to_gltf/README.md`, "Object models from
+rd4-to-gltf").
+
+What the solid decor (`kSolidBigDecorIcons`) blocks does not come from the models: its boxes are in
+`avatars3d/objects/solid.txt`, so a new model changes only what is seen. `tools/solid_shapes.py <icon>`
+measures the boxes of a new decor from its model.
+
 Special cases: `sign_decals.py` (the mission and world signs' painted digits and pictures as
 decals), `dynamite_sparks.py` and `electro_sparks.py` (painted sparks cut from the sprites as
 camera-facing decals), `top_texture.py` (an original texture over a model seen from above, used for
