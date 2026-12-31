@@ -5,7 +5,7 @@ In short, on a Linux computer with the packages below:
 ```bash
 git clone https://github.com/openeggbert/galaxy-eggbert.git
 cd galaxy-eggbert
-git submodule update --init            # the libraries, into third_party/
+git submodule update --init --depth 1  # the libraries, into third_party/
 cmake --preset linux
 cmake --build --preset linux
 ctest --preset linux

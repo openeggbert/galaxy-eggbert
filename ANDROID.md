@@ -36,7 +36,7 @@ Android APK using SDL3, the Android NDK, and CMake.
 ```bash
 git clone <repository-url> galaxy-eggbert
 cd galaxy-eggbert
-git submodule update --init
+git submodule update --init --depth 1
 ```
 
 Nothing else is needed beside the repository. SDL's Java part (`SDLActivity` and the rest) is compiled

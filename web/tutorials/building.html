@@ -84,7 +84,7 @@
   <h2>2. Clone the game and its libraries</h2>
 <pre><code>git clone https://github.com/openeggbert/galaxy-eggbert.git
 cd galaxy-eggbert
-git submodule update --init</code></pre>
+git submodule update --init --depth 1</code></pre>
   <p>The second step fetches MetaGL, SDL3, SDL3_mixer and ENet into <code>third_party/</code>, each at the commit the
     game was tested with.</p>
 
@@ -121,7 +121,7 @@ cd build-web &amp;&amp; python3 -m http.server</code></pre>
   <h2>If something goes wrong</h2>
   <table>
     <tr><th>Symptom</th><th>Fix</th></tr>
-    <tr><td><code>Fetch the submodules first</code></td><td><code>git submodule update --init</code></td></tr>
+    <tr><td><code>Fetch the submodules first</code></td><td><code>git submodule update --init --depth 1</code></td></tr>
     <tr><td>SDL says it found no X11 and no Wayland</td><td>Install the packages of step 1 and configure again.</td></tr>
     <tr><td>The game starts but finds no worlds or models</td><td>Start it from its build directory.</td></tr>
     <tr><td>No window, a message about OpenGL</td><td>The graphics driver offers neither OpenGL ES 3.0 nor OpenGL 3.3. <code>GALAXY_GRAPHICS=gl33</code> or <code>gles3</code> tries one alone.</td></tr>

@@ -30,7 +30,7 @@ working logs; use them for history and evidence, and use this handbook to find y
 ## First hour
 
 1. Read [01-overview.md](01-overview.md), sections "The rules" and "Repository map".
-2. Fetch the libraries (`git submodule update --init`) and build
+2. Fetch the libraries (`git submodule update --init --depth 1`) and build
    ([03-build-and-run.md](03-build-and-run.md)).
 3. Run `ctest` (under a minute once built).
 4. Run the game from its build directory and walk through world 001, then `--mission 999` (the

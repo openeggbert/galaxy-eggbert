@@ -19,7 +19,7 @@ if(NOT WIN32)
     file(STRINGS "${_ge_generated}/VERSION.txt" _ge_generated_version)
     if(NOT _ge_tls_version MATCHES "\"${_ge_generated_version}\"")
         message(FATAL_ERROR "third_party/mbedtls is not ${_ge_generated_version} as third_party/mbedtls-generated is. "
-                            "After a git pull: git submodule update --init. "
+                            "After a git pull: git submodule update --init --depth 1. "
                             "For a newer mbedTLS: tools/update_mbedtls.sh")
     endif()
 

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 
 # Galaxy Eggbert: a C++23 game over SDL3 (window, input, sound) and OpenGL ES 3.0-class graphics.
 #
-#   git submodule update --init
+#   git submodule update --init --depth 1
 #   cmake --preset linux && cmake --build --preset linux
 #
 # This file has the settings; the parts are in:

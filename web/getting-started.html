@@ -103,7 +103,7 @@
   <h2>The shortest path to a running game (Linux)</h2>
 <pre><code>git clone https://github.com/openeggbert/galaxy-eggbert.git
 cd galaxy-eggbert
-git submodule update --init      # the libraries, into third_party/
+git submodule update --init --depth 1  # the libraries, into third_party/
 cmake --preset linux
 cmake --build --preset linux
 cd build

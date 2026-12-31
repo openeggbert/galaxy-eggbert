@@ -21,7 +21,7 @@ browser.
 ```bash
 git clone https://github.com/openeggbert/galaxy-eggbert.git
 cd galaxy-eggbert
-git submodule update --init            # MetaGL, SDL3, SDL3_mixer, ENet, libcurl, mbedTLS
+git submodule update --init --depth 1  # MetaGL, SDL3, SDL3_mixer, ENet, libcurl, mbedTLS
 cmake --preset linux
 cmake --build --preset linux
 ctest --preset linux

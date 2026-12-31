@@ -4,7 +4,7 @@ The Windows version is built on Linux with MinGW-w64 (Debian: `g++-mingw-w64-x86
 file without DLLs of its own:
 
 ```bash
-git submodule update --init
+git submodule update --init --depth 1
 cmake --preset windows
 cmake --build --preset windows
 ```

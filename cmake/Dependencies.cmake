@@ -31,7 +31,7 @@ endif()
 foreach(_ge_submodule IN LISTS _ge_submodules)
     if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/${_ge_submodule}/CMakeLists.txt")
         message(FATAL_ERROR "third_party/${_ge_submodule} is empty. Fetch the submodules first:\n"
-                            "  git submodule update --init")
+                            "  git submodule update --init --depth 1")
     endif()
 endforeach()
 
