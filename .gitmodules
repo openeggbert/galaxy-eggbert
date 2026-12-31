@@ -12,3 +12,11 @@
 [submodule "third_party/enet"]
 	path = third_party/enet
 	url = https://github.com/lsalzman/enet.git
+[submodule "third_party/curl"]
+	path = third_party/curl
+	url = https://github.com/curl/curl
+	shallow = true
+[submodule "third_party/mbedtls"]
+	path = third_party/mbedtls
+	url = https://github.com/Mbed-TLS/mbedtls
+	shallow = true

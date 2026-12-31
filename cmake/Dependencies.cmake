@@ -5,10 +5,25 @@
 #   third_party/SDL         SDL3::SDL3                window, input, files, sound device
 #   third_party/SDL_mixer   SDL3_mixer::SDL3_mixer    decoding and mixing the sounds and the music
 #   third_party/enet        enet                      the network game's connections (not on the web)
+#   third_party/curl        CURL::libcurl             games through a server (Linux and Windows)
+#   third_party/mbedtls     mbedtls                   curl's encryption on Linux
+
+# Where games through a server can be played.
+if(WIN32 OR (UNIX AND NOT (ANDROID OR APPLE OR EMSCRIPTEN)))
+    set(GALAXY_EGGBERT_SERVER_GAMES ON)
+else()
+    set(GALAXY_EGGBERT_SERVER_GAMES OFF)
+endif()
 
 set(_ge_submodules meta-gl)
 if(NOT EMSCRIPTEN)
     list(APPEND _ge_submodules enet)
+endif()
+if(GALAXY_EGGBERT_SERVER_GAMES)
+    list(APPEND _ge_submodules curl)
+    if(NOT WIN32)
+        list(APPEND _ge_submodules mbedtls)
+    endif()
 endif()
 if(NOT GALAXY_EGGBERT_SYSTEM_SDL)
     list(APPEND _ge_submodules SDL SDL_mixer)
@@ -27,6 +42,10 @@ if(NOT EMSCRIPTEN)
     # ENet's own CMake file does not say where its headers are.
     target_include_directories(enet SYSTEM INTERFACE
         "${CMAKE_CURRENT_SOURCE_DIR}/third_party/enet/include")
+endif()
+
+if(GALAXY_EGGBERT_SERVER_GAMES)
+    include("${CMAKE_CURRENT_LIST_DIR}/Curl.cmake")
 endif()
 
 if(GALAXY_EGGBERT_SYSTEM_SDL)
