@@ -2,28 +2,28 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "drink_rd_7f7f7f",
-      "vertices": "drink_rd_7f7f7f.verts.bin",
-      "indices": "drink_rd_7f7f7f.idx.bin",
+      "name": "drink_rd_tex_atlas",
+      "vertices": "drink_rd_tex_atlas.verts.bin",
+      "indices": "drink_rd_tex_atlas.idx.bin",
       "vertexStride": 52,
-      "texture": "drink_rd_7f7f7f.png",
+      "texture": "drink_rd_tex_atlas.png",
       "diffuseColor": [
-        0.21404114048223255,
-        0.21404114048223255,
-        0.21404114048223255,
+        1.0,
+        1.0,
+        1.0,
         1.0
       ]
     },
     {
-      "name": "drink_rd_00ffff",
-      "vertices": "drink_rd_00ffff.verts.bin",
-      "indices": "drink_rd_00ffff.idx.bin",
+      "name": "drink_rd_00eaea",
+      "vertices": "drink_rd_00eaea.verts.bin",
+      "indices": "drink_rd_00eaea.idx.bin",
       "vertexStride": 52,
-      "texture": "drink_rd_00ffff.png",
+      "texture": "drink_rd_00eaea.png",
       "diffuseColor": [
         0.0,
-        1.0,
-        1.0,
+        0.8195487863948654,
+        0.8195487863948654,
         1.0
       ]
     }

@@ -2,41 +2,41 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "bird_rd_f8f8f8",
-      "vertices": "bird_rd_f8f8f8.verts.bin",
-      "indices": "bird_rd_f8f8f8.idx.bin",
+      "name": "bird_rd_dadada",
+      "vertices": "bird_rd_dadada.verts.bin",
+      "indices": "bird_rd_dadada.idx.bin",
       "vertexStride": 52,
-      "texture": "bird_rd_f8f8f8.png",
+      "texture": "bird_rd_dadada.png",
       "diffuseColor": [
-        0.9440683457980892,
-        0.9440683457980892,
-        0.9440683457980892,
+        0.7025065099113439,
+        0.7025065099113439,
+        0.7025065099113439,
         1.0
       ]
     },
     {
-      "name": "bird_rd_1f1f1f",
-      "vertices": "bird_rd_1f1f1f.verts.bin",
-      "indices": "bird_rd_1f1f1f.idx.bin",
+      "name": "bird_rd_040404",
+      "vertices": "bird_rd_040404.verts.bin",
+      "indices": "bird_rd_040404.idx.bin",
       "vertexStride": 52,
-      "texture": "bird_rd_1f1f1f.png",
+      "texture": "bird_rd_040404.png",
       "diffuseColor": [
-        0.014349874706802563,
-        0.014349874706802563,
-        0.014349874706802563,
+        0.0012154082437961498,
+        0.00121410793419535,
+        0.00121410793419535,
         1.0
       ]
     },
     {
-      "name": "bird_rd_1fc2f7",
-      "vertices": "bird_rd_1fc2f7.verts.bin",
-      "indices": "bird_rd_1fc2f7.idx.bin",
+      "name": "bird_rd_1e97bf",
+      "vertices": "bird_rd_1e97bf.verts.bin",
+      "indices": "bird_rd_1e97bf.idx.bin",
       "vertexStride": 52,
-      "texture": "bird_rd_1fc2f7.png",
+      "texture": "bird_rd_1e97bf.png",
       "diffuseColor": [
-        0.014349874706802563,
-        0.5430027458006865,
-        0.9374824827715106,
+        0.013329545036485636,
+        0.3113042486242445,
+        0.5214967532477912,
         1.0
       ]
     }

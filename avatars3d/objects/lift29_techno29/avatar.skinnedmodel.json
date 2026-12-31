@@ -2,15 +2,15 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "lift29_rd_00bffd",
-      "vertices": "lift29_rd_00bffd.verts.bin",
-      "indices": "lift29_rd_00bffd.idx.bin",
+      "name": "lift29_rd_20afdf",
+      "vertices": "lift29_rd_20afdf.verts.bin",
+      "indices": "lift29_rd_20afdf.idx.bin",
       "vertexStride": 52,
-      "texture": "lift29_rd_00bffd.png",
+      "texture": "lift29_rd_20afdf.png",
       "diffuseColor": [
-        0.0,
-        0.5225215539683921,
-        0.9909246121188983,
+        0.014092931667647508,
+        0.43133303102298903,
+        0.7357965674941699,
         1.0
       ]
     }

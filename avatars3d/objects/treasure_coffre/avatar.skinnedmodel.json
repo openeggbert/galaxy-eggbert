@@ -2,54 +2,41 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "treasure_rd_ffca00",
-      "vertices": "treasure_rd_ffca00.verts.bin",
-      "indices": "treasure_rd_ffca00.idx.bin",
+      "name": "treasure_rd_e0b91f",
+      "vertices": "treasure_rd_e0b91f.verts.bin",
+      "indices": "treasure_rd_e0b91f.idx.bin",
       "vertexStride": 52,
-      "texture": "treasure_rd_ffca00.png",
+      "texture": "treasure_rd_e0b91f.png",
+      "diffuseColor": [
+        0.7436524152222054,
+        0.48245054670869714,
+        0.013851809026279579,
+        1.0
+      ]
+    },
+    {
+      "name": "treasure_rd_6f6f6f",
+      "vertices": "treasure_rd_6f6f6f.verts.bin",
+      "indices": "treasure_rd_6f6f6f.idx.bin",
+      "vertexStride": 52,
+      "texture": "treasure_rd_6f6f6f.png",
+      "diffuseColor": [
+        0.15763725060289557,
+        0.15763725060289557,
+        0.15763725060289557,
+        1.0
+      ]
+    },
+    {
+      "name": "treasure_rd_tex_atlas",
+      "vertices": "treasure_rd_tex_atlas.verts.bin",
+      "indices": "treasure_rd_tex_atlas.idx.bin",
+      "vertexStride": 52,
+      "texture": "treasure_rd_tex_atlas.png",
       "diffuseColor": [
         1.0,
-        0.5970697121666518,
-        0.0,
-        1.0
-      ]
-    },
-    {
-      "name": "treasure_rd_545454",
-      "vertices": "treasure_rd_545454.verts.bin",
-      "indices": "treasure_rd_545454.idx.bin",
-      "vertexStride": 52,
-      "texture": "treasure_rd_545454.png",
-      "diffuseColor": [
-        0.09065468189359736,
-        0.09065468189359736,
-        0.09065468189359736,
-        1.0
-      ]
-    },
-    {
-      "name": "treasure_rd_7f7f7f",
-      "vertices": "treasure_rd_7f7f7f.verts.bin",
-      "indices": "treasure_rd_7f7f7f.idx.bin",
-      "vertexStride": 52,
-      "texture": "treasure_rd_7f7f7f.png",
-      "diffuseColor": [
-        0.21404114048223255,
-        0.21404114048223255,
-        0.21404114048223255,
-        1.0
-      ]
-    },
-    {
-      "name": "treasure_rd_810000",
-      "vertices": "treasure_rd_810000.verts.bin",
-      "indices": "treasure_rd_810000.idx.bin",
-      "vertexStride": 52,
-      "texture": "treasure_rd_810000.png",
-      "diffuseColor": [
-        0.2224661538246206,
-        0.0,
-        0.0,
+        1.0,
+        1.0,
         1.0
       ]
     }

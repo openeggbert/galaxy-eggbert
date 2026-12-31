@@ -2,15 +2,15 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "dynamite_rd_ff0000",
-      "vertices": "dynamite_rd_ff0000.verts.bin",
-      "indices": "dynamite_rd_ff0000.idx.bin",
+      "name": "dynamite_rd_tex_atlas",
+      "vertices": "dynamite_rd_tex_atlas.verts.bin",
+      "indices": "dynamite_rd_tex_atlas.idx.bin",
       "vertexStride": 52,
-      "texture": "dynamite_rd_ff0000.png",
+      "texture": "dynamite_rd_tex_atlas.png",
       "diffuseColor": [
         1.0,
-        0.0,
-        0.0,
+        1.0,
+        1.0,
         1.0
       ]
     },
@@ -21,8 +21,21 @@
       "vertexStride": 52,
       "texture": "dynamite_rd_6e6e00.png",
       "diffuseColor": [
-        0.15718158711848615,
-        0.15718158711848615,
+        0.157042479,
+        0.157042479,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "dynamite_rd_ff0000",
+      "vertices": "dynamite_rd_ff0000.verts.bin",
+      "indices": "dynamite_rd_ff0000.idx.bin",
+      "vertexStride": 52,
+      "texture": "dynamite_rd_ff0000.png",
+      "diffuseColor": [
+        1.0,
+        0.0,
         0.0,
         1.0
       ]

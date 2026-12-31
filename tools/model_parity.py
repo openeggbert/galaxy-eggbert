@@ -19,10 +19,6 @@ FAITHFUL = 0.85
 NOTES = {
     "bird_oiseau": "faithful: its weakest icons are turning frames whose thin wings and legs land a "
                    "pixel off at 60 pixels (compare sheet; live in 084)",
-    "bd_plante1a_plante1a": "faithful: thin leaf edges a pixel off; the trunk's bark is a flat texture",
-    "bd_plante1b_plante1b": "faithful: thin leaf edges a pixel off; the trunk's bark is a flat texture",
-    "bd_plante1c_plante1c": "faithful: thin leaf edges a pixel off; the trunk's bark is a flat texture",
-    "bd_plante1d_plante1d": "faithful: thin leaf edges a pixel off; the trunk's bark is a flat texture",
     "bd_plante3a_plante3a": "faithful: thin leaves, and the sprite is cut at its icon's bottom edge",
     "bd_plante3b_plante3b": "faithful: thin leaves, and the sprite is cut at its icon's bottom edge",
     "bd_plante3c_plante3c": "faithful: thin leaves, and the sprite is cut at its icon's bottom edge",

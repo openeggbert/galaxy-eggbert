@@ -2,52 +2,52 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "pillar377_rd_ffca00",
-      "vertices": "pillar377_rd_ffca00.verts.bin",
-      "indices": "pillar377_rd_ffca00.idx.bin",
+      "name": "pillar377_rd_93770c",
+      "vertices": "pillar377_rd_93770c.verts.bin",
+      "indices": "pillar377_rd_93770c.idx.bin",
       "vertexStride": 52,
-      "texture": "pillar377_rd_ffca00.png",
+      "texture": "pillar377_rd_93770c.png",
       "diffuseColor": [
-        1.0,
-        0.5970697121666518,
+        0.29019340392461085,
+        0.18506293438200352,
+        0.0036235171611133476,
+        1.0
+      ]
+    },
+    {
+      "name": "pillar377_rd_4f2300",
+      "vertices": "pillar377_rd_4f2300.verts.bin",
+      "indices": "pillar377_rd_4f2300.idx.bin",
+      "vertexStride": 52,
+      "texture": "pillar377_rd_4f2300.png",
+      "diffuseColor": [
+        0.0786926700672042,
+        0.016500476698660473,
         0.0,
         1.0
       ]
     },
     {
-      "name": "pillar377_rd_7f3f00",
-      "vertices": "pillar377_rd_7f3f00.verts.bin",
-      "indices": "pillar377_rd_7f3f00.idx.bin",
+      "name": "pillar377_rd_7f3a00",
+      "vertices": "pillar377_rd_7f3a00.verts.bin",
+      "indices": "pillar377_rd_7f3a00.idx.bin",
       "vertexStride": 52,
-      "texture": "pillar377_rd_7f3f00.png",
+      "texture": "pillar377_rd_7f3a00.png",
       "diffuseColor": [
-        0.21404114048223255,
-        0.05087608817155679,
+        0.21102265428929765,
+        0.04277788406549705,
         0.0,
         1.0
       ]
     },
     {
-      "name": "pillar377_rd_c36100",
-      "vertices": "pillar377_rd_c36100.verts.bin",
-      "indices": "pillar377_rd_c36100.idx.bin",
+      "name": "pillar377_rd_a80000",
+      "vertices": "pillar377_rd_a80000.verts.bin",
+      "indices": "pillar377_rd_a80000.idx.bin",
       "vertexStride": 52,
-      "texture": "pillar377_rd_c36100.png",
+      "texture": "pillar377_rd_a80000.png",
       "diffuseColor": [
-        0.5477945081433117,
-        0.12126402020640804,
-        0.0,
-        1.0
-      ]
-    },
-    {
-      "name": "pillar377_rd_ff0000",
-      "vertices": "pillar377_rd_ff0000.verts.bin",
-      "indices": "pillar377_rd_ff0000.idx.bin",
-      "vertexStride": 52,
-      "texture": "pillar377_rd_ff0000.png",
-      "diffuseColor": [
-        1.0,
+        0.39415888515946956,
         0.0,
         0.0,
         1.0

@@ -2,15 +2,15 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "creature_rd_33ce33",
-      "vertices": "creature_rd_33ce33.verts.bin",
-      "indices": "creature_rd_33ce33.idx.bin",
+      "name": "creature_rd_40be40",
+      "vertices": "creature_rd_40be40.verts.bin",
+      "indices": "creature_rd_40be40.idx.bin",
       "vertexStride": 52,
-      "texture": "creature_rd_33ce33.png",
+      "texture": "creature_rd_40be40.png",
       "diffuseColor": [
-        0.033104766570885055,
-        0.6174758925887691,
-        0.033104766570885055,
+        0.051650143411209874,
+        0.5165131762455116,
+        0.051650143411209874,
         1.0
       ]
     }

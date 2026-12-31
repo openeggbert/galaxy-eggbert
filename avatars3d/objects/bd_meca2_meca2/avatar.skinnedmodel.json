@@ -2,28 +2,41 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "bd_meca2_rd_989898",
-      "vertices": "bd_meca2_rd_989898.verts.bin",
-      "indices": "bd_meca2_rd_989898.idx.bin",
+      "name": "bd_meca2_rd_tex_atlas",
+      "vertices": "bd_meca2_rd_tex_atlas.verts.bin",
+      "indices": "bd_meca2_rd_tex_atlas.idx.bin",
       "vertexStride": 52,
-      "texture": "bd_meca2_rd_989898.png",
+      "texture": "bd_meca2_rd_tex_atlas.png",
       "diffuseColor": [
-        0.31738083095280933,
-        0.31738083095280933,
-        0.31738083095280933,
+        1.0,
+        1.0,
+        1.0,
         1.0
       ]
     },
     {
-      "name": "bd_meca2_rd_727272",
-      "vertices": "bd_meca2_rd_727272.verts.bin",
-      "indices": "bd_meca2_rd_727272.idx.bin",
+      "name": "bd_meca2_rd_bbbbbb",
+      "vertices": "bd_meca2_rd_bbbbbb.verts.bin",
+      "indices": "bd_meca2_rd_bbbbbb.idx.bin",
       "vertexStride": 52,
-      "texture": "bd_meca2_rd_727272.png",
+      "texture": "bd_meca2_rd_bbbbbb.png",
       "diffuseColor": [
-        0.16983507382386248,
-        0.16983507382386248,
-        0.16983507382386248,
+        0.4987588912705605,
+        0.4987588912705605,
+        0.4987588912705605,
+        1.0
+      ]
+    },
+    {
+      "name": "bd_meca2_rd_878787",
+      "vertices": "bd_meca2_rd_878787.verts.bin",
+      "indices": "bd_meca2_rd_878787.idx.bin",
+      "vertexStride": 52,
+      "texture": "bd_meca2_rd_878787.png",
+      "diffuseColor": [
+        0.24344165124132836,
+        0.24344165124132836,
+        0.24344165124132836,
         1.0
       ]
     }

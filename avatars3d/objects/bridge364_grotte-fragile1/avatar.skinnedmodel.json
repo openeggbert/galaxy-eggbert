@@ -2,15 +2,15 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "bridge364_rd_955107",
-      "vertices": "bridge364_rd_955107.verts.bin",
-      "indices": "bridge364_rd_955107.idx.bin",
+      "name": "bridge364_rd_914e05",
+      "vertices": "bridge364_rd_914e05.verts.bin",
+      "indices": "bridge364_rd_914e05.idx.bin",
       "vertexStride": 52,
-      "texture": "top.png",
+      "texture": "bridge364_rd_914e05.png",
       "diffuseColor": [
-        0.3013186648809051,
-        0.0835351274258047,
-        0.0021671826625387,
+        0.28516099926251287,
+        0.07718123205064556,
+        0.001493684738806982,
         1.0
       ]
     }

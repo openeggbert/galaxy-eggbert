@@ -2,54 +2,54 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
+      "name": "wasp_rd_tex_atlas",
+      "vertices": "wasp_rd_tex_atlas.verts.bin",
+      "indices": "wasp_rd_tex_atlas.idx.bin",
+      "vertexStride": 52,
+      "texture": "wasp_rd_tex_atlas.png",
+      "diffuseColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "wasp_rd_c5fefe",
+      "vertices": "wasp_rd_c5fefe.verts.bin",
+      "indices": "wasp_rd_c5fefe.idx.bin",
+      "vertexStride": 52,
+      "texture": "wasp_rd_c5fefe.png",
+      "diffuseColor": [
+        0.559780152,
+        0.9911367640000002,
+        0.9911367640000002,
+        1.0
+      ]
+    },
+    {
       "name": "wasp_rd_000000",
       "vertices": "wasp_rd_000000.verts.bin",
       "indices": "wasp_rd_000000.idx.bin",
       "vertexStride": 52,
       "texture": "wasp_rd_000000.png",
       "diffuseColor": [
-        0.0,
+        1.18034056e-06,
         0.0,
         0.0,
         1.0
       ]
     },
     {
-      "name": "wasp_rd_tex_p07_abdomen",
-      "vertices": "wasp_rd_tex_p07_abdomen.verts.bin",
-      "indices": "wasp_rd_tex_p07_abdomen.idx.bin",
+      "name": "wasp_rd_fefefe",
+      "vertices": "wasp_rd_fefefe.verts.bin",
+      "indices": "wasp_rd_fefefe.idx.bin",
       "vertexStride": 52,
-      "texture": "wasp_rd_tex_p07_abdomen.png",
+      "texture": "wasp_rd_fefefe.png",
       "diffuseColor": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ]
-    },
-    {
-      "name": "wasp_rd_c5fdfd",
-      "vertices": "wasp_rd_c5fdfd.verts.bin",
-      "indices": "wasp_rd_c5fdfd.idx.bin",
-      "vertexStride": 52,
-      "texture": "wasp_rd_c5fdfd.png",
-      "diffuseColor": [
-        0.5590709226862485,
-        0.9909246121188983,
-        0.9909246121188983,
-        1.0
-      ]
-    },
-    {
-      "name": "wasp_rd_fdfdfd",
-      "vertices": "wasp_rd_fdfdfd.verts.bin",
-      "indices": "wasp_rd_fdfdfd.idx.bin",
-      "vertexStride": 52,
-      "texture": "wasp_rd_fdfdfd.png",
-      "diffuseColor": [
-        0.9909246121188983,
-        0.9909246121188983,
-        0.9909246121188983,
+        0.9911056469999998,
+        0.9911056469999998,
+        0.9911056469999998,
         1.0
       ]
     }

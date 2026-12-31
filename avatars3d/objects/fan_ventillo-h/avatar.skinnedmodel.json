@@ -2,41 +2,41 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "fan_rd_00fd00",
-      "vertices": "fan_rd_00fd00.verts.bin",
-      "indices": "fan_rd_00fd00.idx.bin",
+      "name": "fan_rd_00ee00",
+      "vertices": "fan_rd_00ee00.verts.bin",
+      "indices": "fan_rd_00ee00.idx.bin",
       "vertexStride": 52,
-      "texture": "fan_rd_00fd00.png",
+      "texture": "fan_rd_00ee00.png",
       "diffuseColor": [
         0.0,
-        0.9909246121188983,
+        0.8587459372982539,
         0.0,
         1.0
       ]
     },
     {
-      "name": "fan_rd_fd0000",
-      "vertices": "fan_rd_fd0000.verts.bin",
-      "indices": "fan_rd_fd0000.idx.bin",
+      "name": "fan_rd_ee0000",
+      "vertices": "fan_rd_ee0000.verts.bin",
+      "indices": "fan_rd_ee0000.idx.bin",
       "vertexStride": 52,
-      "texture": "fan_rd_fd0000.png",
+      "texture": "fan_rd_ee0000.png",
       "diffuseColor": [
-        0.9909246121188983,
+        0.8587459372982539,
         0.0,
         0.0,
         1.0
       ]
     },
     {
-      "name": "fan_rd_00bffd",
-      "vertices": "fan_rd_00bffd.verts.bin",
-      "indices": "fan_rd_00bffd.idx.bin",
+      "name": "fan_rd_12a1cf",
+      "vertices": "fan_rd_12a1cf.verts.bin",
+      "indices": "fan_rd_12a1cf.idx.bin",
       "vertexStride": 52,
-      "texture": "fan_rd_00bffd.png",
+      "texture": "fan_rd_12a1cf.png",
       "diffuseColor": [
-        0.0,
-        0.5225215539683921,
-        0.9909246121188983,
+        0.006146955216825264,
+        0.35508097949123774,
+        0.6272832721062728,
         1.0
       ]
     }

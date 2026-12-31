@@ -2,54 +2,54 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "helicopter_rd_3dc7f4",
-      "vertices": "helicopter_rd_3dc7f4.verts.bin",
-      "indices": "helicopter_rd_3dc7f4.idx.bin",
+      "name": "helicopter_rd_4ed4ff",
+      "vertices": "helicopter_rd_4ed4ff.verts.bin",
+      "indices": "helicopter_rd_4ed4ff.idx.bin",
       "vertexStride": 52,
-      "texture": "helicopter_rd_3dc7f4.png",
+      "texture": "helicopter_rd_4ed4ff.png",
       "diffuseColor": [
-        0.04811861634393292,
-        0.5754130955839954,
-        0.9114075004063535,
+        0.07548627178236976,
+        0.6550541745764241,
+        1.0,
         1.0
       ]
     },
     {
-      "name": "helicopter_rd_f5444f",
-      "vertices": "helicopter_rd_f5444f.verts.bin",
-      "indices": "helicopter_rd_f5444f.idx.bin",
+      "name": "helicopter_rd_ff545f",
+      "vertices": "helicopter_rd_ff545f.verts.bin",
+      "indices": "helicopter_rd_ff545f.idx.bin",
       "vertexStride": 52,
-      "texture": "helicopter_rd_f5444f.png",
+      "texture": "helicopter_rd_ff545f.png",
       "diffuseColor": [
-        0.91788603851473,
-        0.05925352111727415,
-        0.07932181648664352,
+        1.0,
+        0.08963926032638818,
+        0.11363522663602638,
         1.0
       ]
     },
     {
-      "name": "helicopter_rd_f5f53d",
-      "vertices": "helicopter_rd_f5f53d.verts.bin",
-      "indices": "helicopter_rd_f5f53d.idx.bin",
+      "name": "helicopter_rd_ffff4e",
+      "vertices": "helicopter_rd_ffff4e.verts.bin",
+      "indices": "helicopter_rd_ffff4e.idx.bin",
       "vertexStride": 52,
-      "texture": "helicopter_rd_f5f53d.png",
+      "texture": "helicopter_rd_ffff4e.png",
       "diffuseColor": [
-        0.91788603851473,
-        0.91788603851473,
-        0.04811861634393292,
+        1.0,
+        1.0,
+        0.07548627178236976,
         1.0
       ]
     },
     {
-      "name": "helicopter_rd_c7c7c7",
-      "vertices": "helicopter_rd_c7c7c7.verts.bin",
-      "indices": "helicopter_rd_c7c7c7.idx.bin",
+      "name": "helicopter_rd_d4d4d4",
+      "vertices": "helicopter_rd_d4d4d4.verts.bin",
+      "indices": "helicopter_rd_d4d4d4.idx.bin",
       "vertexStride": 52,
-      "texture": "helicopter_rd_c7c7c7.png",
+      "texture": "helicopter_rd_d4d4d4.png",
       "diffuseColor": [
-        0.5754130955839954,
-        0.5754130955839954,
-        0.5754130955839954,
+        0.6550541745764241,
+        0.6550541745764241,
+        0.6550541745764241,
         1.0
       ]
     }

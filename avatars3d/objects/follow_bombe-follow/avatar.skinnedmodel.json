@@ -2,15 +2,15 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "follow_rd_ff0918",
-      "vertices": "follow_rd_ff0918.verts.bin",
-      "indices": "follow_rd_ff0918.idx.bin",
+      "name": "follow_rd_df2732",
+      "vertices": "follow_rd_df2732.verts.bin",
+      "indices": "follow_rd_df2732.idx.bin",
       "vertexStride": 52,
-      "texture": "follow_rd_ff0918.png",
+      "texture": "follow_rd_df2732.png",
       "diffuseColor": [
-        1.0,
-        0.0029411764705882353,
-        0.00926431084760073,
+        0.7413782327556138,
+        0.02014875528004604,
+        0.03171393253360858,
         1.0
       ]
     },

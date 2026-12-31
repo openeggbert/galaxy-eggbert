@@ -2,41 +2,41 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "creature_rd_33ce33",
-      "vertices": "creature_rd_33ce33.verts.bin",
-      "indices": "creature_rd_33ce33.idx.bin",
+      "name": "creature_rd_40be40",
+      "vertices": "creature_rd_40be40.verts.bin",
+      "indices": "creature_rd_40be40.idx.bin",
       "vertexStride": 52,
-      "texture": "creature_rd_33ce33.png",
+      "texture": "creature_rd_40be40.png",
       "diffuseColor": [
-        0.033104766570885055,
-        0.6174758925887691,
-        0.033104766570885055,
+        0.051650143411209874,
+        0.5165131762455116,
+        0.051650143411209874,
         1.0
       ]
     },
     {
-      "name": "creature_rd_cecece",
-      "vertices": "creature_rd_cecece.verts.bin",
-      "indices": "creature_rd_cecece.idx.bin",
+      "name": "creature_rd_ffffff",
+      "vertices": "creature_rd_ffffff.verts.bin",
+      "indices": "creature_rd_ffffff.idx.bin",
       "vertexStride": 52,
-      "texture": "creature_rd_cecece.png",
+      "texture": "creature_rd_ffffff.png",
       "diffuseColor": [
-        0.6209158623742829,
-        0.6209158623742829,
-        0.6209158623742829,
+        1.0,
+        1.0,
+        1.0,
         1.0
       ]
     },
     {
-      "name": "creature_rd_333333",
-      "vertices": "creature_rd_333333.verts.bin",
-      "indices": "creature_rd_333333.idx.bin",
+      "name": "creature_rd_000000",
+      "vertices": "creature_rd_000000.verts.bin",
+      "indices": "creature_rd_000000.idx.bin",
       "vertexStride": 52,
-      "texture": "creature_rd_333333.png",
+      "texture": "creature_rd_000000.png",
       "diffuseColor": [
-        0.033104766570885055,
-        0.033104766570885055,
-        0.033104766570885055,
+        1.54798762e-06,
+        0.0,
+        0.0,
         1.0
       ]
     }

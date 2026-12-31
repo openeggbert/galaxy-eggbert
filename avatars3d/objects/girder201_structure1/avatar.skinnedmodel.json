@@ -2,15 +2,15 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "girder201_rd_545454",
-      "vertices": "girder201_rd_545454.verts.bin",
-      "indices": "girder201_rd_545454.idx.bin",
+      "name": "girder201_rd_6f6f6f",
+      "vertices": "girder201_rd_6f6f6f.verts.bin",
+      "indices": "girder201_rd_6f6f6f.idx.bin",
       "vertexStride": 52,
-      "texture": "girder201_rd_545454.png",
+      "texture": "girder201_rd_6f6f6f.png",
       "diffuseColor": [
-        0.09065468189359736,
-        0.09065468189359736,
-        0.09065468189359736,
+        0.15763725060289557,
+        0.15763725060289557,
+        0.15763725060289557,
         1.0
       ]
     }

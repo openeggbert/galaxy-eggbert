@@ -2,15 +2,15 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "bd_vase1_rd_2aa92a",
-      "vertices": "bd_vase1_rd_2aa92a.verts.bin",
-      "indices": "bd_vase1_rd_2aa92a.idx.bin",
+      "name": "bd_vase1_rd_378837",
+      "vertices": "bd_vase1_rd_378837.verts.bin",
+      "indices": "bd_vase1_rd_378837.idx.bin",
       "vertexStride": 52,
-      "texture": "bd_vase1_rd_2aa92a.png",
+      "texture": "bd_vase1_rd_378837.png",
       "diffuseColor": [
-        0.023227824223555578,
-        0.3970934861744419,
-        0.023227824223555578,
+        0.03852045332173775,
+        0.24481008760014633,
+        0.03852045332173775,
         1.0
       ]
     }

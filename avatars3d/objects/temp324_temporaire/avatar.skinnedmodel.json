@@ -2,15 +2,15 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "temp324_rd_00bffd",
-      "vertices": "temp324_rd_00bffd.verts.bin",
-      "indices": "temp324_rd_00bffd.idx.bin",
+      "name": "temp324_rd_20afdf",
+      "vertices": "temp324_rd_20afdf.verts.bin",
+      "indices": "temp324_rd_20afdf.idx.bin",
       "vertexStride": 52,
-      "texture": "temp324_rd_00bffd.png",
+      "texture": "temp324_rd_20afdf.png",
       "diffuseColor": [
-        0.0,
-        0.5225215539683921,
-        0.9909246121188983,
+        0.014092854990861367,
+        0.43133331309368994,
+        0.7357951700520589,
         1.0
       ]
     }
