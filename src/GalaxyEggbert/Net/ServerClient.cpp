@@ -27,7 +27,7 @@ namespace GalaxyEggbert::Net::Server
         constexpr std::string_view kSignedOut = "UNAUTHENTICATED";
         constexpr std::string_view kDoneBefore = "DUPLICATE_REQUEST";
         constexpr std::string_view kRefresh = "auth.refresh"; // its token is good for once: no second try
-        constexpr int kAttempts = 4;
+        constexpr int kAttempts = 3;
         constexpr auto kTicketAgainAfter = std::chrono::milliseconds(300);
         constexpr int kMostGames = 32; // the server's most at once
     }

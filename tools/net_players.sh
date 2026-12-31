@@ -68,7 +68,11 @@ run() { # <name> <mode> <script> [log name]
     fi
     (
         cd "$dir"
-        env WINEDEBUG=-all GALAXY_USER_DIR="$userdir" GALAXY_NET_TEST="$2" GALAXY_NET_NAME="$1" GALAXY_NET_PLAYERS="$count" \
+        # Versions up to 0.5.0 remember who is signed in at a server in the desktop's keyring, one for all
+        # the players here; these two settings give each his own. It is forgotten at every start: what is
+        # kept and the account a test types sign them out again.
+        rm -rf "$dir/state"
+        env WINEDEBUG=-all XDG_STATE_HOME="$dir/state" CNA_GAMER_SERVICES_KEYRING=0 GALAXY_USER_DIR="$userdir" GALAXY_NET_TEST="$2" GALAXY_NET_NAME="$1" GALAXY_NET_PLAYERS="$count" \
             ${NET_LIVES:+GALAXY_NET_LIVES=$NET_LIVES} ${NET_WORLD:+GALAXY_NET_WORLD=$NET_WORLD} \
             ${NET_LOSS:+GALAXY_NET_LOSS=$NET_LOSS} ${NET_LATENCY:+GALAXY_NET_LATENCY=$NET_LATENCY} \
             ${NET_SECONDS:+GALAXY_NET_SECONDS=$NET_SECONDS} ${NET_CUSTOM:+GALAXY_NET_CUSTOM=$NET_CUSTOM} \
