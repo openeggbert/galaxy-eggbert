@@ -41,7 +41,7 @@ with one texture each and no normal maps:
 * ``glow`` is added to it;
 * bump is drawn into the texture as light and shade from above, in front;
 * every texture region a part uses is cut out (repeated or mirrored as often as the part does),
-  brought to ``DENSITY`` texels a block and packed into one picture a model, so that a model of
+  brought to ``DENSITIES`` texels a block and packed into one picture a model, so that a model of
   sixty materials is one textured part and one part a plain colour.
 """
 
@@ -74,14 +74,19 @@ import render_model  # noqa: E402
 import scene as sc  # noqa: E402
 import shading  # noqa: E402
 import survey  # noqa: E402
+import top_texture  # noqa: E402
 import verify_sprites as vs  # noqa: E402
 
-# rd4-to-gltf's level of detail: as this folder's own primitives (32 segments).
-DETAIL = ["--segments", "32", "--path-steps", "12", "--section-steps", "6", "--tolerance", "0.0005",
-          "--texture-size", "512", "--no-lights", "--quiet"]
-DENSITY = 160           # texels a block
+# rd4-to-gltf's level of detail: as this folder's own primitives and free forms (primitives.py,
+# freeform_mesh.py). Coarser ones show close to: the skateboard's edges, its wheels.
+DETAIL = ["--segments", "32", "--path-steps", "16", "--section-steps", "8", "--tolerance", "0.0002",
+          "--texture-size", "1024", "--no-lights", "--quiet"]
+TEXTURE_SIZE = int(DETAIL[DETAIL.index("--texture-size") + 1])
+DENSITIES = (512, 384, 256, 160)  # texels a block of a computed pattern: the first that fits MOST_TEXELS
+MOST_TEXELS = 8 << 20   # of a model's picture: as many as the house had in version 0.6.0
+MOST_REGION = 4096 - 8  # texels: with its padding as wide as the widest picture
 SPRITE_DENSITY = 64     # pixels a block in the original's sprites
-MOST_ATLAS = 2048
+MOST_ATLAS = 4096
 PADDING = 4             # texels around a region, its edge repeated: smaller versions do not bleed
 BUMP_LIGHT = np.array([-0.35, 0.55, 0.76])  # right, up, toward the viewer: as the sprites are lit
 REPEAT, MIRRORED = 10497, 33648
@@ -268,7 +273,7 @@ def pack(regions: list[Region]) -> tuple[int, int]:
     order = sorted(regions, key=lambda r: (-r.picture.shape[0], -r.picture.shape[1]))
     widest = max(r.picture.shape[1] for r in regions) + 2 * PADDING
     best = None
-    for width in sorted({w for w in (64, 128, 256, 512, 1024, MOST_ATLAS) if w >= widest} | {widest}):
+    for width in sorted({w for w in (64, 128, 256, 512, 1024, 2048, MOST_ATLAS) if w >= widest} | {widest}):
         places, x, y, shelf = [], 0, 0, 0
         for r in order:
             h, w = r.picture.shape[0] + 2 * PADDING, r.picture.shape[1] + 2 * PADDING
@@ -468,9 +473,29 @@ def grain(normals: np.ndarray, wrap, low, high, width: int, height: int, size, w
                  for a in (bump_light(points, *ways), glints(points, surface.highlight, surface.shininess)))
 
 
+def fitted_regions(glb: Glb, pieces: list[Piece], surroundings: np.ndarray, recolour) -> dict[tuple, Region]:
+    """``make_regions`` as fine as one picture holds."""
+    for density in DENSITIES:
+        regions = make_regions(glb, pieces, surroundings, recolour, density=density)
+        if not regions:
+            break
+        width, height = pack(list(regions.values()))
+        if max(width, height) <= MOST_ATLAS and width * height <= MOST_TEXELS:
+            break
+    return regions
+
+
+def laid_once(picture: np.ndarray, low: np.ndarray, high: np.ndarray) -> bool:
+    """A picture that came with the scene and that the form shows once or twice, not a small one repeated
+    all over it, nor a pattern that rd4-to-gltf computed: those have ``TEXTURE_SIZE`` texels on their
+    longer side."""
+    return max(picture.shape[:2]) != TEXTURE_SIZE and (high - low).max() <= 2.0
+
+
 def make_regions(glb: Glb, pieces: list[Piece], surroundings: np.ndarray, recolour,
-                 with_grain: bool = False) -> dict[tuple, Region]:
-    """One texture region a form; pieces of the same form in several sizes take the largest's.
+                 with_grain: bool = False, density: int = DENSITIES[0]) -> dict[tuple, Region]:
+    """One texture region a form; pieces of the same form in several sizes take the largest's. An
+    original's picture that is laid once or twice keeps all its texels; all else gets ``density`` a block.
     ``with_grain``: a bump also shines and keeps its grain (the vehicles'; on their black tracks and
     tyres light and shade alone show nothing)."""
     regions: dict[tuple, Region] = {}
@@ -489,8 +514,12 @@ def make_regions(glb: Glb, pieces: list[Piece], surroundings: np.ndarray, recolo
         shapes = [(glb.picture(i).shape, w) for i, w in ((s.image, s.wrap), (s.bump, s.bump_wrap)) if i is not None]
         native = [max(shape[1] for shape, _w in shapes) * (high[0] - low[0]),
                   max(shape[0] for shape, _w in shapes) * (high[1] - low[1])]
-        width = int(np.clip(math.ceil(min(native[0], DENSITY * size_u * (high[0] - low[0]))), 2, 1024))
-        height = int(np.clip(math.ceil(min(native[1], DENSITY * size_v * (high[1] - low[1]))), 2, 1024))
+        wanted_size = [density * size_u * (high[0] - low[0]), density * size_v * (high[1] - low[1])]
+        if s.image is not None and laid_once(glb.picture(s.image), low, high):
+            shape = glb.picture(s.image).shape
+            wanted_size = [max(wanted_size[0], shape[1] * (high[0] - low[0])),
+                           max(wanted_size[1], shape[0] * (high[1] - low[1]))]
+        width, height = (int(np.clip(math.ceil(min(n, w)), 2, MOST_REGION)) for n, w in zip(native, wanted_size))
         if s.image is not None:
             texels = cut(glb.picture(s.image), s.wrap, low, high, width, height)
             alpha = texels[..., 3:]
@@ -746,14 +775,21 @@ def sheet_of(rows: list[list]) -> Image.Image:
 
 # --- One object -----------------------------------------------------------------------------------
 
-def read_adopted(path: Path) -> dict[str, tuple[float, float] | None]:
-    """{object: its tone}; the file's head describes it."""
+@dataclass
+class Adopted:
+    tone: tuple[float, float] | None = None
+    top: str | None = None  # a picture of --originals laid over the model from above (top_texture.py)
+
+
+def read_adopted(path: Path) -> dict[str, Adopted]:
+    """{object: its options}; the file's head describes it."""
     objects = {}
     for line in path.read_text().splitlines():
         fields = line.split("#", 1)[0].split()
         if fields:
             options = dict(f.split("=", 1) for f in fields[1:])
-            objects[fields[0]] = tuple(float(v) for v in options["tone"].split(",")) if "tone" in options else None
+            tone = tuple(float(v) for v in options["tone"].split(",")) if "tone" in options else None
+            objects[fields[0]] = Adopted(tone, options.get("top"))
     return objects
 
 
@@ -787,7 +823,7 @@ def build(name: str, spec: bol.ObjectSpec, scene_name: str, args, tone, icons_pa
     pieces, binds, tracks = read_pieces(glb, setup, scale, dropped)
     if len(binds) + 1 > bol.MAX_BONES:
         raise ValueError(f"{len(binds) + 1} joints, the skinning shader takes {bol.MAX_BONES}")
-    regions = make_regions(glb, pieces, surroundings, recolour)
+    regions = fitted_regions(glb, pieces, surroundings, recolour)
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
@@ -845,7 +881,7 @@ class Made:
         return sheet_of([[fit.pictures[k] for k in shown] for fit in (self.before, self.after)])
 
 
-def make(spec: bol.ObjectSpec, tone, args, sheets: dict) -> list[Made]:
+def make(spec: bol.ObjectSpec, tone, args, sheets: dict, top: str | None = None) -> list[Made]:
     """The models of an object's scenes in ``--work``; scenes that no icon shows have none."""
     out = []
     for scene_name in spec.scenes:
@@ -854,6 +890,8 @@ def make(spec: bol.ObjectSpec, tone, args, sheets: dict) -> list[Made]:
         if not present.exists():
             continue
         setup, icons = build(name, spec, scene_name, args, tone, present / "icons.txt", folder)
+        if top:
+            top_texture.main(["--model", str(folder), "--texture", str(args.originals / top)])
         before = compare(present, setup, icons, sheets)
         if spec.shift:
             icons = [measured_offset(folder, setup, icon, spec.shift, sheets) for icon in icons]
@@ -894,8 +932,9 @@ def main(argv=None) -> int:
     for name in names:
         spec = specs[name]
         sheets = {spec.sheet: survey.load_sheet(args.sheets / f"{spec.sheet}.png", survey.GRIDS[spec.sheet], spec.alpha)}
-        tone = adopted.get(name)
-        models = make(spec, tone, args, sheets)
+        chosen = adopted.get(name, Adopted())
+        tone = chosen.tone
+        models = make(spec, tone, args, sheets, chosen.top)
         if args.trial and (tone := fitted_tone(models)):
             models = make(spec, tone, args, sheets)
         against = []

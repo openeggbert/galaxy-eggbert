@@ -302,6 +302,15 @@ What Blupi can walk through does not change with a model: the solid decor's boxe
 The game has no normal maps on models and one texture a part, so bump, reflections and glow are drawn
 into the colours, and all of a model's pictures are packed into one.
 
+**Detail.** Forms are as round as this folder's own converter makes them (`DETAIL`: 16 steps a path
+segment, 8 a curve). A picture of the original that a form shows once or twice keeps all its texels;
+small repeated ones and computed patterns get 512 a block, less only when a model's pictures would not
+fit in one of 8 million texels (`DENSITIES`). The first take, released as 0.6.1, had 12 and 6 steps and
+160 texels a block: close to, the skateboard's wheels were angular and the house's flowers ragged.
+
+**The clay bridge** gets its clay from `top_texture.py`, a step of its own after a model is made. It is
+in the list (`top=`) because it was forgotten once: 0.6.1's bridge is plain brown.
+
 **Vehicles.** `adopt_vehicles.py` does the same for `avatars3d/blupi/vehicles`, listed with their
 scenes and tones in `adopted_vehicles.txt`. A vehicle's bones and clips stay byte for byte: each bone
 is one object of the scene, and only its form and colours are changed. Their bump is drawn with its
