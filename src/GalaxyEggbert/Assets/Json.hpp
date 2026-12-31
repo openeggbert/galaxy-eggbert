@@ -8,7 +8,7 @@
 
 namespace GalaxyEggbert::Assets
 {
-    // A value read from a JSON file (RFC 8259): what the models' descriptions are written in.
+    // A value read from JSON text (RFC 8259): the models' descriptions, a server's answers.
     class Json
     {
     public:
@@ -21,7 +21,10 @@ namespace GalaxyEggbert::Assets
         // Each throws std::runtime_error when the value is of another kind.
         [[nodiscard]] const std::string& String() const;
         [[nodiscard]] double Number() const;
+        [[nodiscard]] bool Bool() const;
         [[nodiscard]] const Array& Items() const;
+
+        [[nodiscard]] bool IsNull() const noexcept { return std::holds_alternative<std::nullptr_t>(value_); }
 
         // An object's member; nullptr when it has none of this name, or when it is null.
         [[nodiscard]] const Json* Find(std::string_view name) const;

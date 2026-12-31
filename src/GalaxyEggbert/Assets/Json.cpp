@@ -279,6 +279,11 @@ namespace GalaxyEggbert::Assets
         return Get<double>(value_, "a number");
     }
 
+    bool Json::Bool() const
+    {
+        return Get<bool>(value_, "true or false");
+    }
+
     const Json::Array& Json::Items() const
     {
         return Get<Array>(value_, "an array");

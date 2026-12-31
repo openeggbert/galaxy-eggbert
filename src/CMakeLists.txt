@@ -144,7 +144,8 @@ add_library(galaxy_game STATIC
     GalaxyEggbert/Net/GameSession.cpp
     GalaxyEggbert/Net/LanProtocol.cpp
     GalaxyEggbert/Net/NetProtocol.cpp
-    GalaxyEggbert/Net/NetReplication.cpp)
+    GalaxyEggbert/Net/NetReplication.cpp
+    GalaxyEggbert/Net/ServerProtocol.cpp)
 target_link_libraries(galaxy_game PUBLIC galaxy_world galaxy_engine)
 if(EMSCRIPTEN)
     # A browser has no UDP: no network game there.
@@ -154,6 +155,17 @@ else()
         GalaxyEggbert/Net/LanSearch.cpp
         GalaxyEggbert/Net/LanSession.cpp)
     target_link_libraries(galaxy_game PRIVATE enet)
+endif()
+if(GALAXY_EGGBERT_SERVER_GAMES)
+    target_sources(galaxy_game PRIVATE
+        GalaxyEggbert/Net/KeptSignIn.cpp
+        GalaxyEggbert/Net/OnlineSession.cpp
+        GalaxyEggbert/Net/RelayLink.cpp
+        GalaxyEggbert/Net/ServerClient.cpp
+        GalaxyEggbert/Net/ServerConnection.cpp)
+    target_link_libraries(galaxy_game PRIVATE CURL::libcurl $<$<BOOL:${WIN32}>:crypt32>)
+else()
+    target_sources(galaxy_game PRIVATE GalaxyEggbert/Net/OnlineUnavailable.cpp)
 endif()
 
 # --- The program ----------------------------------------------------------------------------------
