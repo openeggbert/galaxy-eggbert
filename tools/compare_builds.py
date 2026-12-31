@@ -68,6 +68,8 @@ def compare(script, options):
     problems = []
     if codes[0] != codes[1]:
         problems.append(f"exit codes {codes[0]} and {codes[1]}")
+    elif codes[0] != 0:
+        problems.append(f"the script fails in both (exit {codes[0]})")
     traces = [text(folder / "autoplay_trace.txt") for folder in folders]
     if traces[0] is None or traces[0] != traces[1]:
         problems.append("the traces differ" if None not in traces else "no trace")

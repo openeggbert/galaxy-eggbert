@@ -35,6 +35,11 @@ foreach(_ge_submodule IN LISTS _ge_submodules)
     endif()
 endforeach()
 
+# All of them go into the program itself, also when the whole build asks for shared libraries: the package
+# holds the program only. (SDL's own switches are below; the last lines of this file and the return() put it back.)
+set(_ge_shared_libraries "${BUILD_SHARED_LIBS}")
+set(BUILD_SHARED_LIBS OFF)
+
 add_subdirectory(third_party/meta-gl EXCLUDE_FROM_ALL SYSTEM)
 
 if(NOT EMSCRIPTEN)
@@ -51,6 +56,7 @@ endif()
 if(GALAXY_EGGBERT_SYSTEM_SDL)
     find_package(SDL3 3.4 REQUIRED CONFIG)
     find_package(SDL3_mixer 3.2 REQUIRED CONFIG)
+    set(BUILD_SHARED_LIBS "${_ge_shared_libraries}")
     return()
 endif()
 
@@ -83,8 +89,6 @@ foreach(_ge_unused AIFF VOC AU FLAC FLAC_LIBFLAC FLAC_DRFLAC GME MOD MOD_XMP MP3
                    VORBIS_TREMOR WAVPACK)
     set(SDLMIXER_${_ge_unused} OFF CACHE BOOL "" FORCE)
 endforeach()
-set(_ge_shared_libraries "${BUILD_SHARED_LIBS}")
-set(BUILD_SHARED_LIBS OFF)
 # SDL_mixer switches -fPIC on for the whole project. Only Android's shared library needs it; elsewhere it keeps
 # the compiler from inlining the game's small functions, which made looking through a world twice as slow.
 if(NOT ANDROID)

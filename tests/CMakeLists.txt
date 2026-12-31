@@ -1,14 +1,22 @@
 # The tests: `ctest --test-dir <build tree>`. Most are small programs in tools/ that check one part
 # and return 0 when it is as it should be.
 
+if(EMSCRIPTEN)
+    # What is built here is run by Node, with the real files.
+    add_link_options(-sNODERAWFS=1)
+endif()
+
+# These two also make data, so they are there without the tests, to be built by their names.
+# The blocks as CSV for the Python world tools: the committed file follows the C++ table.
+add_executable(DumpBlockDefinitions EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/DumpBlockDefinitions.cpp")
+target_link_libraries(DumpBlockDefinitions PRIVATE galaxy_world)
+add_executable(GenerateSampleWorld3D EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/GenerateSampleWorld3D.cpp")
+target_link_libraries(GenerateSampleWorld3D PRIVATE galaxy_game)
+
 if(NOT BUILD_TESTING)
     return()
 endif()
-
-if(EMSCRIPTEN)
-    # The tests are run by Node, with the real files.
-    add_link_options(-sNODERAWFS=1)
-endif()
+set_target_properties(DumpBlockDefinitions GenerateSampleWorld3D PROPERTIES EXCLUDE_FROM_ALL OFF)
 
 # galaxy_add_check(<name> [DIRECTORY <folder>] [ARGS <argument>...])
 #   Builds tools/<name>.cpp and runs it as the test <name>, in its own empty folder of the build tree
@@ -78,14 +86,8 @@ galaxy_add_check(VerifyGEEditorPalette)
 galaxy_add_check(VerifyGEEditorStorage)
 
 # --- Data made by tools ---------------------------------------------------------------------------
-# The blocks as CSV for the Python world tools: the committed file follows the C++ table.
-add_executable(DumpBlockDefinitions "${PROJECT_SOURCE_DIR}/tools/DumpBlockDefinitions.cpp")
-target_link_libraries(DumpBlockDefinitions PRIVATE galaxy_world)
 add_test(NAME VerifyBlockDefinitionsCsv
          COMMAND DumpBlockDefinitions --check "${PROJECT_SOURCE_DIR}/tools/data/blocks.csv")
-
-add_executable(GenerateSampleWorld3D "${PROJECT_SOURCE_DIR}/tools/GenerateSampleWorld3D.cpp")
-target_link_libraries(GenerateSampleWorld3D PRIVATE galaxy_game)
 
 # The 2x terrain sheet: no cube tile with a line its 1x tile lacks. Skipped without Python's numpy
 # and Pillow.
