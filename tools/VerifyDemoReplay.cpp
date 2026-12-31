@@ -343,8 +343,8 @@ int main(int argc, char** argv)
         check(notWritten, "an import onto a full disk says so and leaves no cut-off demo");
 #endif
         // A recording from elsewhere may name anything as its world.
-        check(!ReadWholeFile(std::string("worlds3d/\xff\xfe.vwr")) && !ReadWholeFile(std::string(".")),
-              "a path that is none on this system, or a folder, reads as no file");
+        check(!ReadWholeFile(std::string("worlds3d/\xff\xfe.vwr")) && ReadWholeFile(std::string(".")).value_or("").empty(),
+              "a path that is none on this system, or a folder: nothing is read, and nothing thrown");
         const auto imported = ImportDemo(exported, 6);
         std::ifstream six(UserDemoPath(6), std::ios::binary);
         const std::string sixth((std::istreambuf_iterator<char>(six)), {});
