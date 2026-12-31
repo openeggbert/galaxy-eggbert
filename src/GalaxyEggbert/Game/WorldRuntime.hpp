@@ -343,7 +343,7 @@ namespace GalaxyEggbert::Game
         // its anchor) turned by its cell's quarter turns and placed on its cell. Solid for Blupi
         // (BlupiController::SetSolidBoxes) and for crates.
         [[nodiscard]] std::vector<SolidBox> SolidBigDecorBoxes() const;
-        // The models' shapes by BigDecor icon (the game measures them when it loads the models).
+        // The shapes by BigDecor icon (the game reads them from avatars3d/objects/solid.txt).
         void SetBigDecorShapes(BigDecorShapes shapes) { bigDecorShapes_ = std::move(shapes); }
 
         // The world's training-hint zones (HintZoneRecord.hpp), raw grid

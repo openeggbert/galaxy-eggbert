@@ -54,54 +54,17 @@ LIFTS = {1, 47, 48}
 _REGISTRY = (Path(__file__).resolve().parents[1] / "include/GalaxyEggbert/BlockDefinitionRegistry.hpp").read_text()
 SOLID_BIGDECOR = set(map(int, re.findall(r"\d+", re.search(r"kSolidBigDecorIcons\s*\{([^}]+)\}", _REGISTRY).group(1))))
 SOLID_BIGDECOR_HEIGHT = int(re.search(r"kSolidBigDecorHeight\s*=\s*(\d+)", _REGISTRY).group(1))
-OBJECTS = Path(__file__).resolve().parents[1] / "avatars3d" / "objects"
-VERTEX = None  # numpy dtype, made on first use (the models' 52-byte vertices)
+SOLID = Path(__file__).resolve().parents[1] / "avatars3d" / "objects" / "solid.txt"
 
 
 def bigdecor_shapes() -> dict:
-    """icon -> [(minX, maxX, minY, maxY, minZ, maxZ)], the boxes the game measures from the BigDecor
-    models (GalaxyEggbertGame.cpp ModelFileShape: half-block slices of the model as drawn)."""
-    import math
-    import numpy as np
-    global VERTEX
-    if VERTEX is None:
-        VERTEX = np.dtype([("pos", "<f4", 3), ("rest", "V40")])
+    """icon -> [(minX, maxX, minY, maxY, minZ, maxZ)], the solid BigDecor's boxes as the game reads them
+    (SolidBox.hpp ReadBigDecorShapes)."""
     shapes = {}
-    if not OBJECTS.exists():
-        return shapes
-    for d in sorted(OBJECTS.glob("bd_*")):
-        lines = [l.split() for l in (d / "icons.txt").read_text().splitlines() if l.startswith("icon explo")]
-        pts = np.concatenate([np.fromfile(f, dtype=VERTEX)["pos"] for f in d.glob("*.verts.bin")]).astype(float)
-        for f in lines:
-            icon, mirror, yaw, px, dx, dy = int(f[2]), int(f[4]), float(f[5]), int(f[7]), int(f[8]), int(f[9])
-            if icon not in SOLID_BIGDECOR:
-                continue
-            c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
-            x = pts[:, 0] * c + pts[:, 2] * s
-            y = pts[:, 1].copy()
-            z = -pts[:, 0] * s + pts[:, 2] * c
-            if mirror == 1:
-                x = -x - 1 / 64
-            elif mirror == 2:
-                y = -y + 1 / 64
-            x = x + dx / 64
-            y = y - dy / 64 + (px or 128) / 128
-            top = max(0.0, float(y.max()))
-            n = max(1, math.ceil(top / 0.5))
-            k = np.clip(np.floor(y / 0.5).astype(int), 0, n - 1)
-            boxes = [None] * n
-            for i in range(n):
-                sel = k == i
-                if sel.any():
-                    boxes[i] = (x[sel].min(), x[sel].max(), z[sel].min(), z[sel].max())
-            area = lambda b: (b[1] - b[0]) * (b[3] - b[2])
-            for i in range(n):
-                if boxes[i] is None:
-                    near = [boxes[j] for d_ in range(1, n) for j in (i - d_, i + d_) if 0 <= j < n and boxes[j] is not None]
-                    if near:
-                        boxes[i] = min(near[:2], key=area)
-            shapes[icon] = [(b[0], b[1], 0.5 * i, 0.5 * (i + 1), b[2], b[3]) for i, b in enumerate(boxes)
-                            if b is not None and b[1] - b[0] >= 0.05 and b[3] - b[2] >= 0.05]
+    for line in SOLID.read_text().splitlines():
+        if line.startswith("box "):
+            icon, *box = line.split()[1:]
+            shapes.setdefault(int(icon), []).append(tuple(map(float, box)))
     return shapes
 
 

@@ -461,6 +461,18 @@ namespace GalaxyEggbert::App
                         }
                     }
 
+                    // Where the solid BigDecor stand in his way (Q-014), whatever their models look like.
+                    {
+                        std::ifstream solid("avatars3d/objects/solid.txt");
+                        std::string badLine;
+                        bigDecorShapes_ = GalaxyEggbert::Game::ReadBigDecorShapes(solid, &badLine);
+                        if (bigDecorShapes_.empty() || !badLine.empty())
+                        {
+                            std::cerr << "GalaxyEggbert: avatars3d/objects/solid.txt: "
+                                      << (badLine.empty() ? "no boxes" : "bad line '" + badLine + "'") << std::endl;
+                        }
+                    }
+
                     // The objects converted to 3D models (objectModelTable_):
                     // lit like him, so only with the real model.
                     std::ifstream objectIndex("avatars3d/objects/index.txt");
@@ -506,17 +518,6 @@ namespace GalaxyEggbert::App
                                 }
                             }
                             objectPartMaterials_.push_back(std::move(parts));
-                        }
-                        // The solid BigDecor's shapes (Q-014), as this model draws their icons.
-                        for (const auto icon : GalaxyEggbert::kSolidBigDecorIcons)
-                        {
-                            const ObjectModelPose* pose = objectModelTable_.Find(ObjectTextureSource::Explo, icon);
-                            if (pose != nullptr && pose->model == static_cast<int>(objectModels_.size()) - 1)
-                            {
-                                const float halfBlocks =
-                                    static_cast<float>(pose->iconPixels > 0 ? pose->iconPixels : 128) / 128.0f;
-                                bigDecorShapes_[icon] = ModelFileShape("avatars3d/objects/" + name, *pose, halfBlocks);
-                            }
                         }
                         // The electrode's sparks (Q-005; tools/rd4_to_gltf/electro_sparks.py).
                         for (int icon = 238; icon <= 242; ++icon)

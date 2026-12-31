@@ -1,5 +1,7 @@
 #include <GalaxyEggbert/Game/ObjectModelTable.hpp>
 #include <GalaxyEggbert/Game/BlockModels.hpp>
+#include <GalaxyEggbert/Game/SolidBox.hpp>
+#include <GalaxyEggbert/BlockDefinitionRegistry.hpp>
 
 #include <cmath>
 #include <fstream>
@@ -144,6 +146,16 @@ int main(int argc, char** argv)
                   "dynamite " + std::to_string(icon) + ": same model pose as 252 (spark is a decal)");
         }
         check(models > 0, "index.txt lists models");
+        // The solid BigDecor's boxes are a file of their own, so that a new model changes no way through.
+        std::ifstream solid(dir + "/solid.txt");
+        std::string badLine;
+        const auto shapes = ReadBigDecorShapes(solid, &badLine);
+        check(solid.eof() && badLine.empty(), "solid.txt parses" + (badLine.empty() ? "" : " (bad line: " + badLine + ")"));
+        for (const auto icon : GalaxyEggbert::kSolidBigDecorIcons)
+        {
+            check(shapes.contains(icon), "solid BigDecor " + std::to_string(icon) + " has boxes in solid.txt");
+        }
+        check(shapes.size() == GalaxyEggbert::kSolidBigDecorIcons.size(), "solid.txt has no other icons");
         std::cout << models << " models, " << table.Size() << " icons" << std::endl;
     }
 

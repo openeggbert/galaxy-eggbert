@@ -147,9 +147,10 @@ springs and the vanishing saucers (Temp) are floors. Block 214 is an invisible b
 Blupi on foot and in the jeep, tank and skateboard but lets the helicopter and the overcraft pass.
 
 **Solid BigDecor.** The BigDecor in `kSolidBigDecorIcons` (palms, trees, plants, houses, machines,
-toys, palace pieces, the Blupi statue) stand in Blupi's way as large as their models. Do not put one
-in a route the player has to take: leave a lane a human can walk (the audit scripted every BigDecor
-gap of the campaign; lanes under about 0.9 cells were treated as dressing, not routes, BD-0083).
+toys, palace pieces, the Blupi statue) stand in Blupi's way as large as their
+models (the boxes are in `avatars3d/objects/solid.txt`). Do not put one in a route the player has to
+take: leave a lane a human can walk (the audit scripted every BigDecor gap of the campaign; lanes under
+about 0.9 cells were treated as dressing, not routes, BD-0083).
 `levelcheck.py` models these shapes.
 
 **Creature timing.** Every moving creature of a type has one speed and one rest, the original's
