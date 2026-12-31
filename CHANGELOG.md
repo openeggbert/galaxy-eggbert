@@ -9,6 +9,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the
 
 ## [Unreleased]
 
+### Changed
+
+- The 46 objects and five vehicles taken over in 0.6.1 are finer: rounder forms and sharper pictures (the house's
+  flowers, the skateboard's wheels, the grass, the grain of wood and stone), as a rule at least as fine as in 0.6.0.
+  The packages are about 20 MB larger.
+
+### Fixed
+
+- The clay bridge has its clay again; in 0.6.1 it was plain brown.
+
 ## [0.6.1] — 2026-12-31
 
 <!-- site-headline: the objects and vehicles nearer to the original's pictures -->

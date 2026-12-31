@@ -2,10 +2,10 @@
 # icon <sheet> <icon> <seconds> <mirror 0/1 left-right/2 upside down> <yaw degrees> <iou> <icon pixels> <dx> <dy> (the sprite's offset, pixels right and down)
 icon object-m 364 0.0500 0 0 0.949 64 0 0
 icon object-m 365 0.0500 0 0 0.972 64 0 0
-icon object-m 366 0.1000 0 0 0.985 64 0 0
+icon object-m 366 0.1000 0 0 0.984 64 0 0
 icon object-m 367 0.1500 0 0 0.981 64 0 0
-icon object-m 368 0.2000 0 0 0.981 64 0 0
-icon object-m 369 0.2500 0 0 0.972 64 0 0
-icon object-m 370 0.3000 0 0 0.966 64 0 0
-icon object-m 371 0.3500 0 0 0.963 64 0 0
+icon object-m 368 0.2000 0 0 0.980 64 0 0
+icon object-m 369 0.2500 0 0 0.973 64 0 0
+icon object-m 370 0.3000 0 0 0.967 64 0 0
+icon object-m 371 0.3500 0 0 0.961 64 0 0
 icon object-m 372 0.4000 0 0 0.977 64 0 0

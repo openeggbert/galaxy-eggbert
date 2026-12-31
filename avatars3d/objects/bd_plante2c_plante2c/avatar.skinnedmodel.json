@@ -13,6 +13,19 @@
         1.0,
         1.0
       ]
+    },
+    {
+      "name": "bd_plante2c_rd_tex_atlas_1",
+      "vertices": "bd_plante2c_rd_tex_atlas_1.verts.bin",
+      "indices": "bd_plante2c_rd_tex_atlas_1.idx.bin",
+      "vertexStride": 52,
+      "texture": "bd_plante2c_rd_tex_atlas_1.png",
+      "diffuseColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
     }
   ],
   "animations": [

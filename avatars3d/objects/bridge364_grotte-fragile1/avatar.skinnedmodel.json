@@ -6,7 +6,7 @@
       "vertices": "bridge364_rd_914e05.verts.bin",
       "indices": "bridge364_rd_914e05.idx.bin",
       "vertexStride": 52,
-      "texture": "bridge364_rd_914e05.png",
+      "texture": "top.png",
       "diffuseColor": [
         0.28516099926251287,
         0.07718123205064556,
