@@ -7,8 +7,9 @@
     <style>
         html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color: #ddd; font-family: sans-serif; }
 
-        /* The whole page is the game's window: SDL takes the canvas's size from here. */
-        #canvas { position: absolute; width: 100%; height: 100%; outline: none; visibility: hidden; }
+        /* The whole page is the game's window: SDL takes the canvas's size from here. Black behind it: the
+           picture is a little transparent where something transparent was drawn. */
+        #canvas { position: absolute; width: 100%; height: 100%; background: #000; outline: none; visibility: hidden; }
 
         #loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
 

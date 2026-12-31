@@ -26,6 +26,7 @@
 #include <GalaxyEggbert/Math/Matrix.hpp>
 #include <GalaxyEggbert/Math/Vector.hpp>
 #include <GalaxyEggbert/Render/Device.hpp>
+#include <GalaxyEggbert/Render/GpuResource.hpp>
 #include <GalaxyEggbert/Render/Shader.hpp>
 #include <GalaxyEggbert/Render/Texture.hpp>
 
@@ -49,7 +50,7 @@ namespace GalaxyEggbert::Game
         Math::Vec3 direction{0.0f, -1.0f, 0.0f};
     };
 
-    class UltraFinish
+    class UltraFinish : private Render::GpuResource
     {
     public:
         static constexpr int kGradeSize = kGradeTableSize;
@@ -81,6 +82,14 @@ namespace GalaxyEggbert::Game
         [[nodiscard]] int Height() const noexcept { return m_height; }
 
     private:
+        // Its targets make themselves again, but empty: nothing of an earlier frame is in them.
+        void OnContextLost() override {}
+        void OnContextRestored() override
+        {
+            m_exposureFresh = true;
+            m_historyValid = false;
+        }
+
         bool Prepare(int width, int height);
         void Pass(Render::Device& device, const Render::RenderTarget& target, const Render::RenderTarget& source,
                   Render::Shader& shader, bool add = false);
