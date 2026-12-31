@@ -1,6 +1,18 @@
-# Galaxy Eggbert 0.6.0
+# Galaxy Eggbert 0.6.1
 
 A 3D remake of *Speedy Blupi* (Epsitec) for Windows, Linux, Android and the web browser.
+
+## New in 0.6.1
+
+- **46 of the 3D objects are nearer to the original's pictures:** Blupi's statue has its name plate, the wasp
+  its stripes, the dynamite its white bands, the bottle its label, the bird its feathers, the palms, trees and
+  grass their real leaves, and the machines, the fan, the platforms, the houses, the vase and the stone
+  bridge their colours and patterns. What is solid did not change.
+- **The five vehicles too:** the skateboard's board is of wood, the tank's tracks and the jeep's tyres have
+  their relief, the jeep has a light radiator.
+- **Linux:** games through a server are encrypted by mbedTLS 4.1, which its makers look after until March 2029.
+- Worlds, saved games and recordings go on from 0.6.0. 0.6.1 plays the network game with 0.6.0, 0.5.0, 0.4.1,
+  0.4.0 and 0.3.0.
 
 ## New in 0.6.0
 
@@ -131,10 +143,10 @@ A 3D remake of *Speedy Blupi* (Epsitec) for Windows, Linux, Android and the web 
 
 | File | For |
 |---|---|
-| `GalaxyEggbert-0.6.0-windows-x86_64.zip` | 64-bit Windows; extract and run `GalaxyEggbert.exe` |
-| `GalaxyEggbert-0.6.0-linux-x86_64.tar.gz` | 64-bit Linux; extract and run `./run-galaxy-eggbert` |
-| `GalaxyEggbert-0.6.0-android-arm64.apk` | Android 7.0 or newer, arm64 phones and tablets |
-| `GalaxyEggbert-0.6.0-web.zip` | a web server: extract and serve the folder, open `GalaxyEggbert.html` |
+| `GalaxyEggbert-0.6.1-windows-x86_64.zip` | 64-bit Windows; extract and run `GalaxyEggbert.exe` |
+| `GalaxyEggbert-0.6.1-linux-x86_64.tar.gz` | 64-bit Linux; extract and run `./run-galaxy-eggbert` |
+| `GalaxyEggbert-0.6.1-android-arm64.apk` | Android 7.0 or newer, arm64 phones and tablets |
+| `GalaxyEggbert-0.6.1-web.zip` | a web server: extract and serve the folder, open `GalaxyEggbert.html` |
 | `SHA256SUMS.txt` | checksums |
 
 ## Known limitations

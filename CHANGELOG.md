@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-12-31
+
+<!-- site-headline: the objects and vehicles nearer to the original's pictures -->
+
+Many of the 3D objects and all five vehicles look more like the original's pictures. Nothing plays differently:
+worlds, saved games, recordings and the network game are those of 0.6.0.
+
 ### Changed
 
 - 46 of the 3D objects are closer to the original's pictures: the statue has its name plate, the wasp its
@@ -271,7 +278,8 @@ the numbering was decided and were never published; 0.1.0 replaces that number.
   users, `/opt`, Program Files): the two diagnostic screenshots it saves there are skipped.
 - The web build has no Multiplayer entry and no network code (the page's program 35 MB -> 8 MB).
 
-[Unreleased]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.6.0...develop
+[Unreleased]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.6.1...develop
+[0.6.1]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.4.0...v0.4.1

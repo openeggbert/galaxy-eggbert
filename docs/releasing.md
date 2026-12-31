@@ -1,10 +1,10 @@
 # Versioning and releasing Galaxy Eggbert
 
 > The workflow and the scripts were rewritten in December 2026, when the game left the CNA engine. The
-> scripts were run by hand on Linux; **the workflow has not run on GitHub since**. Make a dry run first.
+> workflow made 0.6.0 on 2026-12-31. Make a dry run first when the build or the libraries changed.
 
-*Current release: 0.6.0 (2026-12-31), tag `v0.6.0`, published as a GitHub release of
-openeggbert/galaxy-eggbert with its Windows, Linux, Android and web packages (0.5.0 on 2026-11-14, 0.4.1 on 2026-11-12,
+*Current release: 0.6.1 (2026-12-31), tag `v0.6.1`, published as a GitHub release of
+openeggbert/galaxy-eggbert with its Windows, Linux, Android and web packages (0.6.0 the same day, 0.5.0 on 2026-11-14, 0.4.1 on 2026-11-12,
 0.2.0-0.4.0 the same day, 0.1.0-0.1.3 on 2026-11-11).*
 
 Galaxy Eggbert follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html): the version is decided in one place,
@@ -225,5 +225,5 @@ if its push used `GITHUB_TOKEN`. Rerunning the release's sites job is safe after
    ```
 
    Android's `versionCode`: 1 for 0.1.0, 2 for 0.1.1, 3 for 0.1.2, 4 for 0.1.3, 5 for 0.2.0, 6 for
-   0.3.0, 7 for 0.4.0, 8 for 0.4.1, 9 for 0.5.0, 10 for 0.6.0; the next published APK needs 11.
+   0.3.0, 7 for 0.4.0, 8 for 0.4.1, 9 for 0.5.0, 10 for 0.6.0, 11 for 0.6.1; the next published APK needs 12.
 7. **Open the next cycle** with an empty `## [Unreleased]` section in `CHANGELOG.md`.

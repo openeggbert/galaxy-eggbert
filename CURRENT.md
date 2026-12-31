@@ -10,7 +10,7 @@ CNA, cna-engine or `build-cna-opengl3` describe checks made before the move._
 
 Galaxy Eggbert is a faithful 3D remake of `mobile-eggbert` / *Speedy Blupi*. The sole game target
 is **`GalaxyEggbert`**: C++23 over SDL3, SDL3_mixer, ENet, libcurl (with mbedTLS on Linux) and MetaGL (OpenGL ES 3.0,
-desktop OpenGL 3.3, WebGL 2), without an engine. The version is 0.6.0, released on 2026-12-31. Earlier versions are in git: 0.5.0 on CNA at the tag `v0.5.0`, the one
+desktop OpenGL 3.3, WebGL 2), without an engine. The version is 0.6.1, released on 2026-12-31. Earlier versions are in git: 0.5.0 on CNA at the tag `v0.5.0`, the one
 before CNA at commit `4afd53e`.
 
 The in-game 3D world editor is the one approved exception to the faithful-remake rule: it may add
