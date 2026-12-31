@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Releases — Galaxy Eggbert Docs</title>
-<meta name="description" data-release-content="Galaxy Eggbert {version}: the Windows, Linux, Android and web packages, what they need, how to install and run them, and their known limitations." content="Galaxy Eggbert 0.5.0: the Windows, Linux, Android and web packages, what they need, how to install and run them, and their known limitations.">
+<meta name="description" data-release-content="Galaxy Eggbert {version}: the Windows, Linux, Android and web packages, what they need, how to install and run them, and their known limitations." content="Galaxy Eggbert 0.6.0: the Windows, Linux, Android and web packages, what they need, how to install and run them, and their known limitations.">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -66,18 +66,36 @@
 
 <main id="content">
   <h1>Releases</h1>
-  <p class="subtitle">Galaxy Eggbert <span data-release="version">0.5.0</span>: the packages for Windows, Linux, Android and the web, what they need, and how to install and run them.</p>
+  <p class="subtitle">Galaxy Eggbert <span data-release="version">0.6.0</span>: the packages for Windows, Linux, Android and the web, what they need, and how to install and run them.</p>
 
   <div class="note">
     <strong>Download</strong>
-    Release <strong><span data-release="version">0.5.0</span></strong> (<span data-release="date">2026-11-14</span>) is published as a
-    <a data-release-href="https://github.com/openeggbert/galaxy-eggbert/releases/tag/v{version}" href="https://github.com/openeggbert/galaxy-eggbert/releases/tag/v0.5.0">GitHub release</a> of the
+    Release <strong><span data-release="version">0.6.0</span></strong> (<span data-release="date">2026-12-31</span>) is published as a
+    <a data-release-href="https://github.com/openeggbert/galaxy-eggbert/releases/tag/v{version}" href="https://github.com/openeggbert/galaxy-eggbert/releases/tag/v0.6.0">GitHub release</a> of the
     repository, with its four packages, their checksums and the release notes. Earlier releases (0.2.0, 0.3.0
     and 0.4.0 the same day, 0.1.0 to 0.1.3 on 2026-11-11) are on the <a href="https://github.com/openeggbert/galaxy-eggbert/releases">releases
     page</a>; <code>CHANGELOG.md</code> lists what changed in each.
   </div>
 
 <!-- release-sections -->
+  <h2 data-release-entry="0.6.0">New in 0.6.0</h2>
+  <p>The game stands on its own C++23 code instead of the CNA engine: it looks and plays as before, starts faster and takes less memory. Signing in at a server for internet games is the game&#x27;s own screen now. Android&#x27;s versionCode is 10. Network protocol 5: plays with 0.5.0, 0.4.1, 0.4.0 and 0.3.0.</p>
+  <ul>
+    <li><strong>Added:</strong> Internet games through a server: when it does not answer or nobody is signed in, games on the local network can still be played, and the <em>Server</em> button asks again. Clearer words say why the server refused (&quot;you are still in another game there&quot;, &quot;too many attempts&quot;).</li>
+    <li><strong>Changed:</strong> The game no longer uses the CNA engine: it is plain C++23 of its own over SDL3 and OpenGL ES 3.0, with the same pictures, rules, saved games, recordings and worlds. It plays network games with 0.5.0 and older.</li>
+    <li><strong>Changed:</strong> The Windows version is one program file without DLLs. The Linux one asks for OpenGL ES 3.0 and takes desktop OpenGL 3.3 when there is none; <code>GALAXY_GRAPHICS=gl33</code> chooses the latter.</li>
+    <li><strong>Changed:</strong> The web page follows the size of its window and starts without the black border.</li>
+    <li><strong>Changed:</strong> Changing the frame rate in Setup leaves a window that the player has resized as it is.</li>
+    <li><strong>Changed:</strong> On a touch screen (phones, tablets) the cheats&#x27; help shows its words in large letters on more pages (eight instead of two); a computer keeps the two pages.</li>
+    <li><strong>Changed:</strong> Internet games through a server: the account and the password are typed on the game&#x27;s own keyboard screen instead of CNA&#x27;s window. The game stays signed in as before, but asks once more after coming from 0.5.0.</li>
+    <li><strong>Fixed:</strong> Windows: a player whose Windows name has letters such as <code>ř</code> or <code>ß</code> keeps settings, progress, demos and own worlds. They were lost at every end of the game.</li>
+    <li><strong>Fixed:</strong> A full disk no longer empties the saved game, and importing a galaxy or a recording onto one leaves what was there.</li>
+    <li><strong>Fixed:</strong> A damaged saved game or recording with a huge number of lives no longer stops the game.</li>
+    <li><strong>Fixed:</strong> Web, Ultra effects: the game goes on after the browser has taken the graphics away for a while. It stopped with an error.</li>
+    <li><strong>Fixed:</strong> The Android package holds the licences of the libraries.</li>
+    <li><strong>Removed:</strong> F9 and F10 no longer lose the graphics context on purpose (a debugging aid of CNA&#x27;s).</li>
+  </ul>
+
   <h2 data-release-entry="0.5.0">New in 0.5.0</h2>
   <p>Twenty-one new cheats, among them <code>back</code>, <code>replay</code>, <code>freecam</code> and <code>warp</code>; a keyboard on the screen to type them on phones, tablets and gamepads; the player&#x27;s own collection of demo recordings; and a camera that looks up and down with Blupi. Packages for Windows, Linux, Android and the web on GitHub (tag <code>v0.5.0</code>); Android&#x27;s versionCode is 9. Network protocol 5: plays with 0.4.1, 0.4.0 and 0.3.0.</p>
   <ul>
@@ -156,10 +174,10 @@
   <h2>Files</h2>
   <table>
     <tr><th>File</th><th>For</th></tr>
-    <tr><td><code>GalaxyEggbert-<span data-release="version">0.5.0</span>-windows-x86_64.zip</code></td><td>64-bit Windows: extract and run <code>GalaxyEggbert.exe</code></td></tr>
-    <tr><td><code>GalaxyEggbert-<span data-release="version">0.5.0</span>-linux-x86_64.tar.gz</code></td><td>64-bit Linux (x86-64)</td></tr>
-    <tr><td><code>GalaxyEggbert-<span data-release="version">0.5.0</span>-android-arm64.apk</code></td><td>Android 7.0 (API 24) or newer, arm64 phones and tablets</td></tr>
-    <tr><td><code>GalaxyEggbert-<span data-release="version">0.5.0</span>-web.zip</code></td><td>a web server: extract, serve the folder and open <code>GalaxyEggbert.html</code></td></tr>
+    <tr><td><code>GalaxyEggbert-<span data-release="version">0.6.0</span>-windows-x86_64.zip</code></td><td>64-bit Windows: extract and run <code>GalaxyEggbert.exe</code></td></tr>
+    <tr><td><code>GalaxyEggbert-<span data-release="version">0.6.0</span>-linux-x86_64.tar.gz</code></td><td>64-bit Linux (x86-64)</td></tr>
+    <tr><td><code>GalaxyEggbert-<span data-release="version">0.6.0</span>-android-arm64.apk</code></td><td>Android 7.0 (API 24) or newer, arm64 phones and tablets</td></tr>
+    <tr><td><code>GalaxyEggbert-<span data-release="version">0.6.0</span>-web.zip</code></td><td>a web server: extract, serve the folder and open <code>GalaxyEggbert.html</code></td></tr>
     <tr><td><code>SHA256SUMS.txt</code></td><td>SHA-256 checksums of the packages</td></tr>
     <tr><td><code>RELEASE_NOTES.md</code></td><td>What the release holds and its known limitations</td></tr>
   </table>
@@ -186,8 +204,8 @@
       SDL3_mixer are bundled.</li>
   </ul>
   <h3>Install and run</h3>
-<pre><code>tar -xzf GalaxyEggbert-<span data-release="version">0.5.0</span>-linux-x86_64.tar.gz
-./GalaxyEggbert-<span data-release="version">0.5.0</span>-linux-x86_64/run-galaxy-eggbert</code></pre>
+<pre><code>tar -xzf GalaxyEggbert-<span data-release="version">0.6.0</span>-linux-x86_64.tar.gz
+./GalaxyEggbert-<span data-release="version">0.6.0</span>-linux-x86_64/run-galaxy-eggbert</code></pre>
   <p>
     The launcher enters its own directory and starts <code>GalaxyEggbert</code> with any arguments you give
     it, so the command-line flags in <a href="running.html">Running the Game</a> work through it. Keep the
@@ -223,7 +241,7 @@
       page.</li>
   </ul>
 
-  <h2>Known limitations of <span data-release="version">0.5.0</span></h2>
+  <h2>Known limitations of <span data-release="version">0.6.0</span></h2>
   <table>
     <tr><th>Area</th><th>Limitation</th></tr>
     <tr><td>Linux, older systems</td><td>No archive for glibc 2.35 (for example Ubuntu 22.04). It has to be built on such a system.</td></tr>
