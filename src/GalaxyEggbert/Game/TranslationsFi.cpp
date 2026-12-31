@@ -322,6 +322,8 @@ namespace GalaxyEggbert::Game
         {"the server does not know this name and password", "palvelin ei tunne tätä nimeä ja salasanaa"},
         {"the game is full", "peli on täynnä"},
         {"the game is over", "peli on päättynyt"},
+        {"you are still in another game there: try again in a minute", "olet siellä vielä toisessa pelissä: yritä uudelleen minuutin kuluttua"},
+        {"too many attempts: try again in a minute", "liian monta yritystä: yritä uudelleen minuutin kuluttua"},
         {"the server refused: {0}", "palvelin kieltäytyi: {0}"},
         {"the host left", "isäntä poistui"},
         {"removed by the host", "isäntä poisti"},

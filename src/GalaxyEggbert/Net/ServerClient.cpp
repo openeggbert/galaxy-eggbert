@@ -25,6 +25,10 @@ namespace GalaxyEggbert::Net::Server
         constexpr auto kRenewAgainAfter = std::chrono::seconds(30);
         constexpr auto kFarewell = std::chrono::seconds(2);
         constexpr std::string_view kSignedOut = "UNAUTHENTICATED";
+        constexpr std::string_view kDoneBefore = "DUPLICATE_REQUEST";
+        constexpr std::string_view kRefresh = "auth.refresh"; // its token is good for once: no second try
+        constexpr int kAttempts = 4;
+        constexpr auto kTicketAgainAfter = std::chrono::milliseconds(300);
         constexpr int kMostGames = 32; // the server's most at once
     }
 
@@ -60,7 +64,8 @@ namespace GalaxyEggbert::Net::Server
         [[nodiscard]] Json Request(std::string_view operation, const std::string& arguments, const std::string& token);
         // As this player: with his token, renewed when it is not good any more.
         [[nodiscard]] Json RequestAs(std::string_view operation, const Arguments& arguments);
-        [[nodiscard]] Entered Enter(Game game);
+        [[nodiscard]] Entered Enter(Game game); // a game he is in already
+        [[nodiscard]] Entered Join(const std::string& game);
         void Leave(const std::string& game);
         void SignIn(const std::string& account, const std::string& password);
         void SignInAsKept();
@@ -159,21 +164,35 @@ namespace GalaxyEggbert::Net::Server
 
     Json Client::Worker::Request(std::string_view operation, const std::string& arguments, const std::string& token)
     {
-        const std::string id = NewRequestId();
-        const std::string request = EncodeRequest(id, operation, arguments, token);
-        try
+        for (int attempt = 1;; ++attempt)
         {
-            return DecodeAnswer(https_.Post(request), id);
-        }
-        catch (const Error& error)
-        {
-            if (error.Code() != kConnectionLost)
+            const std::string id = NewRequestId();
+            const std::string request = EncodeRequest(id, operation, arguments, token);
+            try
             {
-                throw;
+                try
+                {
+                    return DecodeAnswer(https_.Post(request), id);
+                }
+                catch (const Error& error)
+                {
+                    if (error.Code() != kConnectionLost)
+                    {
+                        throw;
+                    }
+                }
+                // Whether it was done nobody knows here; the server does, by the number: it does it once only.
+                return DecodeAnswer(https_.Post(request), id);
+            }
+            catch (const Error& error)
+            {
+                // Done, but the answer held a secret, and those the server does not keep: there is another one.
+                if (error.Code() != kDoneBefore || operation == kRefresh || attempt == kAttempts)
+                {
+                    throw;
+                }
             }
         }
-        // Whether it was done nobody knows here; the server does, by the number: it does it once only.
-        return DecodeAnswer(https_.Post(request), id);
     }
 
     Json Client::Worker::RequestAs(std::string_view operation, const std::function<std::string(const std::string& token)>& arguments)
@@ -233,7 +252,7 @@ namespace GalaxyEggbert::Net::Server
         }
         try
         {
-            Accept(DecodeSignIn(Request("auth.refresh", RefreshArguments(refreshToken), {})));
+            Accept(DecodeSignIn(Request(kRefresh, RefreshArguments(refreshToken), {})));
         }
         catch (const Error& error)
         {
@@ -298,15 +317,39 @@ namespace GalaxyEggbert::Net::Server
     // --- Games ------------------------------------------------------------------------------------
     Client::Entered Client::Worker::Enter(Game game)
     {
+        for (int attempt = 1;; ++attempt)
+        {
+            try
+            {
+                RelayTicket ticket = DecodeRelayTicket(RequestAs(
+                    "sessions.relayTicket", [&](const std::string& token) { return EnterArguments(game.id, token); }));
+                return {std::move(game), std::move(ticket)};
+            }
+            catch (const Error& error)
+            {
+                if (!error.Passing() || attempt == kAttempts)
+                {
+                    Leave(game.id); // in it, but with no way to the others
+                    throw;
+                }
+            }
+            std::this_thread::sleep_for(kTicketAgainAfter);
+        }
+    }
+
+    Client::Entered Client::Worker::Join(const std::string& game)
+    {
         try
         {
-            RelayTicket ticket = DecodeRelayTicket(
-                RequestAs("sessions.relayTicket", [&](const std::string& token) { return EnterArguments(game.id, token); }));
-            return {std::move(game), std::move(ticket)};
+            return Enter(DecodeOwnGame(
+                RequestAs("sessions.join", [&](const std::string& token) { return EnterArguments(game, token); })));
         }
-        catch (const Error&)
+        catch (const Error& error)
         {
-            Leave(game.id); // in it, but with no way to the others
+            if (error.Code() == kConnectionLost)
+            {
+                Leave(game); // perhaps in it: he would only take a place there
+            }
             throw;
         }
     }
@@ -362,10 +405,7 @@ namespace GalaxyEggbert::Net::Server
 
     std::future<Client::Entered> Client::Join(const std::string& game)
     {
-        return worker_->Later([worker = worker_.get(), game] {
-            return worker->Enter(DecodeOwnGame(
-                worker->RequestAs("sessions.join", [&](const std::string& token) { return EnterArguments(game, token); })));
-        });
+        return worker_->Later([worker = worker_.get(), game] { return worker->Join(game); });
     }
 
     std::future<Game> Client::Look(const std::string& game, bool renew)

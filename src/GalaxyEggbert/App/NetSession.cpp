@@ -67,6 +67,14 @@ namespace GalaxyEggbert::App
             {
                 return std::string(Tr("the game is over"));
             }
+            if (code == "INVALID_STATE") // his game ended without a word: the server waits before it lets him go
+            {
+                return std::string(Tr("you are still in another game there: try again in a minute"));
+            }
+            if (code == "RATE_LIMITED")
+            {
+                return std::string(Tr("too many attempts: try again in a minute"));
+            }
             return Game::TrFormat("the server refused: {0}", {std::string(code)});
         }
 

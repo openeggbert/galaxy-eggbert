@@ -310,6 +310,8 @@ namespace GalaxyEggbert::Game
         {"the server does not know this name and password", "server nepozná toto meno a heslo"},
         {"the game is full", "hra je plná"},
         {"the game is over", "hra sa už skončila"},
+        {"you are still in another game there: try again in a minute", "ešte si tam v inej hre: skús to znova o minútu"},
+        {"too many attempts: try again in a minute", "príliš veľa pokusov: skús to znova o minútu"},
         {"the server refused: {0}", "server odmietol: {0}"},
         {"the host left", "hostiteľ odišiel"},
         {"removed by the host", "hostiteľ ťa vyradil"},

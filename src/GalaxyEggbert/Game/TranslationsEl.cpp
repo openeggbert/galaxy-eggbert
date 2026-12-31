@@ -327,6 +327,8 @@ namespace GalaxyEggbert::Game
         {"the server does not know this name and password", "ο διακομιστής δεν γνωρίζει αυτό το όνομα και τον κωδικό"},
         {"the game is full", "το παιχνίδι είναι γεμάτο"},
         {"the game is over", "το παιχνίδι τελείωσε"},
+        {"you are still in another game there: try again in a minute", "είσαι ακόμα σε άλλο παιχνίδι εκεί: δοκίμασε ξανά σε ένα λεπτό"},
+        {"too many attempts: try again in a minute", "πάρα πολλές προσπάθειες: δοκίμασε ξανά σε ένα λεπτό"},
         {"the server refused: {0}", "ο διακομιστής αρνήθηκε: {0}"},
         {"the host left", "ο οικοδεσπότης έφυγε"},
         {"removed by the host", "αφαιρέθηκε από τον οικοδεσπότη"},

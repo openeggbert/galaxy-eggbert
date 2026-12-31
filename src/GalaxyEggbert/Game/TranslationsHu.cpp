@@ -309,6 +309,8 @@ namespace GalaxyEggbert::Game
         {"the server does not know this name and password", "a szerver nem ismeri ezt a nevet és jelszót"},
         {"the game is full", "a játék megtelt"},
         {"the game is over", "a játék véget ért"},
+        {"you are still in another game there: try again in a minute", "még egy másik játékban vagy ott: próbáld újra egy perc múlva"},
+        {"too many attempts: try again in a minute", "túl sok próbálkozás: próbáld újra egy perc múlva"},
         {"the server refused: {0}", "a szerver elutasította: {0}"},
         {"the host left", "a házigazda kilépett"},
         {"removed by the host", "a házigazda eltávolított"},

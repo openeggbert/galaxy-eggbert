@@ -321,6 +321,8 @@ namespace GalaxyEggbert::Game
         {"the server does not know this name and password", "sunucu bu adı ve parolayı tanımıyor"},
         {"the game is full", "oyun dolu"},
         {"the game is over", "oyun bitti"},
+        {"you are still in another game there: try again in a minute", "orada hâlâ başka bir oyundasın: bir dakika sonra yeniden dene"},
+        {"too many attempts: try again in a minute", "çok fazla deneme: bir dakika sonra yeniden dene"},
         {"the server refused: {0}", "sunucu reddetti: {0}"},
         {"the host left", "ev sahibi ayrıldı"},
         {"removed by the host", "ev sahibi tarafından çıkarıldı"},

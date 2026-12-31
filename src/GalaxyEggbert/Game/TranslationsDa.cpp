@@ -323,6 +323,8 @@ namespace GalaxyEggbert::Game
         {"the server does not know this name and password", "serveren kender ikke dette navn og denne adgangskode"},
         {"the game is full", "spillet er fuldt"},
         {"the game is over", "spillet er slut"},
+        {"you are still in another game there: try again in a minute", "du er stadig i et andet spil der: prøv igen om et minut"},
+        {"too many attempts: try again in a minute", "for mange forsøg: prøv igen om et minut"},
         {"the server refused: {0}", "serveren afviste: {0}"},
         {"the host left", "værten gik"},
         {"removed by the host", "fjernet af værten"},

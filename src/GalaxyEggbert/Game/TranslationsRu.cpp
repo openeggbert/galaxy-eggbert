@@ -310,6 +310,8 @@ namespace GalaxyEggbert::Game
         {"the server does not know this name and password", "сервер не знает такого имени и пароля"},
         {"the game is full", "в игре нет мест"},
         {"the game is over", "игра закончилась"},
+        {"you are still in another game there: try again in a minute", "ты там ещё в другой игре: попробуй снова через минуту"},
+        {"too many attempts: try again in a minute", "слишком много попыток: попробуй снова через минуту"},
         {"the server refused: {0}", "сервер отказал: {0}"},
         {"the host left", "хост ушёл"},
         {"removed by the host", "удалён хостом"},

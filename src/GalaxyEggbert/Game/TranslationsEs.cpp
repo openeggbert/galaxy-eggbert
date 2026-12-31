@@ -309,6 +309,8 @@ namespace GalaxyEggbert::Game
         {"the server does not know this name and password", "el servidor no conoce este nombre y contraseña"},
         {"the game is full", "la partida está llena"},
         {"the game is over", "la partida ha terminado"},
+        {"you are still in another game there: try again in a minute", "todavía estás en otra partida allí: inténtalo de nuevo en un minuto"},
+        {"too many attempts: try again in a minute", "demasiados intentos: inténtalo de nuevo en un minuto"},
         {"the server refused: {0}", "el servidor lo ha rechazado: {0}"},
         {"the host left", "el anfitrión se ha ido"},
         {"removed by the host", "expulsado por el anfitrión"},

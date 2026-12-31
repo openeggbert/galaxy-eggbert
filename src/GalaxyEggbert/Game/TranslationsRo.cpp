@@ -310,6 +310,8 @@ namespace GalaxyEggbert::Game
         {"the server does not know this name and password", "serverul nu cunoaște acest nume și această parolă"},
         {"the game is full", "jocul este plin"},
         {"the game is over", "jocul s-a terminat"},
+        {"you are still in another game there: try again in a minute", "ești încă în alt joc acolo: încearcă din nou peste un minut"},
+        {"too many attempts: try again in a minute", "prea multe încercări: încearcă din nou peste un minut"},
         {"the server refused: {0}", "serverul a refuzat: {0}"},
         {"the host left", "gazda a plecat"},
         {"removed by the host", "eliminat de gazdă"},
