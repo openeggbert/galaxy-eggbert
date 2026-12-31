@@ -69,7 +69,7 @@
   <p class="subtitle">What lives where in the repository, checked against the tracked files on 2026-11-10.</p>
 
   <p>The repository holds the game's code, its worlds and assets, the tools that make and check them, the
-  plans and audit ledgers, and this website. The four libraries are git submodules in
+  plans and audit ledgers, and this website. The six libraries are git submodules in
   <code>third_party/</code> (<a href="build.html">Build Guide</a>).</p>
 
 <pre><code>galaxy-eggbert/
@@ -92,7 +92,7 @@
 ├── mobile-eggbert-reference/ research notes on the original game
 ├── plans/                   active plan, per-world briefs, audit ledgers, evidence
 ├── docs/                    handbook/, migration/, provenance/, releasing.md
-├── third_party/             MetaGL, SDL3, SDL3_mixer, ENet (git submodules)
+├── third_party/             MetaGL, SDL3, SDL3_mixer, ENet, libcurl, mbedTLS (git submodules)
 ├── android/                 Gradle project for the APK
 ├── cmake/                   the build's parts, MinGW toolchain, the web page
 ├── packaging/               Linux bundle launcher and README, release notes, third-party list
@@ -224,7 +224,7 @@
     <tr><td><code>plans/briefs/</code></td><td>One design brief per world.</td></tr>
     <tr><td><code>plans/inventory/</code>, <code>plans/evidence/</code>, <code>plans/codex/</code></td><td>Generated inventories, evidence images, older task briefs.</td></tr>
     <tr><td><code>docs/handbook/</code></td><td>The developer handbook, chapters 01-10 (overview, architecture, build and run, testing,
-      worlds, assets and tools, contributing, backlog, the network game, its former server).</td></tr>
+      worlds, assets and tools, contributing, backlog, the network game, its server).</td></tr>
     <tr><td><code>docs/migration/</code></td><td>How the game left the CNA engine in December 2026: what replaced what, what was compared, what is open.</td></tr>
     <tr><td><code>docs/provenance/</code></td><td>Licences, third-party components, original-game material, generated assets.</td></tr>
   </table>

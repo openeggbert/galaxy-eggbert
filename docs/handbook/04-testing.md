@@ -34,7 +34,9 @@ reader, PNG files. The numbers in `tests/golden/maths.txt` and `poses.txt` were 
 libraries (CNA) before the game left them.
 
 **`GalaxyEggbertNetTests`** (`tests/GalaxyEggbert/Net/`): the network game's packets against bytes the
-released version wrote, and whole sessions over 127.0.0.1.
+released version wrote, and whole sessions over 127.0.0.1; what is said to a server and what it answers, and the
+kept sign-in. A real server is needed for the rest: `tools/net_internet.sh`
+([chapter 9](09-multiplayer.md#for-developers)).
 
 **`Verify*` executables** (plain `main()` that prints `PASS:`/`FAIL:` lines and returns non-zero on
 failure; sources in `tools/`):

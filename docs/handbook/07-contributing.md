@@ -172,7 +172,8 @@ then commit the submodule and the versions named in `packaging/THIRD_PARTY.txt`.
 
 ## Release status
 
-The last release is **0.5.0** (2026-11-14), the last version on CNA. What the native version was tried
+The last release is **0.5.0** (2026-11-14), the last version on CNA. The code is at **0.6.0**, which is not released:
+its changelog entry still needs the date. What the native version was tried
 on is in [docs/migration/verification.md](../migration/verification.md), what it leaves to a person in
 [handover.md](../migration/handover.md), and the open items of the game itself in
 [08-backlog.md](08-backlog.md). How to release: [releasing.md](../releasing.md).

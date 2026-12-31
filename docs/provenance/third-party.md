@@ -12,7 +12,7 @@ This is not legal advice and does not decide whether the combinations are permit
 
 ## 1. Summary
 
-As of 2026-12-30, after the game left CNA. The versions and commits are those of the git submodules;
+As of 2026-12-31, after the game left CNA. The versions and commits are those of the git submodules;
 the licence texts of what is inside the program go with every package (`packaging/THIRD_PARTY.txt`).
 
 | Item | Role | How it enters | Licence | Source of the statement |
@@ -21,6 +21,8 @@ the licence texts of what is inside the program go with every package (`packagin
 | **SDL3** 3.4.22 | Window, input, sound device, PNG files | submodule `third_party/SDL`; in the program, on Android `libSDL3.so` with its Java part | zlib, (c) Sam Lantinga | its `LICENSE.txt` |
 | **SDL3_mixer** 3.2.6 | Sounds and music | submodule `third_party/SDL_mixer`; in the program. Only its WAV reader and stb_vorbis are switched on (`cmake/Dependencies.cmake`) | zlib; stb_vorbis public domain or MIT | its `LICENSE.txt`, the head of `stb_vorbis.h` |
 | **ENet** (commit `5a9c537f`) | The network game's connections | submodule `third_party/enet`; in the program, not on the web | MIT, (c) 2002-2024 Lee Salzman | its `LICENSE` |
+| **libcurl** 8.24.0 | HTTPS and WebSocket, for games through a server | submodule `third_party/curl`; in the program on Linux and Windows. Everything but HTTP and WebSocket is switched off (`cmake/Curl.cmake`) | curl licence (like MIT), (c) 1996-2026 Daniel Stenberg and contributors | its `COPYING` |
+| **mbedTLS** 3.6.8 | libcurl's encryption on Linux; Windows has its own | submodule `third_party/mbedtls`; in the Linux program | Apache-2.0 or GPL-2.0-or-later, as one chooses; taken under Apache-2.0 | its `LICENSE` |
 | **GoogleTest** 1.14.0 | Unit tests | downloaded by CMake when the tests are built; never shipped | BSD-3-Clause | [general knowledge] |
 | Linux system libraries (X11, Wayland, PulseAudio, PipeWire, ALSA and others) | What SDL talks to; loaded when the game runs, not shipped | the list in `.github/workflows/ci.yml` | Various | [recorded here] |
 | **Doxygen** | Optional documentation target | `find_package(Doxygen)` | GPL-2.0-or-later (tool only; its output is not shipped) | [general knowledge] |
@@ -47,6 +49,7 @@ files were written, with an AI agent, after reading the libraries' sources, and 
 | `src/GalaxyEggbert/Render/Camera.*`, `MeshBuilder.*` | cna-engine's camera and mesh builder |
 | `src/GalaxyEggbert/Assets/SkinnedModel.cpp`, `tools/rd4_to_gltf/export_model.py` | the file format of CNA's `SkinnedModelEXT` and what its converter writes |
 | `src/GalaxyEggbert/Net/LanProtocol.*`, `LanSession.*` | the packets of CNA's local network sessions |
+| `src/GalaxyEggbert/Net/ServerProtocol.*`, `RelayLink.*` | the protocol of cna-gamer-services-server, after the description in its repository |
 
 `packaging/THIRD_PARTY.txt` says so to players. Whether any of it is a derived work under the Ms-PL is for
 the owner or a lawyer to judge ([licences.md](licences.md), question 6).

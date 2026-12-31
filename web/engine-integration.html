@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Foundations — Galaxy Eggbert Docs</title>
-<meta name="description" content="What Galaxy Eggbert is built on: SDL3, SDL3_mixer, MetaGL and ENet, and the small layer of its own over them for maths, drawing, input, sound and models.">
+<meta name="description" content="What Galaxy Eggbert is built on: SDL3, SDL3_mixer, MetaGL, ENet and libcurl, and the small layer of its own over them for maths, drawing, input, sound and models.">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -66,10 +66,10 @@
 
 <main id="content">
   <h1>Foundations</h1>
-  <p class="subtitle">Four libraries, and a small layer of the game's own over them (as of 2026-12-30).</p>
+  <p class="subtitle">Six libraries, and a small layer of the game's own over them (as of 2026-12-30).</p>
 
   <p>Galaxy Eggbert has no engine. It is plain C++23; below the game's rules and drawing lie a few folders of
-  <code>src/GalaxyEggbert/</code> with small classes, and below them four libraries. Until version 0.5.0 the game
+  <code>src/GalaxyEggbert/</code> with small classes, and below them six libraries. Until version 0.5.0 the game
   was written against CNA, a C++ reimplementation of XNA 4.0; how it left it is told in the repository's
   <code>docs/migration/</code>.</p>
 
@@ -82,6 +82,7 @@
     <tr><td><strong>SDL3</strong></td><td>the window, the OpenGL context, keyboard to gamepad, PNG files</td><td><code>Platform/</code>, <code>Input/</code>, <code>App/</code>, <code>Render/Image.cpp</code></td></tr>
     <tr><td><strong>SDL3_mixer</strong></td><td>sounds and music</td><td><code>Audio/</code></td></tr>
     <tr><td><strong>ENet</strong></td><td>the network game's connections (not in a browser)</td><td><code>Net/</code></td></tr>
+    <tr><td><strong>libcurl</strong>, <strong>mbedTLS</strong></td><td>network games through a server on the internet: HTTPS and WebSocket (Linux and Windows), and their encryption (Linux; Windows has its own)</td><td><code>Net/ServerConnection.cpp</code></td></tr>
   </table>
 
   <h2>The game's own layer</h2>
@@ -93,7 +94,7 @@
     <tr><td><code>Input/</code></td><td><code>InputDevices</code>: the states of keyboard, mouse, touch screen, gamepad and tilt sensor</td></tr>
     <tr><td><code>Audio/</code></td><td><code>Mixer</code>, <code>Clip</code>, <code>Voice</code>, <code>Music</code></td></tr>
     <tr><td><code>Assets/</code></td><td><code>SkinnedModel</code> (the models in <code>avatars3d/</code>), <code>Json</code></td></tr>
-    <tr><td><code>Net/</code></td><td><code>LanSession</code>, <code>LanSearch</code>, <code>LanProtocol</code>, <code>NetProtocol</code></td></tr>
+    <tr><td><code>Net/</code></td><td><code>GameSession</code>, <code>LanSession</code>, <code>OnlineSession</code>, <code>LanSearch</code>, <code>LanProtocol</code>, <code>NetProtocol</code></td></tr>
   </table>
   <p>Each header says at its top what the class promises. The conventions (vectors are rows, +Y is up, a depth
   runs from 0 to 1, sums are rounded once) are in <code>docs/handbook/02-architecture.md</code>.</p>

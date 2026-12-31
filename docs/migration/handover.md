@@ -4,16 +4,21 @@ The game no longer needs CNA. This is what is missing, what nobody has looked at
 
 ## Decisions for the owner
 
-1. **Internet play through a server is missing.** 0.5.0 had it by way of CNA: accounts and games over
-   HTTPS and WebSocket (`https://<server>/cna/v1`). The game has no HTTPS of its own, so it needs a new library,
-   for example libcurl. The owner decided on 2026-12-31 that it is to be finished; the library is still to be
-   chosen. The server's source is there now (a Git bundle of the owner's, commit `be2f92a`; it builds and runs).
-   Until the client is done the *Server* button is not shown.
-   `tools/server/galaxy-server.sh` and `tools/net_internet.sh` are kept for it.
+1. **A server for the players.** The game can play through one (Linux and Windows), but none runs for it. Whether
+   there is to be a public one, and who runs it, is open. `tools/server/galaxy-server.sh install` sets one up on a
+   rented Linux computer ([handbook, chapter 10](../handbook/10-server.md)); nobody has done it yet. **Keep the
+   server's source**: its repository on GitHub is archived, the owner has a Git bundle of it (commit `be2f92a`).
 2. **The licence question** in [licences.md](../provenance/licences.md) is as open as it was; removing CNA took one
    of its parts away.
-3. **The release.** The next version is 0.6.0, after internet play is done (the owner, 2026-12-31). Nothing was pushed
-   or published. The work is on the local branch `removecna`.
+3. **The release.** The code is at 0.6.0, with its changelog and release notes. Nothing was pushed or published. What
+   is left is the date in `CHANGELOG.md`, bringing the local branch `removecna` to `develop`, a dry run of the workflow
+   and the tag ([releasing.md](../releasing.md)).
+
+## With a date
+
+**March 2027**: until then mbedTLS 3.6 gets repairs from its makers. The Linux program uses it for the encryption of
+games through a server. Afterwards the game has to go to mbedTLS 4 ([backlog](../handbook/08-backlog.md)). Whoever does not
+get to it can leave such games out of a release: `GALAXY_EGGBERT_SERVER_GAMES` in `cmake/Dependencies.cmake`.
 
 ## To be tried by a person
 
@@ -23,6 +28,8 @@ The game no longer needs CNA. This is what is missing, what nobody has looked at
 | The game on a real phone: speed, touch, sound, turning the phone, a call during play | it only ran on a virtual one, by software |
 | The same phone's accelerometer, and whether the game still freezes at times | both were reported from a phone with 0.5.0 and never reproduced; the code below them is new now |
 | **Listen**: music, effects, volume, loops (helicopter, jeep, tank) | every run was silent |
+| A game through a server on the internet, the players in different places | only tried with a server on the same computer |
+| Signing in from a real Windows, also at a server with a false certificate: it must refuse | Wine accepts any certificate |
 | A gamepad, plugged in and out during play | only tested with simulated input |
 | The whole screen (F11 or Setup) on a real desktop, on two monitors too | compared only on a virtual screen with a window manager of a few lines |
 | Firefox and Safari | only Chrome was used |
@@ -54,7 +61,9 @@ To learn the code, read [the handbook](../handbook/README.md) in order, then fol
 
 ```bash
 cmake --build build --parallel 4 && ctest --test-dir build -j4
-tools/verify_golden_frames.sh && tools/verify_golden_trace.sh
+export SDL_AUDIODRIVER=dummy           # no sound
+xvfb-run -a -s "-screen 0 1280x720x24" tools/verify_golden_frames.sh build
+xvfb-run -a -s "-screen 0 1280x720x24" tools/verify_golden_trace.sh build
 ```
 
 For anything that touches drawing, also compare with a build from before the change:

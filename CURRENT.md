@@ -9,8 +9,8 @@ CNA, cna-engine or `build-cna-opengl3` describe checks made before the move._
 ## What this project is
 
 Galaxy Eggbert is a faithful 3D remake of `mobile-eggbert` / *Speedy Blupi*. The sole game target
-is **`GalaxyEggbert`**: C++23 over SDL3, SDL3_mixer, ENet and MetaGL (OpenGL ES 3.0, desktop OpenGL 3.3,
-WebGL 2), without an engine. Earlier versions are in git: 0.5.0 on CNA at the tag `v0.5.0`, the one
+is **`GalaxyEggbert`**: C++23 over SDL3, SDL3_mixer, ENet, libcurl (with mbedTLS on Linux) and MetaGL (OpenGL ES 3.0,
+desktop OpenGL 3.3, WebGL 2), without an engine. The version is 0.6.0, not released yet. Earlier versions are in git: 0.5.0 on CNA at the tag `v0.5.0`, the one
 before CNA at commit `4afd53e`.
 
 The in-game 3D world editor is the one approved exception to the faithful-remake rule: it may add
@@ -585,7 +585,7 @@ content-authoring UX, but not new gameplay mechanics.
 
 ## Verification baseline
 
-| What | State (2026-12-30) |
+| What | State (2026-12-31) |
 |---|---|
 | Linux, OpenGL 3.3 and OpenGL ES 3.0 | the maintained, playable version; all tests pass, golden pictures and trace as in 0.5.0, every world's playthrough compared with it |
 | Web, WebGL 2 | built, played and compared in a headless Chrome |
@@ -628,9 +628,8 @@ The details, and everything that was not run, are in
   not its own noise; skinned models above 56 bones (none today) would be drawn by the standard material. A shader that
   does not compile on some device is left out by itself (without it no ambient occlusion either) and the
   fog, soft shadows and particles remain; not seen on any device yet.
-- No internet play through a server: 0.5.0 had it by way of CNA
-  ([docs/migration/dependency-migration.md](docs/migration/dependency-migration.md)). Local network, an
-  address and ZeroTier work.
+- Internet play through a server is on Linux and Windows only, as in 0.5.0, and was tried only with a server on the
+  same machine ([docs/handbook/10-server.md](docs/handbook/10-server.md)).
 - Editor text is deliberately limited to functional readouts/notices (XYZ coordinates, background
   ids, and the temporary not-implemented message); the main tool palette remains icon-driven.
 - Intermittent window-focus/input loss has occurred under Xvfb/live verification. It has not been

@@ -9,6 +9,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the
 
 ## [Unreleased]
 
+## [0.6.0] — not released yet
+
+<!-- site-headline: the game on its own feet, without the CNA engine -->
+
+The game stands on its own C++23 code instead of the CNA engine: it looks and plays as before, starts
+faster and takes less memory. Signing in at a server for internet games is the game's own screen now.
+Android's versionCode is 10. Network protocol 5: plays with 0.5.0, 0.4.1, 0.4.0 and 0.3.0.
+
+### Added
+
+- Internet games through a server: when it does not answer or nobody is signed in, games on the local
+  network can still be played, and the *Server* button asks again. Clearer words say why the server refused
+  ("you are still in another game there", "too many attempts").
+
 ### Changed
 
 - The game no longer uses the CNA engine: it is plain C++23 of its own over SDL3 and OpenGL ES 3.0, with
@@ -21,10 +35,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the
 - On a touch screen (phones, tablets) the cheats' help shows its words in large letters on more
   pages (eight instead of two); a computer keeps the two pages.
 
+- Internet games through a server: the account and the password are typed on the game's own keyboard
+  screen instead of CNA's window. The game stays signed in as before, but asks once more after coming from
+  0.5.0.
+
 ### Removed
 
-- Internet games through a cna-gamer-services-server: its client was part of CNA. Games on the local
-  network, by an address and over ZeroTier stay.
 - F9 and F10 no longer lose the graphics context on purpose (a debugging aid of CNA's).
 
 ## [0.5.0] — 2026-11-14
@@ -234,7 +250,8 @@ the numbering was decided and were never published; 0.1.0 replaces that number.
   users, `/opt`, Program Files): the two diagnostic screenshots it saves there are skipped.
 - The web build has no Multiplayer entry and no network code (the page's program 35 MB -> 8 MB).
 
-[Unreleased]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.5.0...develop
+[Unreleased]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.6.0...develop
+[0.6.0]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/openeggbert/galaxy-eggbert/compare/v0.3.0...v0.4.0

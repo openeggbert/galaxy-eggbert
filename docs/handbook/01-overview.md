@@ -7,9 +7,10 @@ game by Daniel Roux and EPSITEC, ported to C++ as `mobile-eggbert`). The player 
 through hub worlds and missions in free 3D space (movement in X and Z, real heights), collects
 treasures, eggs and keys, avoids enemies and hazards, and reaches the exit.
 
-- There is one program, **`GalaxyEggbert`**, in C++23. Below the game's own code are four libraries,
+- There is one program, **`GalaxyEggbert`**, in C++23. Below the game's own code are six libraries,
   all in `third_party/`: **SDL3** (window, input, sound device), **SDL3_mixer** (sounds and music),
-  **MetaGL** (OpenGL's functions with types) and **ENet** (the local network game). The pictures are
+  **MetaGL** (OpenGL's functions with types), **ENet** (the network game) and, for games through a server,
+  **libcurl** with **mbedTLS** (its encryption on Linux). The pictures are
   drawn with OpenGL ES 3.0, desktop OpenGL 3.3 or WebGL 2, by the same code.
 - Up to version 0.5.0 it was written against **CNA**, a C++ reimplementation of Microsoft's XNA 4.0.
   Older documents and commits speak of it ([docs/migration](../migration/README.md)).
@@ -106,7 +107,7 @@ Directories that are generated or machine-local are marked.
 | `plans/` | plans, per-world briefs (`briefs/`), the fidelity-audit ledgers (`audit/`), evidence images (`evidence/`), generated inventories (`inventory/`), old task briefs (`codex/`) |
 | `mobile-eggbert-reference/` | researched notes on the original's behaviour (tiles, objects, sounds, animations, mechanics) |
 | `android/` | Gradle project for the APK (`app/`, `gradlew`, `local.properties.template`) |
-| `third_party/` | the four libraries, git submodules pinned by commit |
+| `third_party/` | the six libraries, git submodules pinned by commit |
 | `cmake/` | the parts of the build: `Dependencies.cmake`, `Assets.cmake`, `BuildStamp.cmake`, `Package.cmake`, `templates/` (the generated version header), `toolchains/mingw-w64.cmake`, `web/shell.html` (the web version's page) |
 | `packaging/` | Linux runtime-bundle launcher template and README |
 | `web/` | the project's static website (deployed by `.github/workflows/pages.yml`); not the game's web build |

@@ -69,7 +69,7 @@
   <p class="subtitle">The layers of the game, the rules that keep them apart, and how the parts talk to each other (as of 2026-12-30).</p>
 
   <p>Galaxy Eggbert has exactly one game target, the CMake target <code>GalaxyEggbert</code> (the
-  executable is called <code>GalaxyEggbert</code>). It is plain C++23 over four libraries, without an engine. The code is layered so that most of the game's
+  executable is called <code>GalaxyEggbert</code>). It is plain C++23 over six libraries, without an engine. The code is layered so that most of the game's
   rules can be tested without a window or a graphics card.</p>
 
   <h2>The layers</h2>
@@ -83,7 +83,7 @@ Platform/ Assets/ Net/    the window; the model files; the network game
 Math/, Worlds/,           vectors and matrices; the voxel world, its records,
 include/GalaxyEggbert/    the block registry, the original's enums
    |
-third_party/              MetaGL, SDL3, SDL3_mixer, ENet</code></pre>
+third_party/              MetaGL, SDL3, SDL3_mixer, ENet, libcurl, mbedTLS</code></pre>
 
   <table>
     <tr><th>Layer</th><th>Where</th><th>Namespace</th><th>May use</th></tr>
@@ -95,7 +95,7 @@ third_party/              MetaGL, SDL3, SDL3_mixer, ENet</code></pre>
     <tr><td>Editor</td><td><code>src/GalaxyEggbert/Editor/</code></td><td><code>GalaxyEggbert::Editor</code></td>
         <td>the model and the game's registries and drawing helpers</td></tr>
     <tr><td>Foundations</td><td><code>src/GalaxyEggbert/{Math,Platform,Render,Input,Audio,Assets,Net}/</code></td>
-        <td><code>GalaxyEggbert::Math</code>, <code>::Render</code>, ...</td><td>MetaGL, SDL3, SDL3_mixer, ENet</td></tr>
+        <td><code>GalaxyEggbert::Math</code>, <code>::Render</code>, ...</td><td>MetaGL, SDL3, SDL3_mixer, ENet, libcurl, mbedTLS</td></tr>
     <tr><td>Model</td><td><code>include/GalaxyEggbert/</code>, <code>src/GalaxyEggbert/Worlds/</code>, <code>src/GalaxyEggbert/*.cpp</code></td>
         <td><code>GalaxyEggbert</code>, <code>GalaxyEggbert::Worlds</code>, <code>GalaxyEggbert::Def</code></td>
         <td>the C++ standard library only</td></tr>

@@ -57,7 +57,7 @@ know. On desktops, where it does not happen, the copies in memory are not kept.
 
 ## Dependencies
 
-All are git submodules in `third_party/`, pinned by commit: MetaGL, SDL3, SDL3_mixer, ENet. A clone
+All are git submodules in `third_party/`, pinned by commit: MetaGL, SDL3, SDL3_mixer, ENet, libcurl, mbedTLS. A clone
 with its submodules builds without anything else being fetched, except GoogleTest for the tests. The
 rule for the future is the same: a new library needs the owner's word, and it comes as a pinned
 submodule.

@@ -13,7 +13,8 @@ tools. There is no layer with their names and no copy of their code. How that wa
 | **easy-gl** | OpenGL objects and shaders under CNA | `Render/GpuResource`, `Texture`, `RenderTarget`, `Shader`, `Material` |
 | **sharp-runtime**, `System::` | `TimeSpan`, `String`, streams, events, exceptions | the C++ standard library |
 | meta-gl | OpenGL loader, reached through easy-gl | **MetaGL**, used directly; a submodule |
-| libcurl, OpenSSL, FFmpeg, Draco, cgltf ... | came with CNA; the game used the first two for internet play only | gone |
+| libcurl, OpenSSL | games through a server, by way of CNA | **libcurl**, used directly, a submodule; its encryption is Windows' own there and **mbedTLS** on Linux, a submodule too |
+| FFmpeg, Draco, cgltf ... | came with CNA | gone |
 
 ## Type by type, the ones met most often
 
@@ -33,35 +34,38 @@ tools. There is no layer with their names and no copy of their code. How that wa
 | `Keyboard`, `Mouse`, `GamePad`, `TouchPanel`, `Accelerometer` | `Input::InputDevices` | `Input::Key` keeps the numbers: demos and resume files store them |
 | `SoundEffect`, `SoundEffectInstance`, `MediaPlayer` | `Audio::Clip`, `Voice`, `Music` | |
 | `NetworkSession` (SystemLink) | `Net::Lan::Session`, `Net/LanSearch` | the same packets |
-| `NetworkSession` (PlayerMatch), Gamer Services, Guide | **nothing** | see below |
+| `NetworkSession` (PlayerMatch), Gamer Services | `Net::OnlineSession`, `Net::Server::Client` | the same requests and packets, see below |
+| `Guide` (CNA's sign-in window) | the game's own screens in `App/GalaxyEggbertGameNet.cpp` | see below |
 | `TimeSpan` | `std::chrono` | in 100 ns ticks where the picture depends on it |
 
-## Internet play is missing
+## Games through a server
 
-The released version could play over the internet through a server of CNA's
-(cna-gamer-services-server): accounts and sign-in over HTTPS, the game's packets through a
-WebSocket relay. CNA did all of that. **This version does not have it.** The multiplayer
-menu does not show the button for a server; games on the local network, and over a VPN that behaves
-like one ([handbook, chapter 9](../handbook/09-multiplayer.md)), work as before.
+0.5.0 could play over the internet through a server of CNA's (cna-gamer-services-server): accounts and the list
+of games over HTTPS, the game's packets through a WebSocket relay. CNA did all of that. Now the game does it
+itself, on Linux and Windows as before; Android and the web page did not have it in 0.5.0 either.
 
-It was not left out silently, and it is not a decision against it. It needs
+- `Net/ServerProtocol` says what the requests and answers look like, `Net/ServerConnection` is the only file that
+  knows libcurl, `Net/ServerClient` signs in and asks, `Net/RelayLink` carries the packets, and
+  `Net/OnlineSession` is a game made of them. The menus and the match do not know which kind of game they are in
+  (`Net/GameSession.hpp`).
+- It was written after the server's own description of its protocol (`src/protocol/v1.md` and `relay-v1.md` in
+  the server's repository, commit `be2f92a`) and tried against that server. No code of CNA's is in it.
+- It plays with 0.5.0 through the same server, both ways.
 
-- HTTPS and WebSocket, hence a new library (libcurl was behind CNA's) and certificates on each
-  platform. A new dependency is the owner's decision;
-- the server to test against. Its source was found after the migration's other parts were done (commit `be2f92a` of
-  cna-gamer-services-server).
+What is different from 0.5.0:
 
-What is ready for it: the menus and the match know a session that is online (`App/NetSession.hpp`:
-`SetServer`, `Online`, `Internet`, `SetInternet`, `RetrySignIn`, all answering "no" now), the texts are still
-translated, and `tools/net_internet.sh` and `tools/server/galaxy-server.sh` are unchanged. The protocol
-of the server, `https://host:port/cna/v1`, is described in CNA's repository.
+- The account and the password are typed on the game's own keyboard screen, not in CNA's window.
+- Without signing in, or when the server does not answer, games on the local network can still be played. 0.5.0
+  let nobody go on there.
+- Who is signed in is remembered in `server-signin` in the player's folder (on Linux readable by the user only,
+  on Windows encrypted for the user's account). CNA kept it in the desktop's keyring. So each player signs in once more
+  after coming from 0.5.0. The password is never kept.
+- When an answer of the server is lost, it is asked again.
 
 ## Smaller things that are different
 
 Found while comparing; none was thought worth copying.
 
-- The four shown texts that only CNA's sign-in could produce are gone from the translations ("signed
-  out", "no sign-in: {0}", "the network could not start: {0}", "search failed: {0}").
 - CNA's own notice "signed in as ..." no longer slides in over the menu.
 - F9 and F10, by which CNA pretended to lose the graphics card, do nothing. In a browser
   `tools/web_play.mjs` can do it (`lose`, `restore`).

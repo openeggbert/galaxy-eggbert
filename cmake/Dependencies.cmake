@@ -1,5 +1,5 @@
 # The libraries the game is built with, all of them Git submodules pinned to a release
-# (docs/provenance/DEPENDENCIES.md has their versions and licences):
+# (docs/provenance/third-party.md has their versions and licences):
 #
 #   third_party/meta-gl     meta-gl::meta-gl          the OpenGL functions, loaded and typed
 #   third_party/SDL         SDL3::SDL3                window, input, files, sound device

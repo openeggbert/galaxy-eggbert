@@ -22,8 +22,9 @@ for the other platforms is said at each of them and in
 not verified), git; ccache if you like, by
 `-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache`.
 
-**Libraries**: none to install. MetaGL, SDL3, SDL3_mixer and ENet are git submodules, each at the
-commit that was tested, and are built with the game. `-DGALAXY_EGGBERT_SYSTEM_SDL=ON` takes the
+**Libraries**: none to install. MetaGL, SDL3, SDL3_mixer, ENet, libcurl and mbedTLS are git submodules, each at
+the commit that was tested, and are built with the game. The last two are for games through a server and are built
+for Linux (both) and Windows (libcurl only) (`cmake/Curl.cmake`). `-DGALAXY_EGGBERT_SYSTEM_SDL=ON` takes the
 system's SDL3 and SDL3_mixer instead, for a distribution's packager.
 
 **System packages**: SDL needs the headers of whatever it should support (X11, Wayland, PulseAudio,

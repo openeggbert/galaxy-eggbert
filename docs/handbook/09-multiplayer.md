@@ -62,19 +62,33 @@ like a local one. Over the internet the host's router must forward **UDP 61190**
 **UDP 61191** (the game) to the host's machine; type the router's public address. With a virtual
 network (ZeroTier below) type the host's ZeroTier address instead: no forwarding needed.
 
-## Playing over the internet: a server (only version 0.5.0 and older)
+## Playing over the internet: a server
 
-**The present version cannot do this**: the client for the server was part of CNA, which the game no
-longer uses ([dependency-migration.md](../migration/dependency-migration.md)). Use an address or ZeroTier,
-above and below. In version 0.5.0 it works so:
+On Linux and Windows; not on Android and not in the browser. With a **cna-gamer-services-server** on the internet
+(someone runs it and makes each player's account: [10-server.md](10-server.md)), nothing has to be forwarded:
+every packet goes through the server.
 
-With a **cna-gamer-services-server** on the internet (libcna's; someone runs it and makes each
-player's account: `10-server.md`), nothing has to be forwarded: every packet goes through
-the server's relay. **Server** (top left of the list) takes its name or address (`:port` when it is
-not 47831); the game uses it from its next start. Then each player signs in with his account
-(CNA's Guide: name, then password) and his gamertag is his name in the games; the same button
-switches between the **Internet games** (the server's list) and the **Local games**. Making, joining
-and playing are as on the local network.
+1. **Server** (top left of the list) asks for the server's name or address (`:port` when it is not 47831). OK keeps it
+   (in `multiplayer.txt` of the player's folder); **it counts from the game's next start**.
+2. From then on the multiplayer list asks for the account's name and then for its password (shown as stars). The
+   account's gamertag is the player's name in the games. A wrong password can be typed again.
+3. The same button then switches between the **Internet games** (the server's list) and the **Local games**. Making,
+   joining and playing are as on the local network.
+
+Whoever cancels the question plays on the local network only; the button then says *Sign in at the server*. When the
+server does not answer, the button shows its address again: OK tries once more.
+
+The game stays signed in: `server-signin` in the player's folder holds a key for the next start, never the password.
+It is good for 30 days without playing. To sign in as someone else, delete that file.
+
+| The game says | It means |
+|---|---|
+| the server does not know this name and password | type them again; the account's name is written in small letters |
+| the server does not answer | no internet, a wrong address, or the server does not run |
+| the server's certificate is not valid | it is not the server it claims to be, or its administrator let the certificate run out. The game does not go on; there is no switch for it |
+| you are still in another game there | the game ended without saying goodbye; the server forgets it within a minute and a half |
+| too many attempts | the server allows ten sign-ins a minute from one address |
+| the connection was lost | the server was not reachable for longer than a match can wait (a few seconds are bridged) |
 
 ## Playing over the internet: ZeroTier
 
@@ -103,12 +117,18 @@ is taken).
 
 ## For developers
 
-- Code: `src/GalaxyEggbert/Net/` (`LanSession` the session on ENet, `LanSearch` finding games,
+- Code: `src/GalaxyEggbert/Net/` (`GameSession` what every network game is; `LanSession` the one on the local
+  network, `LanSearch` finding games there; `OnlineSession` the one through a server, below;
   `LanProtocol` the packets below the game's messages, the same as in the released versions, so old and new
   play together; `NetProtocol` the messages and their checks,
   `NetLobby`, `NetRules` SB2's rules and texts, `NetReplication` what a step changed in the world
   and who made which object),
   `src/GalaxyEggbert/App/NetSession.*` (what the game asks of a session), `GalaxyEggbertGameNet.cpp` (the screens, the match), `NetGame.hpp` (its state).
+- A game through a server is the same ENet as on the local network, but its datagrams travel in WebSocket messages
+  through the server's relay (`RelayLink`). Around it: `ServerProtocol` (the requests and answers as JSON, no
+  network), `ServerConnection` (the only file that knows libcurl), `ServerClient` (signing in and asking, on a thread
+  of its own, because an answer takes its time), `KeptSignIn` (the file). `OnlineUnavailable.cpp` stands for all of
+  them on Android and the web.
 - Worlds: `tools/worlds/world201.py`-`world217.py` (213-217 Galaxy's own) with `tools/worlds/arena.py` (its `check()`:
   every start and object on solid ground, run as each world is written); briefs in
   `plans/briefs/world201.md`-`world217.md`; `tools/autoplay/net/start_*.txt` starts a match in one
@@ -133,12 +153,17 @@ is taken).
   tools/autoplay/net/rejoin_cid2.txt"`: Cid's game ends, he starts again and is taken back), `soak_*` (`NET_TIMEOUT=780`: ten minutes at random,
   the four worlds hashed at the end), each with its `.expect`. Autoplay's network commands and
   conditions: `pause`, `wander`, `hash`, `say`, `netpause`, `netplayers`.
-- (Version 0.5.0 only.) `tools/net_internet.sh <build> <server build> <host script> <join script>...` starts a disposable
+- `tools/net_internet.sh <build> <server build> <host script> <join script>...` starts a disposable
   cna-gamer-services-server on 127.0.0.1 (plain HTTP, `--insecure-loopback`; built out of its
   repository, e.g. in `build-probe/gss`), makes the title and the accounts ann ... dan, and runs
-  `tools/net_players.sh` with `NET_SERVER`: everyone signs in through the Guide and plays over the
-  relay. `NET_WINDOWS=<windows build> NET_WINDOWS_PLAYERS="Ben ..."` runs those players' Windows
-  build under wine (`WINDOWS.md`).
+  `tools/net_players.sh` with `NET_SERVER`: everyone signs in and plays over the relay. `NET_TLS=1` encrypts as on the
+  internet, with a certificate made for the run; `NET_RESTART="20 2"` stops the server after 20 seconds for 2;
+  `NET_SERVER_PORT` and `NET_RUNS=<folder>` let two runs go side by side.
+- `NET_WINDOWS=<windows build> NET_WINDOWS_PLAYERS="Ben ..."` runs those players' Windows build in Wine
+  (`WINDOWS.md`), `NET_OTHER=<build> NET_OTHER_PLAYERS="Ben ..."` those of another version, such as 0.5.0.
+- For tests by hand: `GALAXY_NET_SERVER=<address>`, `GALAXY_NET_ACCOUNT=<name>:<password>` (a test server's accounts
+  only: others can read a program's variables), `GALAXY_NET_INTERNET=1` begins with the internet games,
+  `GALAXY_NET_CERTIFICATES=<file>` names the authorities to trust instead of the system's.
 - Robustness: `FuzzNetProtocol` (CTest) sends random and damaged packets through the decoder and
   the replication; `tools/fuzz_net_sanitized.sh [packets] [seed]` runs it under ASan and UBSan.
 - Logs: the game prints `multiplayer:` lines (who joined, the match, the others seen, every world

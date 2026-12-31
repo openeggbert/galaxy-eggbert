@@ -14,7 +14,7 @@ Platform/ Assets/ Net/    the window; the model files; the network game
 Math/, Worlds/,           vectors and matrices; the voxel world, its records,
 include/GalaxyEggbert/    the block registry, the original's enums
    |
-third_party/              MetaGL, SDL3, SDL3_mixer, ENet
+third_party/              MetaGL, SDL3, SDL3_mixer, ENet, libcurl, mbedTLS
 ```
 
 All are folders of `src/GalaxyEggbert/` and namespaces of the same name (`GalaxyEggbert::Render`).
@@ -90,8 +90,9 @@ some 1 500 lines.
 - **`Audio/`**: `Mixer`, `Clip` (a sound), `Voice` (one playing of it), `Music`. A computer without
   loudspeakers plays silently.
 - **`Assets/`**: `SkinnedModel` (the models in `avatars3d/`, their bones and clips), `Json`.
-- **`Net/`**: `LanSession`, `LanSearch`, `LanProtocol` (the packets; the same as in the released versions),
-  `NetProtocol` (what the game says in them). [09-multiplayer.md](09-multiplayer.md).
+- **`Net/`**: `GameSession` (a network game, as the menus and the match see it) and its two kinds: `LanSession` on
+  the local network and `OnlineSession` through a server; `LanProtocol` (the packets of both; the same as in the
+  released versions), `NetProtocol` (what the game says in them). [09-multiplayer.md](09-multiplayer.md).
 
 ## The world's data
 

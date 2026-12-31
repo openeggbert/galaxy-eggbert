@@ -10,7 +10,7 @@ cmake --build --preset windows
 ```
 
 `build-windows/` then holds `GalaxyEggbert.exe` beside its data folders. The program contains SDL3,
-SDL3_mixer, ENet and the C++ runtime; it needs only the DLLs every Windows has and a graphics driver
+SDL3_mixer, ENet, libcurl and the C++ runtime; it needs only the DLLs every Windows has and a graphics driver
 with OpenGL 3.3. A player's files are in `%LOCALAPPDATA%\Galaxy Eggbert`.
 
 ## The package
@@ -39,6 +39,11 @@ A network game between a Windows player in Wine and Linux ones on the same compu
 
 Tried with Wine 10 and Mesa's software renderer, 2026-12-30: the tests, the golden pictures at all effect
 levels (every pixel as on Linux), network games with Linux players both ways, the package.
+
+Games through a server ([chapter 10](docs/handbook/10-server.md)) use Windows' own encryption and its list of
+trusted authorities. **Wine accepts any certificate**, also a false one: do not sign in at a server on the internet
+with the Windows program in Wine; the Linux program checks. That a real Windows refuses a false one is what its
+documentation says and nobody has tried here.
 
 **Never tried on a real Windows**: a graphics driver of AMD, Intel or NVIDIA, sound, a gamepad, the
 firewall's question at the first network game, a build made on Windows itself. OpenGL ES 3.0 (through

@@ -49,7 +49,7 @@ clock.
 
 - **`VoxelConfig::FormatVersion`** (2): the `.vwr` world format (`World Format.md`).
 - **`kDemoSimulationRevision`** (`DemoReplay.hpp`): which simulation a demo recording replays on.
-- **Android's `versionCode`** (`android/app/build.gradle`, 1 today): an integer the store and
+- **Android's `versionCode`** (`android/app/build.gradle`): an integer the store and
   the phone compare; it must grow with every published APK, independently of the version's
   spelling.
 
@@ -225,5 +225,5 @@ if its push used `GITHUB_TOKEN`. Rerunning the release's sites job is safe after
    ```
 
    Android's `versionCode`: 1 for 0.1.0, 2 for 0.1.1, 3 for 0.1.2, 4 for 0.1.3, 5 for 0.2.0, 6 for
-   0.3.0, 7 for 0.4.0, 8 for 0.4.1; the next published APK needs 9.
+   0.3.0, 7 for 0.4.0, 8 for 0.4.1, 9 for 0.5.0, 10 for 0.6.0; the next published APK needs 11.
 7. **Open the next cycle** with an empty `## [Unreleased]` section in `CHANGELOG.md`.

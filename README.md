@@ -21,7 +21,7 @@ browser.
 ```bash
 git clone https://github.com/openeggbert/galaxy-eggbert.git
 cd galaxy-eggbert
-git submodule update --init            # MetaGL, SDL3, SDL3_mixer, ENet: into third_party/
+git submodule update --init            # MetaGL, SDL3, SDL3_mixer, ENet, libcurl, mbedTLS
 cmake --preset linux
 cmake --build --preset linux
 ctest --preset linux
@@ -48,7 +48,7 @@ What each was tried on, and what was not tried, is in
 |---|---|
 | `src/GalaxyEggbert/` | the game: `App/` the program, `Game/` rules and drawing, `Editor/`, `Net/`, `Worlds/`; under them `Math/`, `Render/`, `Platform/`, `Input/`, `Audio/`, `Assets/` |
 | `include/GalaxyEggbert/` | the world's data model and the original's enums |
-| `third_party/` | the four libraries, git submodules pinned by commit |
+| `third_party/` | the six libraries, git submodules pinned by commit |
 | `worlds3d/`, `Content/`, `textures3d/`, `avatars3d/` | the worlds, sheets and sounds, textures, 3D models |
 | `tests/`, `tools/` | tests; generators of worlds and models, and the checking scripts |
 | `docs/`, `plans/` | the handbook and records; the fidelity audit and plans |
