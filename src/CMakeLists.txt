@@ -141,6 +141,7 @@ add_library(galaxy_game STATIC
     GalaxyEggbert/Editor/VoxelRaycast.cpp
     GalaxyEggbert/Editor/WorldEditor.cpp
     GalaxyEggbert/Editor/WorldEditorUpdate.cpp
+    GalaxyEggbert/Net/GameSession.cpp
     GalaxyEggbert/Net/LanProtocol.cpp
     GalaxyEggbert/Net/NetProtocol.cpp
     GalaxyEggbert/Net/NetReplication.cpp)

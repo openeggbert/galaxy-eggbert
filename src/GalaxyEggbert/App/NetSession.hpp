@@ -88,7 +88,7 @@ namespace GalaxyEggbert::App
     private:
         void Fail(std::string text); // LastError(), and into the log
         void FinishFind();
-        void Enter(std::unique_ptr<Net::Lan::Session> session);
+        void Enter(std::unique_ptr<Net::GameSession> session);
 
         std::string name_;
         std::string searchAddress_;
@@ -100,7 +100,7 @@ namespace GalaxyEggbert::App
         std::vector<FoundSession> found_;
         std::size_t lastFoundCount_ = 0;
 
-        std::unique_ptr<Net::Lan::Session> session_;
+        std::unique_ptr<Net::GameSession> session_;
         bool endTold_ = false;
         std::vector<Received> received_;
         int rejected_ = 0;

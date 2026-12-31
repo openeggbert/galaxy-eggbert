@@ -22,13 +22,14 @@ namespace GalaxyEggbert::App
             return properties;
         }
 
-        const char* EndText(Lan::Session::End end)
+        const char* EndText(Net::GameSession::End end)
         {
             switch (end)
             {
-            case Lan::Session::End::HostLeft: return Game::TrMark("the host left");
-            case Lan::Session::End::RemovedByHost: return Game::TrMark("removed by the host");
-            case Lan::Session::End::NetworkFailed: break;
+            case Net::GameSession::End::HostLeft: return Game::TrMark("the host left");
+            case Net::GameSession::End::RemovedByHost: return Game::TrMark("removed by the host");
+            case Net::GameSession::End::SignedOut: return Game::TrMark("signed out");
+            case Net::GameSession::End::NetworkFailed: break;
             }
             return Game::TrMark("the connection was lost");
         }
@@ -185,7 +186,7 @@ namespace GalaxyEggbert::App
         return true;
     }
 
-    void NetSession::Enter(std::unique_ptr<Net::Lan::Session> session)
+    void NetSession::Enter(std::unique_ptr<Net::GameSession> session)
     {
         session_ = std::move(session);
         endTold_ = false;
