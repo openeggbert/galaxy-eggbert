@@ -13,6 +13,7 @@ namespace GalaxyEggbert::Net::Server
     {
         constexpr std::size_t kLongestAnswer = 65536; // the protocol's
         constexpr long kConnectMilliseconds = 5000;
+        constexpr long kAnswerMilliseconds = 10000;
 
         struct EasyDeleter
         {
@@ -139,7 +140,7 @@ namespace GalaxyEggbert::Net::Server
         CURL* curl = impl_->curl.get();
         curl_easy_setopt(curl, CURLOPT_POSTFIELDS, request.c_str());
         curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, static_cast<long>(request.size()));
-        curl_easy_setopt(curl, CURLOPT_TIMEOUT, static_cast<long>(seconds_));
+        curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, kAnswerMilliseconds);
         impl_->answer.clear();
         if (const CURLcode code = curl_easy_perform(curl); code != CURLE_OK)
         {

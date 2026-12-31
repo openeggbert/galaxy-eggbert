@@ -29,13 +29,10 @@ namespace GalaxyEggbert::Net::Server
 
         // The answer's text to @p request. kNoConnection: it surely did not arrive; kConnectionLost: it may have.
         [[nodiscard]] std::string Post(const std::string& request);
-        // How long an answer may take from now on; 10 seconds unless this says otherwise.
-        void SetLongestWait(int seconds) noexcept { seconds_ = seconds; }
 
     private:
         struct Impl;
         std::unique_ptr<Impl> impl_;
-        int seconds_ = 10;
     };
 
     // A connection over which either side sends messages whenever it likes.

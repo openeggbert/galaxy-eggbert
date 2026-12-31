@@ -76,6 +76,7 @@ namespace GalaxyEggbert::App
             const auto characters = std::ranges::count_if(password, [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; });
             return std::string(std::min(static_cast<std::size_t>(characters), kStarsShown), '*');
         }
+
         // A player from whom nothing came for so long is gone (his network fell, his game stopped):
         // the others are told as if he had left; the host so, the game ends. One who never sent a
         // pose (his machine still loading the world) has longer. A pose is sent at least this often,
@@ -630,7 +631,9 @@ namespace GalaxyEggbert::App
             // While a game at the server is entered, nothing else can be begun.
             const bool idle = !n.session.Active() && !n.session.Opening();
             const bool signingIn = n.session.Online() && n.atServer == NetSession::ServerState::SigningIn;
-            line(TrFormat(n.signedIn && !signingIn ? "You play as {0}." : "Signing in as {0} ...", {n.name}), left, 62.0f);
+            line(signingIn ? TrFormat("Signing in as {0} ...", {n.account.empty() ? n.name : n.account})
+                           : TrFormat("You play as {0}.", {n.name}),
+                 left, 62.0f);
             if (NetSession::ServerSupport())
             {
                 // Internet play (Q-022): the server to set (it starts with the game; also when the one set
@@ -864,7 +867,7 @@ namespace GalaxyEggbert::App
         case NetLine::Password:
             if (send && !draft.empty())
             {
-                n.session.SignInAtServer(std::exchange(n.account, {}), draft);
+                n.session.SignInAtServer(n.account, draft);
                 n.atServer = NetSession::ServerState::SigningIn;
                 n.message.clear();
             }
@@ -982,7 +985,7 @@ namespace GalaxyEggbert::App
             n.atServer == NetSession::ServerState::SignedOut)
         {
             n.askAccount = false; // once; Escape gives it up, and the button asks again
-            NetStartTyping(w, h, NetLine::Account);
+            NetStartTyping(w, h, NetLine::Account, n.account); // his last try's, when it was refused
             // GALAXY_NET_ACCOUNT=name:password: a test's account typed in (a test server's only).
             if (const char* test = std::getenv("GALAXY_NET_ACCOUNT"); test != nullptr && std::strchr(test, ':') != nullptr)
             {
