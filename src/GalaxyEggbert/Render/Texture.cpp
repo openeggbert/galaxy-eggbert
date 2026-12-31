@@ -5,6 +5,10 @@
 #include <string>
 #include <utility>
 
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/html5_webgl.h>
+#endif
+
 namespace GalaxyEggbert::Render
 {
     using namespace metagl;
@@ -156,6 +160,14 @@ namespace GalaxyEggbert::Render
         {
             return;
         }
+#if defined(__EMSCRIPTEN__)
+        if (color_.format_ != Texture::Format::Rgba8)
+        {
+            // WebGL draws into numbers only when asked to. That is done when the page starts, but a context
+            // that was lost and came back has forgotten it.
+            emscripten_webgl_enable_extension(emscripten_webgl_get_current_context(), "EXT_color_buffer_float");
+        }
+#endif
         color_.OnContextRestored(); // whichever of the two is told first, the picture must exist here
         GLint previous = 0;
         glGetIntegerv(GetParameter::FramebufferBinding, &previous);
