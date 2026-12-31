@@ -120,8 +120,10 @@ GALAXY_GRAPHICS=gl33 AUTOPLAY_CARD=1 python3 tools/compare_builds.py <old build>
 plays the worlds' scripts with both programs, given the same random numbers, and compares the traces,
 the sounds asked for and a picture every 300 ticks. `--shots 1` with a script of `wait 3` compares the very
 first pictures, where things not yet prepared show. Keep a copy of the old `GalaxyEggbert` in a folder
-of its own as `<old build>`. `AUTOPLAY_CARD=1` draws on the graphics card, without it llvmpipe does (much
-slower). The CNA version was replaced under this check ([visual-parity.md](../migration/visual-parity.md)).
+of its own as `<old build>`. Both programs take the models, worlds and pictures from the repository, not
+from the build folders: to compare other models, play a copy of the repository. `AUTOPLAY_CARD=1` draws
+on the graphics card, without it llvmpipe does (much slower). The CNA version was replaced under this
+check ([visual-parity.md](../migration/visual-parity.md)).
 
 Menus, the HUD, the pause and the editor are compared by
 
