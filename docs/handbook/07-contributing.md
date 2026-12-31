@@ -168,12 +168,13 @@ Entries UB-001 to UB-014 are about CNA, which the game no longer uses; they are 
 
 **A newer version of a library** is one commit of its own: `git -C third_party/<name> fetch`, check out
 the release's tag there, build, run every check of [04-testing.md](04-testing.md) on all platforms you can,
-then commit the submodule and the versions named in `packaging/THIRD_PARTY.txt`.
+then commit the submodule and the version named in `docs/provenance/third-party.md`. mbedTLS is three folders that
+belong together: `tools/update_mbedtls.sh 4.1.3` brings all of them to that release. Stay on 4.1, which gets repairs
+until March 2029; the versions between two such long-lived ones get them for a few months only.
 
 ## Release status
 
-The last release is **0.5.0** (2026-11-14), the last version on CNA. The code is at **0.6.0**, which is not released:
-its changelog entry still needs the date. What the native version was tried
-on is in [docs/migration/verification.md](../migration/verification.md), what it leaves to a person in
+The last release is **0.6.0** (2026-12-31), the first one without CNA; 0.5.0 (2026-11-14) was the last on it.
+What the native version was tried on is in [docs/migration/verification.md](../migration/verification.md), what it leaves to a person in
 [handover.md](../migration/handover.md), and the open items of the game itself in
 [08-backlog.md](08-backlog.md). How to release: [releasing.md](../releasing.md).

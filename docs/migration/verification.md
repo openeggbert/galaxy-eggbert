@@ -135,7 +135,7 @@ was not quite idle, so take the numbers as a comparison of the two versions, not
 
 | Where | Result |
 |---|---|
-| `.gitmodules`, `cmake/`, `CMakeLists.txt`, presets, workflows | MetaGL, SDL, SDL_mixer, ENet, curl and mbedTLS only |
+| `.gitmodules`, `cmake/`, `CMakeLists.txt`, presets, workflows | MetaGL, SDL, SDL_mixer, ENet, curl and mbedTLS (with its TF-PSA-Crypto) only |
 | Build commands of Linux, Windows and the web | none names CNA, cna-engine, easy-gl or sharp-runtime |
 | The Linux program's shared libraries | libc, libm, libstdc++, libgcc_s |
 | The Windows program's | Windows' own only |
@@ -145,14 +145,23 @@ was not quite idle, so take the numbers as a comparison of the two versions, not
 `tools/server/galaxy-server.sh`, `tools/net_internet.sh` and `Net/Server*` speak of cna-gamer-services-server: that is
 the other side of the line, a program of its own, whose code is not in the game.
 
+## The release
+
+On 2026-12-31 the workflows ran on GitHub, first without publishing, then for the tag `v0.6.0`: the tests (194 of 194),
+the four packages and their checks passed. The Linux, Windows (in Wine) and web packages from there were started, the APK
+has the certificate of the releases before it.
+
+After it mbedTLS went from 3.6.8 to 4.1.2. Tried with both, through the game's own connection: certificates with EC and
+RSA keys, TLS 1.2 and 1.3, one with an intermediate (all accepted); the intermediate missing, self-signed, of an unknown
+authority, for another name, expired, not valid yet (all refused); on the internet `letsencrypt.org` (accepted) and the
+false ones of `badssl.com` (refused). Five of the network scenarios were played through an encrypted server.
+
 ## Not run
 
 - A real Windows, a real phone, a real gamepad and a real touch screen.
 - Cards other than the one above.
-- The GitHub workflows: written, never run on GitHub.
-- A signed Android release: it needs the owner's key.
 - Two computers in one local network: the network scenarios ran on one.
-- A server on the internet, with a certificate of Let's Encrypt; players on different networks.
+- A game through a server on the internet; players on different networks.
 - That the Windows program refuses a server with a false certificate: Wine takes any.
 - Listening. All runs were silent. That the same sounds are asked for at the same moments was compared; how they
   sound was not.

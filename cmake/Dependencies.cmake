@@ -6,7 +6,7 @@
 #   third_party/SDL_mixer   SDL3_mixer::SDL3_mixer    decoding and mixing the sounds and the music
 #   third_party/enet        enet                      the network game's connections (not on the web)
 #   third_party/curl        CURL::libcurl             games through a server (Linux and Windows)
-#   third_party/mbedtls     mbedtls                   curl's encryption on Linux
+#   third_party/mbedtls     mbedtls                   curl's encryption on Linux, with third_party/tf-psa-crypto
 
 # Where games through a server can be played.
 if(WIN32 OR (UNIX AND NOT (ANDROID OR APPLE OR EMSCRIPTEN)))
@@ -22,7 +22,7 @@ endif()
 if(GALAXY_EGGBERT_SERVER_GAMES)
     list(APPEND _ge_submodules curl)
     if(NOT WIN32)
-        list(APPEND _ge_submodules mbedtls)
+        list(APPEND _ge_submodules mbedtls tf-psa-crypto)
     endif()
 endif()
 if(NOT GALAXY_EGGBERT_SYSTEM_SDL)

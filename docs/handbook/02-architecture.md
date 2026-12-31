@@ -14,7 +14,7 @@ Platform/ Assets/ Net/    the window; the model files; the network game
 Math/, Worlds/,           vectors and matrices; the voxel world, its records,
 include/GalaxyEggbert/    the block registry, the original's enums
    |
-third_party/              MetaGL, SDL3, SDL3_mixer, ENet, libcurl, mbedTLS
+third_party/              MetaGL, SDL3, SDL3_mixer, ENet, libcurl, mbedTLS (three folders)
 ```
 
 All are folders of `src/GalaxyEggbert/` and namespaces of the same name (`GalaxyEggbert::Render`).

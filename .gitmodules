@@ -20,3 +20,7 @@
 	path = third_party/mbedtls
 	url = https://github.com/Mbed-TLS/mbedtls
 	shallow = true
+[submodule "third_party/tf-psa-crypto"]
+	path = third_party/tf-psa-crypto
+	url = https://github.com/Mbed-TLS/TF-PSA-Crypto
+	shallow = true

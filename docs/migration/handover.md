@@ -10,15 +10,15 @@ The game no longer needs CNA. This is what is missing, what nobody has looked at
    server's source**: its repository on GitHub is archived, the owner has a Git bundle of it (commit `be2f92a`).
 2. **The licence question** in [licences.md](../provenance/licences.md) is as open as it was; removing CNA took one
    of its parts away.
-3. **The release.** The code is at 0.6.0, with its changelog and release notes. Nothing was pushed or published. What
-   is left is the date in `CHANGELOG.md`, bringing the local branch `removecna` to `develop`, a dry run of the workflow
-   and the tag ([releasing.md](../releasing.md)).
+3. **The website galaxyeggbert.com** after each release. 0.6.0 was released on 2026-12-31 by the workflow, but that
+   repository still has no key for it (`GALAXYEGGBERT_COM_DEPLOY_KEY`), so its page is updated by hand
+   ([releasing.md](../releasing.md), *The websites after a release*).
 
 ## With a date
 
-**March 2027**: until then mbedTLS 3.6 gets repairs from its makers. The Linux program uses it for the encryption of
-games through a server. Afterwards the game has to go to mbedTLS 4 ([backlog](../handbook/08-backlog.md)). Whoever does not
-get to it can leave such games out of a release: `GALAXY_EGGBERT_SERVER_GAMES` in `cmake/Dependencies.cmake`.
+**March 2029**: until then mbedTLS 4.1 gets repairs from its makers. The Linux program uses it for the encryption of
+games through a server ([backlog](../handbook/08-backlog.md)). Whoever does not get to a newer one then can leave
+such games out of a release: `GALAXY_EGGBERT_SERVER_GAMES` in `cmake/Dependencies.cmake`.
 
 ## To be tried by a person
 
@@ -33,7 +33,6 @@ get to it can leave such games out of a release: `GALAXY_EGGBERT_SERVER_GAMES` i
 | A gamepad, plugged in and out during play | only tested with simulated input |
 | The whole screen (F11 or Setup) on a real desktop, on two monitors too | compared only on a virtual screen with a window manager of a few lines |
 | Firefox and Safari | only Chrome was used |
-| The workflows on GitHub, on a branch, before a release | never run there |
 
 ## Known and left as it is
 

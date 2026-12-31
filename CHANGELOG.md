@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the
 
 ## [Unreleased]
 
+### Changed
+
+- Linux: games through a server are encrypted by mbedTLS 4.1 now, which its makers look after until March 2029.
+  Support for the 3.6 of the version before ends in March 2027.
+
 ## [0.6.0] — 2026-12-31
 
 <!-- site-headline: the game on its own feet, without the CNA engine -->
