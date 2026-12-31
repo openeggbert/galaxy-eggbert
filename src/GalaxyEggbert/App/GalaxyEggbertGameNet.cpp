@@ -24,6 +24,8 @@
 #include <iostream>
 #include <random>
 #include <sstream>
+#include <string_view>
+#include <utility>
 
 #include "GameHelpers.hpp"
 
@@ -42,6 +44,8 @@ namespace GalaxyEggbert::App
         constexpr float kAcceptSeconds = 8.0f;     // a client the host never put in its lobby gives up
         constexpr int kListRows = 6;
         constexpr std::size_t kAddressInput = 63; // a host's name or address, ":port" included
+        constexpr std::size_t kAccountInput = 128; // an account's name or password, in bytes
+        constexpr std::size_t kStarsShown = 24;    // of a password being typed
         constexpr const char* kAddressFile = "multiplayer.txt"; // in the user folder: the address, the server
         constexpr const char* kDefaultServerPort = "47831";      // cna-gamer-services-server's
 
@@ -56,6 +60,21 @@ namespace GalaxyEggbert::App
             if (colon == std::string::npos || (!bracketed && host.find(':') != colon)) host += std::string(":") + kDefaultServerPort;
             const bool loopback = host.rfind("127.0.0.1", 0) == 0 || host.rfind("[::1]", 0) == 0;
             return (loopback ? "http://" : "https://") + host + "/cna/v1";
+        }
+
+        bool IsAccountLine(NetLine line) { return line == NetLine::Account || line == NetLine::Password; }
+
+        // A line being typed into @p draft: what may stand in it and how long it may be.
+        std::size_t LongestLine(NetLine line)
+        {
+            return line == NetLine::Chat ? kChatInput : IsAccountLine(line) ? kAccountInput : kAddressInput;
+        }
+
+        // A password as it is shown: a star for each character.
+        std::string Stars(const std::string& password)
+        {
+            const auto characters = std::ranges::count_if(password, [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; });
+            return std::string(std::min(static_cast<std::size_t>(characters), kStarsShown), '*');
         }
         // A player from whom nothing came for so long is gone (his network fell, his game stopped):
         // the others are told as if he had left; the host so, the game ends. One who never sent a
@@ -146,6 +165,8 @@ namespace GalaxyEggbert::App
         if (!n.server.empty() && !n.session.SetServer(ServerEndpoint(n.server)))
             n.message = TrFormat("Not a server: {0} ({1}).", {n.server, n.session.LastError()});
         n.signedIn = n.session.SignIn(n.name);
+        // Still signed in at the server from before: the account's name.
+        if (n.signedIn) n.name = Net::CleanText(n.session.LocalName(), Net::kMaxName);
         n.findSeconds = kFindEverySeconds; // the first search at once
         if (const char* forced = std::getenv("GALAXY_NET_ADDRESS"); forced != nullptr)
             NetSetAddress(forced, false);
@@ -159,6 +180,7 @@ namespace GalaxyEggbert::App
     {
         if (!net_) return;
         net_->session.Leave();
+        net_->opening = false;
         net_->screen = NetGame::Screen::None;
         net_->typing = false;
         net_->match = false;
@@ -193,28 +215,60 @@ namespace GalaxyEggbert::App
         net_->session.Send(m);
     }
 
+    void GalaxyEggbertGame::NetFollowServer()
+    {
+        auto& n = *net_;
+        using State = NetSession::ServerState;
+        if (n.opening && !n.session.Opening())
+        {
+            n.opening = false;
+            if (n.session.Active()) NetEnterLobby();
+            else n.message = n.session.LastError();
+        }
+        const State state = n.session.AtServer();
+        if (!n.session.Online() || state == n.atServer) return;
+        n.atServer = state;
+        if (state == State::SignedIn)
+        {
+            // The account's gamertag is his name in the games (Q-022).
+            n.signedIn = n.session.SignIn(n.name);
+            n.name = Net::CleanText(n.session.LocalName(), Net::kMaxName);
+            n.serverReached = true;
+            n.message.clear();
+            std::cout << "GalaxyEggbert: multiplayer: signed in at the server as " << n.name << "." << std::endl;
+            if (const char* internet = std::getenv("GALAXY_NET_INTERNET"); internet != nullptr && *internet == '1')
+                n.session.SetInternet(true);
+        }
+        else if (state == State::SignedOut)
+        {
+            const auto failure = n.session.TakeSignInFailure();
+            n.serverReached = failure.reached;
+            if (!failure.text.empty())
+            {
+                n.message = failure.text;
+                n.askAccount = failure.reached; // another try
+            }
+            n.session.SetInternet(false);
+            n.selected = -1;
+        }
+    }
+
     void GalaxyEggbertGame::UpdateNet()
     {
         NetTestStep();
         if (!net_) return;
         auto& n = *net_;
         n.session.Update();
+        const bool account = n.typing && n.screen != NetGame::Screen::None && IsAccountLine(n.line);
+        input_.ReadText(!account                       ? Input::InputDevices::Text::None
+                        : n.line == NetLine::Password ? Input::InputDevices::Text::Password
+                                                      : Input::InputDevices::Text::Name);
         const float dt = demoClockSeconds_;
         for (auto& notice : n.notices) notice.second -= dt;
         while (!n.notices.empty() && n.notices.front().second <= 0.0f) n.notices.pop_front();
-        if (!n.signedIn && n.screen != NetGame::Screen::None)
-        {
-            n.signedIn = n.session.SignIn(n.name);
-            // Signed in with an account (a server, Q-022): its gamertag is his name in the games.
-            if (n.signedIn && n.session.Online())
-            {
-                n.name = Net::CleanText(n.session.LocalName(), Net::kMaxName);
-                std::cout << "GalaxyEggbert: multiplayer: signed in at the server as " << n.name << "." << std::endl;
-                if (const char* internet = std::getenv("GALAXY_NET_INTERNET"); internet != nullptr && *internet == '1')
-                    n.session.SetInternet(true);
-            }
-        }
+        NetFollowServer();
 
+        if (n.session.Opening()) return;
         if (!n.session.Active())
         {
             if (n.screen == NetGame::Screen::Browser && n.signedIn && !n.session.Finding())
@@ -547,7 +601,17 @@ namespace GalaxyEggbert::App
         if (n.screen == NetGame::Screen::Browser)
         {
             l.title = std::string(Tr(Net::kTextMultiplayer));
-            if (n.typing && n.typingServer)
+            if (n.typing && IsAccountLine(n.line))
+            {
+                line(n.line == NetLine::Account ? TrFormat("Account:  {0}", {n.draft + "_"})
+                                                : TrFormat("Password:  {0}", {Stars(n.draft) + "_"}),
+                     left, 268.0f, 0.5f);
+                line(std::string(Tr("The server's administrator has given them to you.")), left, 300.0f, 0.42f, true);
+                line(std::string(Tr("Cancel: games on the local network only.")), left, 322.0f, 0.42f, true);
+                if (!n.message.empty()) line(n.message, centre, 384.0f, 0.45f, false, true);
+                return l;
+            }
+            if (n.typing && n.line == NetLine::Server)
             {
                 line(TrFormat("Server:  {0}", {n.draft + "_"}), left, 268.0f, 0.5f);
                 line(std::string(Tr("The gamer services server for internet games: its name or address, :port if not 47831.")), left,
@@ -563,21 +627,25 @@ namespace GalaxyEggbert::App
                 line(std::string(Tr("Empty: the local network only. OK keeps it.")), left, 322.0f, 0.42f, true);
                 return l;
             }
-            line(TrFormat(n.signedIn ? "You play as {0}." : "Signing in as {0} ...", {n.name}), left, 62.0f);
+            // While a game at the server is entered, nothing else can be begun.
+            const bool idle = !n.session.Active() && !n.session.Opening();
+            const bool signingIn = n.session.Online() && n.atServer == NetSession::ServerState::SigningIn;
+            line(TrFormat(n.signedIn && !signingIn ? "You play as {0}." : "Signing in as {0} ...", {n.name}), left, 62.0f);
             if (NetSession::ServerSupport())
             {
-                // Internet play (Q-022): the server to set (it starts with the game), or with one the
-                // internet's games or the local network's.
+                // Internet play (Q-022): the server to set (it starts with the game; also when the one set
+                // does not answer), or with one the internet's games or the local network's.
+                const bool toSet = !n.session.Online() || (n.atServer == NetSession::ServerState::SignedOut && !n.serverReached);
                 PanelButton server;
                 server.rect = rect(20.0f, 80.0f, 320.0f, 108.0f);
-                server.label = !n.session.Online() ? (n.server.empty() ? std::string(Tr("Server: none")) : TrFormat("Server: {0}", {n.server}))
-                               : std::string(!n.signedIn ? Tr("Sign in at the server")
+                server.label = toSet ? (n.server.empty() ? std::string(Tr("Server: none")) : TrFormat("Server: {0}", {n.server}))
+                               : std::string(n.atServer != NetSession::ServerState::SignedIn ? Tr("Sign in at the server")
                                              : n.session.Internet() ? Tr("Internet games (local: here)")
                                                                     : Tr("Local games (internet: here)"));
                 server.size = 0.42f;
-                server.enabled = !n.session.Active();
+                server.enabled = idle && !signingIn;
                 l.buttons.push_back(server);
-                l.actions.push_back(n.session.Online() ? kInternet : kServer);
+                l.actions.push_back(toSet ? kServer : kInternet);
             }
             if (!n.session.Internet())
             {
@@ -585,7 +653,7 @@ namespace GalaxyEggbert::App
                 address.rect = rect(330.0f, 80.0f, 620.0f, 108.0f);
                 address.label = n.address.empty() ? std::string(Tr("Host address: none")) : TrFormat("Host address: {0}", {n.address});
                 address.size = 0.42f;
-                address.enabled = !n.session.Active();
+                address.enabled = idle;
                 l.buttons.push_back(address);
                 l.actions.push_back(kAddress);
             }
@@ -606,12 +674,13 @@ namespace GalaxyEggbert::App
                 l.actions.push_back(kRow0 + i);
             }
             if (found.empty())
-                line(n.signedIn ? std::string(Tr("No game found yet. Make a new one, or wait for one.")) : std::string(), centre,
-                     200.0f, 0.45f, true, true);
+                line(!n.session.SearchError().empty() ? n.session.SearchError()
+                     : n.signedIn ? std::string(Tr("No game found yet. Make a new one, or wait for one.")) : std::string(),
+                     centre, 200.0f, 0.45f, true, true);
             if (!n.message.empty()) line(n.message, centre, 384.0f, 0.45f, false, true);
-            button(kJoin, 20.0f, 215.0f, std::string(Tr(Net::kTextJoin)), n.selected >= 0 && n.signedIn);
-            button(kNewGame, 225.0f, 375.0f, std::string(Tr(Net::kTextNewGame)), n.signedIn && !n.worlds.empty());
-            button(kUpdate, 385.0f, 530.0f, std::string(Tr(Net::kTextUpdateList)), n.signedIn);
+            button(kJoin, 20.0f, 215.0f, std::string(Tr(Net::kTextJoin)), n.selected >= 0 && n.signedIn && idle);
+            button(kNewGame, 225.0f, 375.0f, std::string(Tr(Net::kTextNewGame)), n.signedIn && idle && !n.worlds.empty());
+            button(kUpdate, 385.0f, 530.0f, std::string(Tr(Net::kTextUpdateList)), n.signedIn && idle);
             button(kBack, 540.0f, 620.0f, std::string(Tr("Back")));
             return l;
         }
@@ -726,15 +795,18 @@ namespace GalaxyEggbert::App
         return rects;
     }
 
-    void GalaxyEggbertGame::NetStartTyping(int w, int h, bool address)
+    void GalaxyEggbertGame::NetStartTyping(int w, int h, NetLine line, const std::string& text)
     {
         auto& n = *net_;
         n.typing = true;
-        n.typingAddress = address;
-        n.draft = address ? n.address : std::string();
+        n.line = line;
+        n.draft = text;
         n.typedKeys.clear();
-        n.keyboard.Layout(InputPad::PanelRect(20.0f, 64.0f, 620.0f, 254.0f, w, h), address);
-        n.keyboard.Begin(n.draft, !address);
+        n.keyboard.Layout(InputPad::PanelRect(20.0f, 64.0f, 620.0f, 254.0f, w, h),
+                          line == NetLine::Chat ? ScreenKeyboard::Extra::Space
+                          : IsAccountLine(line) ? ScreenKeyboard::Extra::Account
+                                                : ScreenKeyboard::Extra::Address);
+        n.keyboard.Begin(n.draft, line == NetLine::Chat);
     }
 
     void GalaxyEggbertGame::NetSetAddress(const std::string& typed, bool save)
@@ -770,17 +842,36 @@ namespace GalaxyEggbert::App
             pauseKeyWasDown_ = true;
             menuConfirmWasDown_ = true;
         }
-        if (n.typingAddress)
+        const NetLine line = std::exchange(n.line, NetLine::Chat);
+        const std::string draft = std::exchange(n.draft, {});
+        switch (line)
         {
-            n.typingAddress = false;
-            if (send && n.typingServer) NetSetServer(n.draft);
-            else if (send) NetSetAddress(n.draft, true);
-            n.typingServer = false;
-            n.draft.clear();
+        case NetLine::Address:
+            if (send) NetSetAddress(draft, true);
             return;
+        case NetLine::Server:
+            if (send) NetSetServer(draft);
+            return;
+        case NetLine::Account:
+            if (send && !draft.empty())
+            {
+                n.account = draft;
+                n.typing = true; // the keyboard stays
+                n.line = NetLine::Password;
+                n.keyboard.Begin({}, false);
+            }
+            return;
+        case NetLine::Password:
+            if (send && !draft.empty())
+            {
+                n.session.SignInAtServer(std::exchange(n.account, {}), draft);
+                n.atServer = NetSession::ServerState::SigningIn;
+                n.message.clear();
+            }
+            return;
+        case NetLine::Chat: break;
         }
-        const std::string text = Net::CleanText(n.draft, kChatInput);
-        n.draft.clear();
+        const std::string text = Net::CleanText(draft, kChatInput);
         if (!send || text.empty()) return;
         // ChatSend (event.cpp:4554-4580): "<name> text", shown here and sent to everyone.
         Net::Message chat;
@@ -794,7 +885,16 @@ namespace GalaxyEggbert::App
 
     void GalaxyEggbertGame::NetTypedKey(Input::Key key, bool shift)
     {
-        if (net_ && net_->typing && net_->typedKeys.size() < 64) net_->typedKeys.emplace_back(key, shift);
+        if (!net_ || !net_->typing || net_->typedKeys.size() >= 64) return;
+        // An account's characters come by NetTypedText(), as the keyboard's layout has them.
+        if (IsAccountLine(net_->line) && key != Input::Key::Enter && key != Input::Key::Backspace) return;
+        net_->typedKeys.emplace_back(key, shift);
+    }
+
+    void GalaxyEggbertGame::NetTypedText(std::string_view text)
+    {
+        if (!net_ || !net_->typing || !IsAccountLine(net_->line)) return;
+        if (net_->draft.size() + text.size() <= kAccountInput) net_->draft += text;
     }
 
     bool GalaxyEggbertGame::NetWantsText() const noexcept
@@ -810,7 +910,7 @@ namespace GalaxyEggbert::App
         // play, the game going on; Enter sends it, Escape gives it up.
         auto& n = *net_;
         n.typing = true;
-        n.typingAddress = false;
+        n.line = NetLine::Chat;
         n.draft.clear();
         n.typedKeys.clear();
     }
@@ -836,8 +936,7 @@ namespace GalaxyEggbert::App
         {
             for (const auto& [key, shift] : n.typedKeys)
             {
-                const auto result = ScreenKeyboard::TypeKey(key, shift, n.draft, n.typingAddress ? kAddressInput : kChatInput,
-                                                            n.typingAddress);
+                const auto result = ScreenKeyboard::TypeKey(key, shift, n.draft, LongestLine(n.line), n.line != NetLine::Chat);
                 if (result == ScreenKeyboard::Result::Done)
                 {
                     NetFinishTyping(true);
@@ -848,9 +947,13 @@ namespace GalaxyEggbert::App
             const auto input = inputPad_.UpdatePanel(mouse, {}, &n.keyboard);
             if (input.keyboardKey >= 0)
             {
-                const auto result = n.keyboard.Press(input.keyboardKey, n.draft, n.typingAddress ? kAddressInput : kChatInput);
+                const auto result = n.keyboard.Press(input.keyboardKey, n.draft, LongestLine(n.line));
                 if (result == ScreenKeyboard::Result::Done) NetFinishTyping(true);
                 else if (result == ScreenKeyboard::Result::Cancel) NetFinishTyping(false);
+            }
+            else if (input.outsideClick && !escapePressed && IsAccountLine(n.line))
+            {
+                // Half a password is not sent by a click beside the keyboard.
             }
             else if (input.outsideClick || escapePressed)
             {
@@ -858,10 +961,37 @@ namespace GalaxyEggbert::App
             }
             return;
         }
+        const auto goBack = [&] {
+            if (n.opening)
+            {
+                // Not into that game after all.
+                n.session.Leave();
+                n.opening = false;
+                n.message.clear();
+                n.findSeconds = kFindEverySeconds;
+            }
+            else if (n.screen == NetGame::Screen::Lobby) NetLeaveLobby();
+            else CloseMultiplayer();
+        };
         if (escapePressed)
         {
-            if (n.screen == NetGame::Screen::Lobby) NetLeaveLobby();
-            else CloseMultiplayer();
+            goBack();
+            return;
+        }
+        if (n.screen == NetGame::Screen::Browser && n.askAccount && n.session.Online() && !n.opening &&
+            n.atServer == NetSession::ServerState::SignedOut)
+        {
+            n.askAccount = false; // once; Escape gives it up, and the button asks again
+            NetStartTyping(w, h, NetLine::Account);
+            // GALAXY_NET_ACCOUNT=name:password: a test's account typed in (a test server's only).
+            if (const char* test = std::getenv("GALAXY_NET_ACCOUNT"); test != nullptr && std::strchr(test, ':') != nullptr)
+            {
+                const std::string_view typed(test);
+                NetTypedText(typed.substr(0, typed.find(':')));
+                NetFinishTyping(true);
+                NetTypedText(typed.substr(typed.find(':') + 1));
+                NetFinishTyping(true);
+            }
             return;
         }
         const auto layout = BuildNetScreen(w, h);
@@ -884,23 +1014,20 @@ namespace GalaxyEggbert::App
             n.message.clear();
             return;
         case kBack:
-            CloseMultiplayer();
+            goBack();
             return;
         case kAddress:
             n.message.clear();
-            NetStartTyping(w, h, true);
+            NetStartTyping(w, h, NetLine::Address, n.address);
             return;
         case kServer:
             n.message.clear();
-            NetStartTyping(w, h, true);
-            n.typingServer = true;
-            n.draft = n.server;
-            n.keyboard.Begin(n.draft, false);
+            NetStartTyping(w, h, NetLine::Server, n.server);
             return;
         case kInternet:
-            if (!n.signedIn)
+            if (n.atServer != NetSession::ServerState::SignedIn)
             {
-                n.session.RetrySignIn(); // the Guide again
+                NetSignInAgain();
                 return;
             }
             // Internet games (the server's) or the local network's; the list searched again.
@@ -927,7 +1054,7 @@ namespace GalaxyEggbert::App
             if (mySlot >= 0) NetSetReady(!n.lobby.state.slots[static_cast<std::size_t>(mySlot)].ready);
             return;
         case kChat:
-            NetStartTyping(w, h);
+            NetStartTyping(w, h, NetLine::Chat);
             return;
         case kStart:
             NetStartAsHost();
@@ -987,12 +1114,35 @@ namespace GalaxyEggbert::App
             n.message = n.session.LastError();
             return false;
         }
+        NetEnterLobby();
+        return true;
+    }
+
+    void GalaxyEggbertGame::NetEnterLobby()
+    {
+        auto& n = *net_;
+        if (n.session.Opening())
+        {
+            n.opening = true; // NetFollowServer() calls this again once it is open
+            n.message = Tr("Connecting to the game ...");
+            return;
+        }
         n.lobby = Net::Lobby{};
-        n.lobby.state.world = static_cast<std::uint16_t>(n.worlds.front());
+        if (n.session.IsHost()) n.lobby.state.world = static_cast<std::uint16_t>(n.worlds.front());
+        n.helloSent = false;
+        n.lobbySeconds = 0.0f;
         n.chat.clear();
         n.message.clear();
         n.screen = NetGame::Screen::Lobby;
-        return true;
+    }
+
+    void GalaxyEggbertGame::NetSignInAgain()
+    {
+        auto& n = *net_;
+        n.session.SignInAgain();
+        n.atServer = NetSession::ServerState::SigningIn;
+        n.askAccount = true;
+        n.message.clear();
     }
 
     bool GalaxyEggbertGame::NetJoinGame(int index)
@@ -1004,12 +1154,7 @@ namespace GalaxyEggbert::App
             n.findSeconds = kFindEverySeconds;
             return false;
         }
-        n.lobby = Net::Lobby{};
-        n.chat.clear();
-        n.helloSent = false;
-        n.lobbySeconds = 0.0f;
-        n.message.clear();
-        n.screen = NetGame::Screen::Lobby;
+        NetEnterLobby();
         return true;
     }
 
@@ -1068,6 +1213,9 @@ namespace GalaxyEggbert::App
         if (n.match || !n.signedIn) return;
         if (n.screen == NetGame::Screen::Browser && !n.session.Active())
         {
+            // GALAXY_NET_INTERNET=1: a game at the server, once signed in there.
+            const char* const internet = std::getenv("GALAXY_NET_INTERNET");
+            if (n.opening || (internet != nullptr && *internet == '1' && !n.session.Internet())) return;
             if (host) NetHostGame();
             else if (!n.session.Found().empty()) NetJoinGame(0);
             return;
@@ -2283,6 +2431,11 @@ namespace GalaxyEggbert::App
         std::string server;
         for (const char c : typed)
             if (c != ' ' && c >= 0x21 && c < 0x7f && server.size() < kAddressInput) server += c;
+        if (server == n.server && n.session.Online())
+        {
+            NetSignInAgain(); // the same: it did not answer before
+            return;
+        }
         n.server = server;
         NetSaveAddresses();
         n.message = server.empty() ? std::string(Tr("No server: the local network only (from the next start)."))
@@ -2293,7 +2446,7 @@ namespace GalaxyEggbert::App
     {
         auto& n = *net_;
         NetStartMatchTyping();
-        n.keyboard.Layout(InputPad::PanelRect(20.0f, 64.0f, 620.0f, 254.0f, w, h), false);
+        n.keyboard.Layout(InputPad::PanelRect(20.0f, 64.0f, 620.0f, 254.0f, w, h));
         n.keyboard.Begin(n.draft, true);
     }
 

@@ -150,6 +150,7 @@ namespace GalaxyEggbert::App
         inputPad_.SetAccelerometerSupported(accelSupported_);
         std::cout << "GalaxyEggbert: accelerometer " << (accelSupported_ ? "present" : "not present")
                   << "." << std::endl;
+        input_.onText = [this](std::string_view text) { NetTypedText(text); };
         input_.onKeyDown = [this](Input::Key key) {
             using Input::Key;
             // A demo or the menu's idle timer sees presses shorter than an update (DemoLiveInput);

@@ -19,6 +19,16 @@
 
 namespace GalaxyEggbert::App
 {
+    // What the keyboard of the network game's screens types.
+    enum class NetLine : std::uint8_t
+    {
+        Chat,
+        Address,  // a host's, searched beyond the local network
+        Server,   // the gamer services server's (Q-022)
+        Account,  // at that server,
+        Password, // and then this
+    };
+
     // The network game's state (plans/plan_gemultiplayer.md; Speedy Blupi 2's, as ../blupi_recon
     // reconstructs it): its screens (the games on the network, the lobby), and a match being
     // played. Created when the player opens Multiplayer; the game alone never has one.
@@ -26,7 +36,12 @@ namespace GalaxyEggbert::App
     {
         NetSession session;
         std::string name;              // who we are on the network ("Player A", GALAXY_NET_NAME)
-        bool signedIn = false;
+        bool signedIn = false;         // he may play on the local network
+        NetSession::ServerState atServer = NetSession::ServerState::SigningIn; // as last looked at
+        bool serverReached = true;     // the last attempt to sign in there got an answer
+        bool askAccount = true;        // the account and password are asked for, as soon as they are needed
+        std::string account;           // typed, until the password is too
+        bool opening = false;          // a game at the server is being entered
         std::uint64_t contentHash = 0; // the multiplayer worlds and the Blupi model's clips
         std::vector<int> worlds;       // the multiplayer worlds installed (201-212)
         std::vector<std::string> clipNames; // the Blupi model's clips, sorted (a pose's clip index)
@@ -37,8 +52,6 @@ namespace GalaxyEggbert::App
         int selected = -1;        // the game chosen in the list
         std::string message;      // a line under the list or the players
         std::string address;      // a host searched at beyond the local network (multiplayer.txt)
-        bool typingAddress = false; // the keyboard types the address, not a chat line
-        bool typingServer = false;  // ... the gamer services server's, not the host's (Q-022)
         std::string server;         // the gamer services server (multiplayer.txt's second line): host[:port]
 
         // The lobby: the host's own, a client's as the host last sent it.
@@ -47,6 +60,7 @@ namespace GalaxyEggbert::App
         float lobbySeconds = 0.0f;
         std::deque<std::string> chat; // the last lines (the original's MAXCHAT 6)
         bool typing = false;
+        NetLine line = NetLine::Chat;
         std::string draft;
         Game::ScreenKeyboard keyboard;
         std::vector<std::pair<Input::Key, bool>> typedKeys;

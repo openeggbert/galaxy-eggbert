@@ -3,8 +3,11 @@
 #include <GalaxyEggbert/Net/LanSearch.hpp>
 #include <GalaxyEggbert/Net/LanSession.hpp>
 #include <GalaxyEggbert/Net/NetProtocol.hpp>
+#include <GalaxyEggbert/Net/OnlineSession.hpp>
+#include <GalaxyEggbert/Net/ServerClient.hpp>
 
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
@@ -14,10 +17,10 @@
 namespace GalaxyEggbert::App
 {
     // The network game as the menus and the match see it (plans/plan_gemultiplayer.md §7.1): the games
-    // on the local network, one of them hosted or joined, and Net::Message sent to everyone in it.
-    // Only games of the same protocol version and the same multiplayer worlds are listed. The
-    // connections themselves are Net/LanSession.hpp's. Nothing here throws: what went wrong is
-    // LastError(), in the player's language.
+    // on the local network or at a server on the internet, one of them hosted or joined, and Net::Message
+    // sent to everyone in it. Only games of the same protocol version and the same multiplayer worlds are
+    // listed. The connections themselves are Net/LanSession.hpp's and Net/OnlineSession.hpp's. Nothing
+    // here throws: what went wrong is LastError(), in the player's language.
     class NetSession
     {
     public:
@@ -33,25 +36,44 @@ namespace GalaxyEggbert::App
             Net::Message message;
         };
 
-        // The name the others see; false when this version has no network game.
+        // The name the others see; false when this version has no network game. Signed in at a server,
+        // it is the account's.
         bool SignIn(const std::string& name);
-        // Internet play through a server (Q-022): the menu's side of it is there, the connection to the
-        // server is not (docs/migration/dependency-migration.md). So no server can be set.
-        bool SetServer(const std::string& endpoint);
-        [[nodiscard]] static bool ServerSupport() noexcept { return false; }
-        [[nodiscard]] bool Online() const noexcept { return false; }   // signed in at a server
-        [[nodiscard]] bool Internet() const noexcept { return false; } // its games, not the local network's
-        void SetInternet(bool) noexcept {}
-        void RetrySignIn() noexcept {}
         [[nodiscard]] const std::string& LocalName() const noexcept { return name_; }
+
+        // Internet play through a server (Q-022, docs/handbook/10-server.md). The server is set once, before
+        // the first game; another one is for the game's next start. False when @p endpoint
+        // ("https://host:port/cna/v1") is not one; empty: none.
+        bool SetServer(const std::string& endpoint);
+        [[nodiscard]] static bool ServerSupport() noexcept { return Net::Server::Available(); }
+        [[nodiscard]] bool Online() const noexcept { return client_ != nullptr; } // there is a server
+        enum class ServerState : std::uint8_t { SignedOut, SigningIn, SignedIn };
+        [[nodiscard]] ServerState AtServer() const;
+        void SignInAtServer(const std::string& account, const std::string& password);
+        // As the one who was signed in last; signed out again, with no failure, when that is not known.
+        void SignInAgain();
+        struct SignInFailure
+        {
+            std::string text;    // empty: nothing went wrong
+            bool reached = true; // the server has answered: another password may do
+        };
+        [[nodiscard]] SignInFailure TakeSignInFailure(); // why he is not signed in; once
+        // The server's games are searched and made, not the local network's. Only while signed in there.
+        [[nodiscard]] bool Internet() const noexcept { return internet_; }
+        void SetInternet(bool internet);
 
         // Looking for games: in the background, the results when it is done.
         void BeginFind(std::uint64_t contentHash);
-        [[nodiscard]] bool Finding() const noexcept { return search_ != nullptr; }
+        [[nodiscard]] bool Finding() const noexcept { return search_ != nullptr || answer_.valid(); }
         [[nodiscard]] const std::vector<FoundSession>& Found() const noexcept { return found_; }
+        // Why the server's games could not be listed; empty when they were.
+        [[nodiscard]] const std::string& SearchError() const noexcept { return searchError_; }
 
+        // False when it does not work out (LastError()). A game at the server takes a moment longer: it is
+        // Opening() for some Update()s, then it is Active(), or not and LastError() says why.
         bool Host(std::uint64_t contentHash, int world);
         bool Join(int foundIndex);
+        [[nodiscard]] bool Opening() const noexcept { return opening_ != nullptr; }
         void Leave();
         // The host's match begins, and everyone is back in the lobby. One whose connection dropped may
         // come back into the match (Q-022): the game stays listed.
@@ -88,18 +110,27 @@ namespace GalaxyEggbert::App
     private:
         void Fail(std::string text); // LastError(), and into the log
         void FinishFind();
+        void StopFinding();
+        void FinishOpening();
         void Enter(std::unique_ptr<Net::GameSession> session);
 
         std::string name_;
+        std::unique_ptr<Net::Server::Client> client_; // before the games there, which use it
+        bool internet_ = false;
         std::string searchAddress_;
         std::string error_;
 
         std::unique_ptr<Net::Lan::Search> search_;
-        Net::Lan::Properties wanted_;           // what a game found must be
-        std::vector<Net::Lan::FoundGame> games_; // the last search's, as found_ lists them
+        std::future<std::vector<Net::Server::Game>> answer_; // the same at the server
+        Net::Lan::Properties wanted_;                        // what a game found must be
         std::vector<FoundSession> found_;
+        std::vector<Net::Lan::FoundGame> games_; // the last search's, as found_ lists them: these,
+        std::vector<std::string> serverGames_;   // or these
+        std::string searchError_;
         std::size_t lastFoundCount_ = 0;
 
+        std::unique_ptr<Net::OnlineSession> opening_;
+        const char* openingError_ = ""; // what LastError() is when it does not open
         std::unique_ptr<Net::GameSession> session_;
         bool endTold_ = false;
         std::vector<Received> received_;

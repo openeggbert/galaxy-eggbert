@@ -67,6 +67,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -76,6 +77,7 @@ union SDL_Event;
 namespace GalaxyEggbert::App
 {
     struct NetGame; // the network game's state (NetGame.hpp)
+    enum class NetLine : std::uint8_t;
 
     // The game: its window and devices, the main loop, and everything between the menus and a world.
     // One class in several files by topic (GalaxyEggbertGame*.cpp; docs/handbook).
@@ -1179,7 +1181,7 @@ namespace GalaxyEggbert::App
         void UpdateNetScreen(const Input::MouseState& mouse, int viewportW, int viewportH,
                              bool escapePressed);
         void DrawNetScreen(Render::Device& device, int viewportW, int viewportH);
-        void NetStartTyping(int viewportW, int viewportH, bool address = false);
+        void NetStartTyping(int viewportW, int viewportH, NetLine line, const std::string& text = {});
         // The host's address searched beyond the local network, kept in the user folder.
         void NetSetAddress(const std::string& address, bool save);
         void NetFinishTyping(bool send);
@@ -1214,9 +1216,13 @@ namespace GalaxyEggbert::App
         [[nodiscard]] bool NetTypingInMatch() const noexcept;
         void NetNoticeKill(std::uint8_t killer, int victimSlot);
         void NetTypedKey(Input::Key key, bool shift);
+        void NetTypedText(std::string_view text); // an account's name and password: any characters
         void NetLeaveLobby();
         bool NetHostGame();
         bool NetJoinGame(int index);
+        void NetEnterLobby();
+        void NetSignInAgain();
+        void NetFollowServer(); // signing in at the server, and a game there being entered
         void NetSetReady(bool ready);
         void NetStartAsHost();
         void NetTestStep(); // GALAXY_NET_TEST=host|join: the screens without a pointer

@@ -10,6 +10,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace GalaxyEggbert::Platform
@@ -35,6 +36,12 @@ namespace GalaxyEggbert::Input
         // Called for each key as it goes down, not when it repeats: a press shorter than a frame is not
         // missed. Keyboard() still answers as before the press.
         std::function<void(Key)> onKeyDown;
+
+        // What is typed, as the keyboard's layout and the system make it of the keys, in UTF-8. Only while
+        // it is read: the keys come as ever beside it. A system without a keyboard shows its own on the screen.
+        enum class Text : std::uint8_t { None, Name, Password };
+        void ReadText(Text text);
+        std::function<void(std::string_view)> onText;
 
         [[nodiscard]] const KeyboardState& Keyboard() const noexcept { return keyboard_; }
 
@@ -68,6 +75,7 @@ namespace GalaxyEggbert::Input
         Platform::Window& window_;
 
         KeyboardState keyboard_;
+        Text text_ = Text::None;
         bool backButton_ = false; // Android's or a browser's, pressed since the last Update()
 
         MouseState mouse_;

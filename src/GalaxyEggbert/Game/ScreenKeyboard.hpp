@@ -2,6 +2,7 @@
 
 #include <GalaxyEggbert/Game/Localization.hpp>
 #include <GalaxyEggbert/Game/QuadBatch.hpp>
+#include <GalaxyEggbert/Game/TextMetrics.hpp>
 #include <GalaxyEggbert/Input/Keys.hpp>
 
 #include <cstddef>
@@ -31,8 +32,10 @@ namespace GalaxyEggbert::Game
         };
         enum class Result : std::uint8_t { None, Edited, Done, Cancel };
 
-        // @p address: an address's keys ('.' and ':' in place of the space bar), for a host's.
-        void Layout(const QuadBatch::Rect& area, bool address = false)
+        // What stands in the lowest row between Cancel and OK: the space bar, or what a host's address or
+        // an account at a server is made of.
+        enum class Extra : std::uint8_t { Space, Address, Account };
+        void Layout(const QuadBatch::Rect& area, Extra extra = Extra::Space)
         {
             keys_.clear();
             constexpr float kGap = 4.0f;
@@ -60,9 +63,9 @@ namespace GalaxyEggbert::Game
             fourth.insert(fourth.begin(), {Key{Kind::Shift, 0, {}}, 1.5f});
             fourth.push_back({Key{Kind::Backspace, 0, {}}, 1.5f});
             row(3, fourth);
-            if (address)
-                row(4, {{Key{Kind::Cancel, 0, {}}, 2.5f}, {Key{Kind::Char, '.', {}}, 2.5f}, {Key{Kind::Char, ':', {}}, 2.5f},
-                        {Key{Kind::Done, 0, {}}, 2.5f}});
+            if (extra != Extra::Space)
+                row(4, {{Key{Kind::Cancel, 0, {}}, 2.5f}, {Key{Kind::Char, '.', {}}, 2.5f},
+                        {Key{Kind::Char, extra == Extra::Address ? ':' : '_', {}}, 2.5f}, {Key{Kind::Done, 0, {}}, 2.5f}});
             else
                 row(4, {{Key{Kind::Cancel, 0, {}}, 2.5f}, {Key{Kind::Space, ' ', {}}, 5.0f}, {Key{Kind::Done, 0, {}}, 2.5f}});
         }
@@ -130,7 +133,7 @@ namespace GalaxyEggbert::Game
                 shift_ = !shift_;
                 return Result::Edited;
             case Kind::Backspace:
-                if (!text.empty()) text.pop_back();
+                TextMetrics::PopBack(text);
                 if (text.empty()) shift_ = true;
                 return Result::Edited;
             case Kind::Cancel: return Result::Cancel;
@@ -159,7 +162,7 @@ namespace GalaxyEggbert::Game
             if (key == Key::Enter) return Result::Done;
             if (key == Key::Backspace)
             {
-                if (!text.empty()) text.pop_back();
+                TextMetrics::PopBack(text);
                 return Result::Edited;
             }
             char c = 0;

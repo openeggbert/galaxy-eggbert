@@ -100,6 +100,27 @@ namespace GalaxyEggbert::Input
         return Render::WindowToScreen(x, y, Render::ScreenArea(pixels.width, pixels.height));
     }
 
+    void InputDevices::ReadText(Text text)
+    {
+        if (text == text_)
+        {
+            return;
+        }
+        text_ = text;
+        SDL_StopTextInput(window_.Handle());
+        if (text == Text::None)
+        {
+            return;
+        }
+        const SDL_PropertiesID how = SDL_CreateProperties();
+        SDL_SetNumberProperty(how, SDL_PROP_TEXTINPUT_TYPE_NUMBER,
+                              text == Text::Password ? SDL_TEXTINPUT_TYPE_TEXT_PASSWORD_HIDDEN : SDL_TEXTINPUT_TYPE_TEXT_USERNAME);
+        SDL_SetNumberProperty(how, SDL_PROP_TEXTINPUT_CAPITALIZATION_NUMBER, SDL_CAPITALIZE_NONE);
+        SDL_SetBooleanProperty(how, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, false);
+        SDL_StartTextInputWithProperties(window_.Handle(), how);
+        SDL_DestroyProperties(how);
+    }
+
     void InputDevices::HandleEvent(const SDL_Event& event)
     {
         switch (event.type)
@@ -118,6 +139,12 @@ namespace GalaxyEggbert::Input
                 }
                 break;
             }
+            case SDL_EVENT_TEXT_INPUT:
+                if (onText)
+                {
+                    onText(event.text.text);
+                }
+                break;
             case SDL_EVENT_MOUSE_WHEEL:
             {
                 // A fine wheel or a touchpad turns by parts of a notch.
