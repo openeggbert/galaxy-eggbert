@@ -2,67 +2,67 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "helico_rd_00bffd",
-      "vertices": "helico_rd_00bffd.verts.bin",
-      "indices": "helico_rd_00bffd.idx.bin",
+      "name": "helico_rd_3abde8",
+      "vertices": "helico_rd_3abde8.verts.bin",
+      "indices": "helico_rd_3abde8.idx.bin",
       "vertexStride": 52,
-      "texture": "helico_rd_00bffd.png",
+      "texture": "helico_rd_3abde8.png",
       "diffuseColor": [
-        0.0,
-        0.5225215539683921,
-        0.9909246121188983,
+        0.04285762183360095,
+        0.5111943138152123,
+        0.8098309879146621,
         1.0
       ]
     },
     {
-      "name": "helico_rd_ff0918",
-      "vertices": "helico_rd_ff0918.verts.bin",
-      "indices": "helico_rd_ff0918.idx.bin",
+      "name": "helico_rd_e9414b",
+      "vertices": "helico_rd_e9414b.verts.bin",
+      "indices": "helico_rd_e9414b.idx.bin",
       "vertexStride": 52,
-      "texture": "helico_rd_ff0918.png",
+      "texture": "helico_rd_e9414b.png",
       "diffuseColor": [
-        1.0,
-        0.0029411764705882353,
-        0.00926431084760073,
+        0.8152009709552719,
+        0.05293156538299495,
+        0.07046285946704349,
         1.0
       ]
     },
     {
-      "name": "helico_rd_ffff00",
-      "vertices": "helico_rd_ffff00.verts.bin",
-      "indices": "helico_rd_ffff00.idx.bin",
+      "name": "helico_rd_e9e93a",
+      "vertices": "helico_rd_e9e93a.verts.bin",
+      "indices": "helico_rd_e9e93a.idx.bin",
       "vertexStride": 52,
-      "texture": "helico_rd_ffff00.png",
+      "texture": "helico_rd_e9e93a.png",
       "diffuseColor": [
-        1.0,
-        1.0,
-        0.0,
+        0.8150350065342183,
+        0.8150350065342183,
+        0.04285762183360095,
         1.0
       ]
     },
     {
-      "name": "helico_rd_bfbfbf",
-      "vertices": "helico_rd_bfbfbf.verts.bin",
-      "indices": "helico_rd_bfbfbf.idx.bin",
+      "name": "helico_rd_bdbdbd",
+      "vertices": "helico_rd_bdbdbd.verts.bin",
+      "indices": "helico_rd_bdbdbd.idx.bin",
       "vertexStride": 52,
-      "texture": "helico_rd_bfbfbf.png",
+      "texture": "helico_rd_bdbdbd.png",
       "diffuseColor": [
-        0.5225215539683921,
-        0.5225215539683921,
-        0.5225215539683921,
+        0.5111943138152123,
+        0.5111943138152123,
+        0.5111943138152123,
         1.0
       ]
     },
     {
-      "name": "helico_rd_00cf00",
-      "vertices": "helico_rd_00cf00.verts.bin",
-      "indices": "helico_rd_00cf00.idx.bin",
+      "name": "helico_rd_01be01",
+      "vertices": "helico_rd_01be01.verts.bin",
+      "indices": "helico_rd_01be01.idx.bin",
       "vertexStride": 52,
-      "texture": "helico_rd_00cf00.png",
+      "texture": "helico_rd_01be01.png",
       "diffuseColor": [
-        0.0,
-        0.6243669853667839,
-        0.0,
+        0.0003035269835488375,
+        0.5121395634108867,
+        0.0003035269835488375,
         1.0
       ]
     }

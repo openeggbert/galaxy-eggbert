@@ -2,41 +2,41 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "skate_rd_f7ac00",
-      "vertices": "skate_rd_f7ac00.verts.bin",
-      "indices": "skate_rd_f7ac00.idx.bin",
+      "name": "skate_rd_tex_atlas",
+      "vertices": "skate_rd_tex_atlas.verts.bin",
+      "indices": "skate_rd_tex_atlas.idx.bin",
       "vertexStride": 52,
-      "texture": "skate_rd_f7ac00.png",
+      "texture": "skate_rd_tex_atlas.png",
       "diffuseColor": [
-        0.9374824827715106,
-        0.41456802404539866,
-        0.0,
+        1.0,
+        1.0,
+        1.0,
         1.0
       ]
     },
     {
-      "name": "skate_rd_545454",
-      "vertices": "skate_rd_545454.verts.bin",
-      "indices": "skate_rd_545454.idx.bin",
+      "name": "skate_rd_9c9c9c",
+      "vertices": "skate_rd_9c9c9c.verts.bin",
+      "indices": "skate_rd_9c9c9c.idx.bin",
       "vertexStride": 52,
-      "texture": "skate_rd_545454.png",
+      "texture": "skate_rd_9c9c9c.png",
       "diffuseColor": [
-        0.09065468189359736,
-        0.09065468189359736,
-        0.09065468189359736,
+        0.3322519787604464,
+        0.3322519787604464,
+        0.3322519787604464,
         1.0
       ]
     },
     {
-      "name": "skate_rd_7f7ffd",
-      "vertices": "skate_rd_7f7ffd.verts.bin",
-      "indices": "skate_rd_7f7ffd.idx.bin",
+      "name": "skate_rd_6868d6",
+      "vertices": "skate_rd_6868d6.verts.bin",
+      "indices": "skate_rd_6868d6.idx.bin",
       "vertexStride": 52,
-      "texture": "skate_rd_7f7ffd.png",
+      "texture": "skate_rd_6868d6.png",
       "diffuseColor": [
-        0.21404114048223255,
-        0.21404114048223255,
-        0.9909246121188983,
+        0.1382205864698603,
+        0.1382205864698603,
+        0.6723040768825768,
         1.0
       ]
     }

@@ -12,10 +12,10 @@ no model here (effects, the charge 31, the shield 25) stay billboards by decisio
 |---|---|---|---|---|---|
 | `avatars3d/blupi` | Blupi/*.rd4 (geometry, skeleton, camera: Blupi/marche-profil.rd4) | 10 | 68 | - | - |
 | `avatars3d/blupi/vehicles/helico` | Blupi/*.rd4 (the helico scenes; tools/rd4_to_gltf/ README) | 5 | 3 | - | - |
-| `avatars3d/blupi/vehicles/jeep` | Blupi/*.rd4 (the jeep scenes; tools/rd4_to_gltf/ README) | 6 | 2 | - | - |
+| `avatars3d/blupi/vehicles/jeep` | Blupi/*.rd4 (the jeep scenes; tools/rd4_to_gltf/ README) | 4 | 2 | - | - |
 | `avatars3d/blupi/vehicles/over` | Blupi/*.rd4 (the over scenes; tools/rd4_to_gltf/ README) | 5 | 2 | - | - |
 | `avatars3d/blupi/vehicles/skate` | Blupi/*.rd4 (the skate scenes; tools/rd4_to_gltf/ README) | 3 | 7 | - | - |
-| `avatars3d/blupi/vehicles/tank` | Blupi/*.rd4 (the tank scenes; tools/rd4_to_gltf/ README) | 5 | 3 | - | - |
+| `avatars3d/blupi/vehicles/tank` | Blupi/*.rd4 (the tank scenes; tools/rd4_to_gltf/ README) | 4 | 3 | - | - |
 | `avatars3d/objects/ammo_munitions-glu` | Blupi/munitions-glu.rd4, camera 'Caméra 2' | 1 | 1 | element 177 | 0.99 / 0.99 |
 | `avatars3d/objects/angel_blupi-ange` | Blupi/blupi-ange.rd4, camera 'Caméra Jeu' | 3 | 1 | element 230-241 | 0.96 / 0.97 |
 | `avatars3d/objects/barre_barre` | Decor/barre.rd4, camera 'Caméra 2' | 1 | 1 | object-m 138 | 0.89 / 0.89 |

@@ -2,67 +2,67 @@
   "skeleton": "skeleton.bin",
   "parts": [
     {
-      "name": "over_rd_00bffd",
-      "vertices": "over_rd_00bffd.verts.bin",
-      "indices": "over_rd_00bffd.idx.bin",
+      "name": "over_rd_38a4c8",
+      "vertices": "over_rd_38a4c8.verts.bin",
+      "indices": "over_rd_38a4c8.idx.bin",
       "vertexStride": 52,
-      "texture": "over_rd_00bffd.png",
+      "texture": "over_rd_38a4c8.png",
       "diffuseColor": [
-        0.0,
-        0.5225215539683921,
-        0.9909246121188983,
+        0.03994878799388318,
+        0.37254792500768213,
+        0.5755468855579136,
         1.0
       ]
     },
     {
-      "name": "over_rd_e9e9e9",
-      "vertices": "over_rd_e9e9e9.verts.bin",
-      "indices": "over_rd_e9e9e9.idx.bin",
+      "name": "over_rd_b8b8b8",
+      "vertices": "over_rd_b8b8b8.verts.bin",
+      "indices": "over_rd_b8b8b8.idx.bin",
       "vertexStride": 52,
-      "texture": "over_rd_e9e9e9.png",
+      "texture": "over_rd_b8b8b8.png",
       "diffuseColor": [
-        0.8154008536838218,
-        0.8154008536838218,
-        0.8154008536838218,
+        0.47822914039260644,
+        0.47822914039260644,
+        0.47822914039260644,
         1.0
       ]
     },
     {
-      "name": "over_rd_3f3f3f",
-      "vertices": "over_rd_3f3f3f.verts.bin",
-      "indices": "over_rd_3f3f3f.idx.bin",
+      "name": "over_rd_5c5c5c",
+      "vertices": "over_rd_5c5c5c.verts.bin",
+      "indices": "over_rd_5c5c5c.idx.bin",
       "vertexStride": 52,
-      "texture": "over_rd_3f3f3f.png",
+      "texture": "over_rd_5c5c5c.png",
       "diffuseColor": [
-        0.05087608817155679,
-        0.05087608817155679,
-        0.05087608817155679,
+        0.10771385380942095,
+        0.10771385380942095,
+        0.10771385380942095,
         1.0
       ]
     },
     {
-      "name": "over_rd_bfbfbf",
-      "vertices": "over_rd_bfbfbf.verts.bin",
-      "indices": "over_rd_bfbfbf.idx.bin",
+      "name": "over_rd_a4a4a4",
+      "vertices": "over_rd_a4a4a4.verts.bin",
+      "indices": "over_rd_a4a4a4.idx.bin",
       "vertexStride": 52,
-      "texture": "over_rd_bfbfbf.png",
+      "texture": "over_rd_a4a4a4.png",
       "diffuseColor": [
-        0.5225215539683921,
-        0.5225215539683921,
-        0.5225215539683921,
+        0.37254792500768213,
+        0.37254792500768213,
+        0.37254792500768213,
         1.0
       ]
     },
     {
-      "name": "over_rd_7f7f7f",
-      "vertices": "over_rd_7f7f7f.verts.bin",
-      "indices": "over_rd_7f7f7f.idx.bin",
+      "name": "over_rd_tex_atlas",
+      "vertices": "over_rd_tex_atlas.verts.bin",
+      "indices": "over_rd_tex_atlas.idx.bin",
       "vertexStride": 52,
-      "texture": "over_rd_7f7f7f.png",
+      "texture": "over_rd_tex_atlas.png",
       "diffuseColor": [
-        0.21404114048223255,
-        0.21404114048223255,
-        0.21404114048223255,
+        1.0,
+        1.0,
+        1.0,
         1.0
       ]
     }

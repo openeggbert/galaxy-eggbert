@@ -15,6 +15,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the
   stripes, the dynamite its white bands, the bottle its label, the bird its feathers, the palms, the trees
   and the grass their real leaves, and the machines, the fan, the platforms, the houses, the vase and the
   stone bridge their colours and patterns. What is solid did not change.
+- The vehicles too: the skateboard's board is of wood, the tank's tracks and the jeep's tyres have their
+  relief, the jeep a light radiator, and the colours of all five are nearer to the original's.
 - Linux: games through a server are encrypted by mbedTLS 4.1 now, which its makers look after until March 2029.
   Support for the 3.6 of the version before ends in March 2027.
 

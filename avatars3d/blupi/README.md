@@ -48,7 +48,9 @@ edit by hand; regenerate with the commands below.
   own with the vehicle clips' names (`StopJeep`, `MarchJeep`, ...), built from the same scene
   frames in the same space; the game draws the one whose clip is playing with Blupi's transform
   and clip time, and draws parked vehicle pickups with them too (standing pose). Listed in
-  `clips.txt` (`vehicle` lines).
+  `clips.txt` (`vehicle` lines). Their forms and textures are from the separate project
+  rd4-to-gltf since 2026-12-31 (`tools/rd4_to_gltf/adopt_vehicles.py`, the last of the commands
+  below); `skeleton.bin` and the clips are still `build_clip_library.py`'s.
 
 ## Regenerate
 
@@ -70,10 +72,15 @@ python3 tools/rd4_to_gltf/export_model.py --glb build-probe/rd4-blupi/library/bl
     --out avatars3d/blupi
 # The vehicles toned to Blupi's sprites (each scene's own lights greyed them; fitted by
 # calibrate_vehicle_tone.py: helicopter 25.6 -> 11.4, overcraft 27.6 -> 11.4, tank 28.9 -> 19.1,
-# jeep 7.7 -> 4.3 colour error; the skateboard gains too little and keeps none).
+# jeep 7.7 -> 4.3 colour error; the skateboard gains too little and keeps none). The last
+# command puts other parts in their place, with tones of its own (adopted_vehicles.txt).
 for vt in helico:0.71,50 jeep:0.93,-4 tank:0.94,31 over:0.59,41 skate:; do
     v=${vt%%:*}; t=${vt#*:}
     python3 tools/rd4_to_gltf/export_model.py --glb build-probe/rd4-blupi/library/vehicles/$v.glb \
         --out avatars3d/blupi/vehicles/$v ${t:+--tone $t}
 done
+python3 tools/rd4_to_gltf/adopt_vehicles.py --converter ../rd4-to-gltf/build/rd4-to-gltf \
+    --originals $B --sheet Content/icons/blupi.png \
+    --list tools/rd4_to_gltf/adopted_vehicles.txt --work build-probe/vehicles \
+    --blupi avatars3d/blupi --install
 ```
