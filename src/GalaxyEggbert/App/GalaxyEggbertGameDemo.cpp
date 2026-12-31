@@ -13,6 +13,7 @@
 #endif
 #include <GalaxyEggbert/Game/GamepadInput.hpp>
 #include <GalaxyEggbert/Game/UserFolder.hpp> // savedata.txt, SaveData::SavePath()'s file (GALAXY_WARP_CHECK)
+#include <GalaxyEggbert/Game/WholeFile.hpp>
 #include <GalaxyEggbert/Game/BarRows.hpp>
 #include <GalaxyEggbert/Game/BlockModels.hpp>
 #include <GalaxyEggbert/Game/BoltMesh.hpp>
@@ -210,7 +211,7 @@ namespace GalaxyEggbert::App
                 path = log.start.worldPath;
             }
         }
-        const auto bytes = ReadWorldBytes(path);
+        const auto bytes = GalaxyEggbert::Game::ReadWholeFile(path);
         // Validate before replacing the current mission or settings.
         if (!bytes || !log.MatchesWorld(path, ResumeLog::HashBytes(*bytes)))
         {
@@ -722,7 +723,7 @@ namespace GalaxyEggbert::App
         {
             std::ostringstream memory;
             saveData_.Write(memory);
-            std::ifstream in(UserPathString("savedata.txt"), std::ios::binary);
+            std::ifstream in(UserPath("savedata.txt"), std::ios::binary);
             warpSaveCheck_ = std::make_pair(std::string((std::istreambuf_iterator<char>(in)), {}), memory.str());
         }
         std::cout << "GalaxyEggbert: warp to mission " << mission << " (the progress as it is)." << std::endl;
@@ -738,7 +739,7 @@ namespace GalaxyEggbert::App
         if (!warpSaveCheck_) return;
         std::ostringstream memory;
         saveData_.Write(memory);
-        std::ifstream in(UserPathString("savedata.txt"), std::ios::binary);
+        std::ifstream in(UserPath("savedata.txt"), std::ios::binary);
         const std::string file((std::istreambuf_iterator<char>(in)), {});
         const bool equal = file == warpSaveCheck_->first && memory.str() == warpSaveCheck_->second;
         const std::string line = "WARP SAVEDATA " + std::string(equal ? "equal" : "different") + " " + when + " (" +
@@ -882,7 +883,7 @@ namespace GalaxyEggbert::App
         for (const int g : players)
         {
             const auto path = GalaxyEggbert::Editor::GalaxyWorldPath(g, start.mission).generic_string();
-            const auto bytes = ReadWorldBytes(path);
+            const auto bytes = GalaxyEggbert::Game::ReadWholeFile(path);
             if (bytes && ResumeLog::HashBytes(*bytes) == start.worldHash)
             {
                 galaxy = g;
@@ -903,7 +904,7 @@ namespace GalaxyEggbert::App
         using namespace GalaxyEggbert::Game;
         // Everything is checked before anything of the player's is touched.
         DemoRecording demo;
-        const auto text = ReadWorldBytes(path);
+        const auto text = GalaxyEggbert::Game::ReadWholeFile(path);
         auto status = text ? ParseDemo(*text, kDemoSimulationRevision, demo, collection) : DemoLoadStatus::Missing;
         std::optional<std::string> world;
         std::string worldPath;
@@ -912,7 +913,7 @@ namespace GalaxyEggbert::App
         if (status == DemoLoadStatus::Ok)
         {
             worldPath = ResolveDemoWorld(demo, demoGalaxy);
-            world = ReadWorldBytes(worldPath);
+            world = GalaxyEggbert::Game::ReadWholeFile(worldPath);
             status = DemoWorldStatus(demo, worldPath, world);
             if (status == DemoLoadStatus::OwnWorld)
             {
@@ -1313,15 +1314,8 @@ namespace GalaxyEggbert::App
             pendingRecording_ = std::move(demo);
             return true;
         }
-        const std::string temporary = demoRecordPath_ + ".tmp";
-        std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-        out << text;
-        out.close();
-        std::error_code error;
-        if (out) std::filesystem::rename(temporary, demoRecordPath_, error);
-        if (!out || error)
+        if (!WriteWholeFile(demoRecordPath_, text))
         {
-            std::filesystem::remove(temporary, error);
             std::cout << "GalaxyEggbert: could not write demo " << demoRecordPath_ << "." << std::endl;
             autoplayExitCode_ = 1;
             return false;
@@ -1344,7 +1338,7 @@ namespace GalaxyEggbert::App
             std::error_code error;
             info.recorded = std::filesystem::exists(own, error);
             DemoRecording demo;
-            const auto text = ReadWorldBytes(info.recorded ? own : DemoPath(slot));
+            const auto text = GalaxyEggbert::Game::ReadWholeFile(info.recorded ? own : DemoPath(slot));
             const bool ok = text && ParseDemo(*text, kDemoSimulationRevision, demo) == DemoLoadStatus::Ok;
             // A recording named by the player shows its name (2026-11-10).
             info.line1 = info.recorded ? (ok && !IsAutomaticDemoTitle(demo.title) ? demo.title : std::string(Tr("Recorded")))
@@ -1966,9 +1960,16 @@ namespace GalaxyEggbert::App
         std::error_code error;
         if (keep)
         {
-            // Saved already when the game was deactivated: that file gives way to the chosen name.
-            if (!recordingAutosavedPath_.empty()) std::filesystem::remove(recordingAutosavedPath_, error);
+            // Saved already when the game was deactivated: that file gives way to the chosen name, but is
+            // only put aside until the new one is written.
+            const std::string aside = recordingAutosavedPath_ + ".old";
+            if (!recordingAutosavedPath_.empty()) std::filesystem::rename(recordingAutosavedPath_, aside, error);
             const auto path = WritePendingRecording();
+            if (!recordingAutosavedPath_.empty())
+            {
+                if (path.empty()) std::filesystem::rename(aside, recordingAutosavedPath_, error);
+                else std::filesystem::remove(aside, error);
+            }
             if (path.empty())
             {
                 recordingSaveMessage_ = Tr("The recording could not be saved.");

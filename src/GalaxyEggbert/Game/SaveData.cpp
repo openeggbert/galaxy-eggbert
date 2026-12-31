@@ -1,6 +1,8 @@
 #include "SaveData.hpp"
 #include "UserFolder.hpp"
+#include "WholeFile.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -8,7 +10,7 @@
 
 namespace GalaxyEggbert::Game
 {
-    std::string SaveData::SavePath() { return UserPathString("savedata.txt"); }
+    std::filesystem::path SaveData::SavePath() { return UserPath("savedata.txt"); }
 
     void SaveData::Load()
     {
@@ -122,7 +124,7 @@ namespace GalaxyEggbert::Game
                 GamerSlot& slot = galaxy ? galaxies_[gamer] : gamers_[gamer];
                 if (field == "lives")
                 {
-                    slot.lives = std::atoi(value.c_str());
+                    slot.lives = std::clamp(std::atoi(value.c_str()), 0, kMostLives); // each is drawn
                 }
                 else if (field == "missionNumber")
                 {
@@ -150,14 +152,12 @@ namespace GalaxyEggbert::Game
 
     void SaveData::Save() const
     {
-        const std::string path = SavePath();
-        std::ofstream out(path, std::ios::trunc);
-        if (!out.is_open())
+        std::ostringstream text;
+        Write(text);
+        if (!WriteWholeFile(SavePath(), text.str())) // every player's progress is in it
         {
-            std::printf("SaveData: could not write %s\n", path.c_str());
-            return;
+            std::printf("SaveData: could not write %s\n", SavePath().string().c_str());
         }
-        Write(out);
     }
 
     void SaveData::Write(std::ostream& out) const

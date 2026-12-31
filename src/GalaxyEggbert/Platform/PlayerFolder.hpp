@@ -11,4 +11,7 @@ namespace GalaxyEggbert::Platform
     //
     // Players have their saves there already: the order must not change.
     [[nodiscard]] std::filesystem::path PlayerFolder(const std::string& name);
+
+    // The folder (or file) an environment variable names, whatever letters are in it; empty when it is not set.
+    [[nodiscard]] std::filesystem::path FolderFrom(const char* variable);
 }

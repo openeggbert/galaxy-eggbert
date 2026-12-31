@@ -100,6 +100,6 @@ namespace GalaxyEggbert::Game
         static std::uint64_t HashBytes(std::string_view bytes);
         static std::optional<std::uint64_t> HashFile(const std::filesystem::path& path);
         // resume.txt in the player's folder (UserFolder.hpp).
-        [[nodiscard]] static std::string Path();
+        [[nodiscard]] static std::filesystem::path Path();
     };
 }

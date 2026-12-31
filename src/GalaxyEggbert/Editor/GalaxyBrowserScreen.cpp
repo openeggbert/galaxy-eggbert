@@ -455,6 +455,11 @@ namespace GalaxyEggbert::Editor
                 }
                 int demos = 0;
                 const int places = ImportGalaxy(gamerSlot_, pack, &demos);
+                if (places == kGalaxyNotWritten)
+                {
+                    message_ = Game::Tr("NOT SAVED: the file on disk is unchanged");
+                    break;
+                }
                 if (places < 0)
                 {
                     message_ = Game::TrFormat("{0} is not a galaxy this game can read.", {name});

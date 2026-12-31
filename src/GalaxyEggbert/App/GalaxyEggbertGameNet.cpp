@@ -11,6 +11,7 @@
 #include <GalaxyEggbert/Editor/CustomWorldStorage.hpp>
 #include <GalaxyEggbert/Game/ObjectDefinitionRegistry.hpp>
 #include <GalaxyEggbert/Game/UserFolder.hpp>
+#include <GalaxyEggbert/Game/WholeFile.hpp>
 
 #include <GalaxyEggbert/Input/State.hpp>
 #include <GalaxyEggbert/Math/Vector.hpp>
@@ -128,7 +129,7 @@ namespace GalaxyEggbert::App
         hash = Net::HashBytes(std::string(1, static_cast<char>(Net::kProtocolVersion)), hash);
         for (int world = Net::kFirstWorld; world <= Net::kLastWorld; ++world)
         {
-            if (const auto bytes = ReadWorldBytes(MissionWorldPath(world)))
+            if (const auto bytes = GalaxyEggbert::Game::ReadWholeFile(MissionWorldPath(world)))
             {
                 n.worlds.push_back(world);
                 hash = Net::HashBytes(*bytes, hash);
@@ -1284,7 +1285,7 @@ namespace GalaxyEggbert::App
         const bool custom = n.lobby.state.customHash != 0;
         const auto bytes = custom ? (NetHasLobbyWorld() ? std::optional<std::string>(std::string(n.customBytes.begin(), n.customBytes.end()))
                                                         : std::optional<std::string>())
-                                  : ReadWorldBytes(MissionWorldPath(worldNumber));
+                                  : GalaxyEggbert::Game::ReadWholeFile(MissionWorldPath(worldNumber));
         std::istringstream in(bytes ? *bytes : std::string{}, std::ios::in | std::ios::binary);
         if (slot < 0 || !bytes || !worldRuntime_.LoadFromVwrStream(in))
         {
@@ -2231,7 +2232,7 @@ namespace GalaxyEggbert::App
         }
         const auto k = static_cast<std::size_t>(index) - n.worlds.size();
         if (k >= n.customWorlds.size()) return;
-        const auto bytes = ReadWorldBytes(n.customWorlds[k].path.string());
+        const auto bytes = GalaxyEggbert::Game::ReadWholeFile(n.customWorlds[k].path);
         if (!bytes || bytes->empty() || bytes->size() > Net::kMaxWorldBytes)
         {
             n.message = TrFormat("{0} could not be read.", {n.customWorlds[k].name});
@@ -2376,7 +2377,7 @@ namespace GalaxyEggbert::App
         n.replicator.Snapshot(world, objects);
         const bool custom = n.lobby.state.customHash != 0;
         const auto bytes = custom ? std::optional<std::string>(std::string(n.customBytes.begin(), n.customBytes.end()))
-                                  : ReadWorldBytes(MissionWorldPath(n.world));
+                                  : GalaxyEggbert::Game::ReadWholeFile(MissionWorldPath(n.world));
         GalaxyEggbert::Game::WorldRuntime start;
         std::istringstream in(bytes ? *bytes : std::string{}, std::ios::in | std::ios::binary);
         if (!bytes || !start.LoadFromVwrStream(in))

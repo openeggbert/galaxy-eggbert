@@ -2,6 +2,7 @@
 #include "FreeFileName.hpp"
 #include "Localization.hpp"
 #include "UserFolder.hpp"
+#include "WholeFile.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -135,24 +136,7 @@ namespace GalaxyEggbert::Game
         std::string stem = clean;
         std::replace(stem.begin(), stem.end(), ' ', '-');
         const auto target = FreeFileName(SharedDemoDir(), stem, ".gdemo");
-        const auto temporary = fs::path(target.string() + ".tmp");
-        {
-            std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-            out << text;
-            out.close();
-            if (!out)
-            {
-                fs::remove(temporary, error);
-                return {};
-            }
-        }
-        fs::rename(temporary, target, error);
-        if (error)
-        {
-            fs::remove(temporary, error);
-            return {};
-        }
-        return target.generic_string();
+        return WriteWholeFile(target, text) ? target.generic_string() : std::string();
     }
 
     std::string SanitizeDemoName(const std::string& name)
@@ -176,28 +160,23 @@ namespace GalaxyEggbert::Game
 
     std::string DemoTitle(const std::string& path)
     {
-        std::ifstream in(path, std::ios::binary);
-        if (!in) return {};
-        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        const auto text = ReadWholeFile(path);
+        if (!text) return {};
         DemoRecording demo;
-        return ParseDemo(text, kDemoSimulationRevision, demo) == DemoLoadStatus::Ok ? demo.title : std::string();
+        return ParseDemo(*text, kDemoSimulationRevision, demo) == DemoLoadStatus::Ok ? demo.title : std::string();
     }
 
     bool RenameDemo(const std::string& path, const std::string& name, bool acceptOtherRevision)
     {
         const std::string clean = SanitizeDemoName(name);
         if (clean.empty()) return false;
-        std::string text;
-        {
-            std::ifstream in(path, std::ios::binary);
-            if (!in) return false;
-            text.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-        }
+        const auto text = ReadWholeFile(path);
+        if (!text) return false;
         DemoRecording demo;
-        if (ParseDemo(text, kDemoSimulationRevision, demo, acceptOtherRevision) != DemoLoadStatus::Ok) return false;
+        if (ParseDemo(*text, kDemoSimulationRevision, demo, acceptOtherRevision) != DemoLoadStatus::Ok) return false;
         // Replace only the quoted title and checksum: keep even format-1 files byte-identical
         // everywhere else (including their original spacing and embedded world bytes).
-        std::string body = *ResumeLog::VerifiedBody(text);
+        std::string body = *ResumeLog::VerifiedBody(*text);
         std::istringstream header(body);
         std::string magic, oldTitle;
         int format, revision;
@@ -208,17 +187,7 @@ namespace GalaxyEggbert::Game
         std::ostringstream title;
         title << std::quoted(clean);
         body.replace(begin, end - begin, title.str());
-        const std::string temporary = path + ".tmp";
-        {
-            std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-            out << ResumeLog::AppendChecksum(body);
-            if (!out) return false;
-        }
-        std::error_code error;
-        std::filesystem::rename(temporary, path, error);
-        if (!error) return true;
-        std::filesystem::remove(temporary, error);
-        return false;
+        return WriteWholeFile(path, ResumeLog::AppendChecksum(body));
     }
 
     std::string RenameDemoFile(const std::string& path, const std::string& name)
@@ -270,10 +239,9 @@ namespace GalaxyEggbert::Game
             DemoCollectionEntry entry;
             entry.path = path;
             entry.name = std::filesystem::path(path).filename().string();
-            std::ifstream in(path, std::ios::binary);
+            const auto text = ReadWholeFile(path);
             DemoRecording demo;
-            entry.status = in ? ParseDemo(std::string((std::istreambuf_iterator<char>(in)), {}),
-                                         kDemoSimulationRevision, demo, true) : DemoLoadStatus::Missing;
+            entry.status = text ? ParseDemo(*text, kDemoSimulationRevision, demo, true) : DemoLoadStatus::Missing;
             if (entry.status == DemoLoadStatus::Ok)
             {
                 if (!IsAutomaticDemoTitle(demo.title)) entry.name = demo.title;
@@ -289,10 +257,7 @@ namespace GalaxyEggbert::Game
                                            ? demo.recordedAt.substr(0, 10) + ' ' + demo.recordedAt.substr(11, 5) + " UTC"
                                            : demo.recordedAt);
                 const auto worldPath = resolveWorld(demo);
-                std::ifstream world(worldPath, std::ios::binary);
-                std::optional<std::string> bytes;
-                if (world) bytes = std::string((std::istreambuf_iterator<char>(world)), {});
-                entry.status = DemoWorldStatus(demo, worldPath, bytes);
+                entry.status = DemoWorldStatus(demo, worldPath, ReadWholeFile(worldPath));
             }
             entries.push_back(std::move(entry));
         }
@@ -318,28 +283,14 @@ namespace GalaxyEggbert::Game
 
     DemoLoadStatus ImportDemo(const std::string& source, int slot)
     {
-        std::ifstream in(source, std::ios::binary);
-        if (!in) return DemoLoadStatus::Missing;
-        const std::string text((std::istreambuf_iterator<char>(in)), {});
+        const auto text = ReadWholeFile(source);
+        if (!text) return DemoLoadStatus::Missing;
         DemoRecording demo;
-        const auto status = ParseDemo(text, kDemoSimulationRevision, demo);
+        const auto status = ParseDemo(*text, kDemoSimulationRevision, demo);
         if (status != DemoLoadStatus::Ok) return status;
         std::error_code error;
         std::filesystem::create_directories(UserDemoDir(), error);
-        const std::string target = UserDemoPath(slot);
-        const std::string temporary = target + ".tmp";
-        {
-            std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-            out << text;
-            if (!out) return DemoLoadStatus::Missing;
-        }
-        std::filesystem::rename(temporary, target, error);
-        if (error)
-        {
-            std::filesystem::remove(temporary, error);
-            return DemoLoadStatus::Missing;
-        }
-        return DemoLoadStatus::Ok;
+        return WriteWholeFile(UserDemoPath(slot), *text) ? DemoLoadStatus::Ok : DemoLoadStatus::Missing;
     }
 
     std::string DemoRecording::Serialize() const
@@ -438,23 +389,7 @@ namespace GalaxyEggbert::Game
         std::error_code error;
         std::filesystem::create_directories(target.parent_path(), error);
         if (error) return std::nullopt;
-        const auto temporary = target.string() + ".tmp";
-        {
-            std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-            file.write(demo.worldBytes->data(), static_cast<std::streamsize>(demo.worldBytes->size()));
-            file.close();
-            if (!file)
-            {
-                std::filesystem::remove(temporary, error);
-                return std::nullopt;
-            }
-        }
-        std::filesystem::rename(temporary, target, error);
-        if (error)
-        {
-            std::filesystem::remove(temporary, error);
-            return std::nullopt;
-        }
+        if (!WriteWholeFile(target, *demo.worldBytes)) return std::nullopt;
         return target.generic_string();
     }
 

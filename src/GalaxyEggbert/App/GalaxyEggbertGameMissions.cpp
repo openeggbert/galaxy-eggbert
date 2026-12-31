@@ -35,6 +35,7 @@
 #include <GalaxyEggbert/Game/ObjectVerticalPlacement.hpp>
 #include <GalaxyEggbert/Game/TerrainLighting.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
+#include <GalaxyEggbert/Game/WholeFile.hpp>
 #include <GalaxyEggbert/Input/State.hpp>
 #include <GalaxyEggbert/Math/Vector.hpp>
 
@@ -259,7 +260,7 @@ namespace GalaxyEggbert::App
         const auto path = validatedPath ? *validatedPath : MissionPath(missionNumber);
         // Hash and decode one snapshot. During resume this is the already validated snapshot,
         // so an editor save/file replacement between validation and load cannot change it.
-        const auto fileBytes = validatedBytes ? std::optional<std::string>{} : ReadWorldBytes(path);
+        const auto fileBytes = validatedBytes ? std::optional<std::string>{} : GalaxyEggbert::Game::ReadWholeFile(path);
         const auto* bytes = validatedBytes ? validatedBytes : (fileBytes ? &*fileBytes : nullptr);
         std::istringstream world(bytes ? *bytes : std::string{}, std::ios::in | std::ios::binary);
         if (!bytes || !worldRuntime_.LoadFromVwrStream(world))

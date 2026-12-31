@@ -1,6 +1,7 @@
 #include <GalaxyEggbert/Game/UserFolder.hpp>
 #include <GalaxyEggbert/Game/DemoReplay.hpp>
 #include <GalaxyEggbert/Game/ResumeLog.hpp>
+#include <GalaxyEggbert/Game/WholeFile.hpp>
 
 #include <cstdio>
 #include <chrono>
@@ -332,6 +333,18 @@ int main(int argc, char** argv)
         const auto refused = ImportDemo(SharedDemoDir() + "/broken.gdemo", 6);
         const auto missing = ImportDemo(SharedDemoDir() + "/nothing.gdemo", 6);
         const bool untouched = !std::filesystem::exists(UserDemoPath(6));
+#if defined(__linux__)
+        std::error_code full;
+        std::filesystem::create_directories(UserDemoDir(), full);
+        std::filesystem::create_symlink("/dev/full", UserDemoPath(6) + ".tmp", full);
+        const bool notWritten = ImportDemo(exported, 6) != DemoLoadStatus::Ok && !std::filesystem::is_symlink(UserDemoPath(6)) &&
+                                !std::filesystem::exists(UserDemoPath(6));
+        std::filesystem::remove(UserDemoPath(6) + ".tmp", full);
+        check(notWritten, "an import onto a full disk says so and leaves no cut-off demo");
+#endif
+        // A recording from elsewhere may name anything as its world.
+        check(!ReadWholeFile(std::string("worlds3d/\xff\xfe.vwr")) && !ReadWholeFile(std::string(".")),
+              "a path that is none on this system, or a folder, reads as no file");
         const auto imported = ImportDemo(exported, 6);
         std::ifstream six(UserDemoPath(6), std::ios::binary);
         const std::string sixth((std::istreambuf_iterator<char>(six)), {});

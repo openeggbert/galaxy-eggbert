@@ -73,7 +73,7 @@ namespace GalaxyEggbert::Game
 
     bool WorldRuntime::LoadFromMobileEggbertFile(const std::string& path)
     {
-        std::ifstream file(path);
+        std::ifstream file(std::filesystem::path{path});
         if (!file)
         {
             return false;
@@ -267,7 +267,7 @@ namespace GalaxyEggbert::Game
 
     bool WorldRuntime::LoadFromVwrFile(const std::string& path)
     {
-        std::ifstream in(path, std::ios::binary);
+        std::ifstream in(std::filesystem::path(path), std::ios::binary);
         return in && LoadFromVwrStream(in);
     }
 

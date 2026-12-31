@@ -4,19 +4,15 @@
 
 namespace GalaxyEggbert::Platform
 {
-    namespace
+    std::filesystem::path FolderFrom(const char* variable)
     {
-        // The folder an environment variable names; empty when it is not set.
-        std::filesystem::path FolderFrom(const char* variable)
-        {
 #if defined(_WIN32)
-            // The wide one: std::getenv has '?' where the code page lacks a letter of the player's name.
-            const wchar_t* value = _wgetenv(std::filesystem::path(variable).c_str());
+        // The wide one: std::getenv has '?' where the code page lacks a letter of the player's name.
+        const wchar_t* value = _wgetenv(std::filesystem::path(variable).c_str());
 #else
-            const char* value = std::getenv(variable);
+        const char* value = std::getenv(variable);
 #endif
-            return value != nullptr ? std::filesystem::path(value) : std::filesystem::path();
-        }
+        return value != nullptr ? std::filesystem::path(value) : std::filesystem::path();
     }
 
     std::filesystem::path PlayerFolder(const std::string& name)

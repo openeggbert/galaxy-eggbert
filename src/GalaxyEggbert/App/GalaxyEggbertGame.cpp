@@ -44,6 +44,7 @@
 #include <GalaxyEggbert/Game/ObjectVerticalPlacement.hpp>
 #include <GalaxyEggbert/Game/TerrainLighting.hpp>
 #include <GalaxyEggbert/Game/TexturedMesh.hpp>
+#include <GalaxyEggbert/Game/WholeFile.hpp>
 
 
 #include <algorithm>
@@ -668,16 +669,10 @@ namespace GalaxyEggbert::App
         {
             // Keep the complete source log if deactivated while reconstruction is in progress (replay's:
             // the whole original, whose end the replay is going back to).
-            const std::string temporary = ResumeLog::Path() + ".tmp";
-            std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-            out << (instantReplay_.Active() ? instantReplay_.Original() : resumeLog_).Serialize();
-            out.close();
-            std::error_code error;
-            if (out) std::filesystem::rename(temporary, ResumeLog::Path(), error);
-            if (!out || error)
+            const ResumeLog& log = instantReplay_.Active() ? instantReplay_.Original() : resumeLog_;
+            if (!GalaxyEggbert::Game::WriteWholeFile(ResumeLog::Path(), log.Serialize()))
             {
                 std::cout << "GalaxyEggbert: could not write resume log" << std::endl;
-                std::filesystem::remove(temporary, error);
                 DeleteResumeFile();
             }
         }

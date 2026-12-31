@@ -4,6 +4,7 @@
 #include <GalaxyEggbert/Game/FreeFileName.hpp>
 #include <GalaxyEggbert/Game/Localization.hpp>
 #include <GalaxyEggbert/Game/UserFolder.hpp>
+#include <GalaxyEggbert/Game/WholeFile.hpp>
 
 #include <GalaxyEggbert/BlockTypes.hpp>
 #include <GalaxyEggbert/MoveObjectRecord.hpp>
@@ -25,7 +26,6 @@ namespace GalaxyEggbert::Editor
         // In the player's folder beside savedata.txt (UserFolder.hpp: /save/customworlds on the web).
         std::filesystem::path CustomWorldsRootPath() { return GalaxyEggbert::Game::UserPath("customworlds"); }
         // A file's bytes; nothing when it cannot be read (defined with the galaxy packs below).
-        std::optional<std::string> ReadBytes(const std::filesystem::path& path);
     }
 
     std::filesystem::path CustomWorldsDir(int gamerSlot)
@@ -191,8 +191,8 @@ namespace GalaxyEggbert::Editor
     bool HasCampaignEdit(const std::filesystem::path& world)
     {
         if (world.filename().empty()) return false;
-        const auto edit = ReadBytes(CampaignEditsDir() / world.filename());
-        const auto now = edit ? ReadBytes(world) : std::nullopt;
+        const auto edit = GalaxyEggbert::Game::ReadWholeFile(CampaignEditsDir() / world.filename());
+        const auto now = edit ? GalaxyEggbert::Game::ReadWholeFile(world) : std::nullopt;
         return edit && now && *edit == *now;
     }
 
@@ -348,11 +348,7 @@ namespace GalaxyEggbert::Editor
         {
             copied = std::filesystem::copy_file(showcase, slotOne, std::filesystem::copy_options::none, ec);
         }
-        if (std::FILE* file = std::fopen(marker.string().c_str(), "w"))
-        {
-            std::fputs(copied ? "slot 1 seeded from the showcase world\n" : "slot 1 was taken; not seeded\n", file);
-            std::fclose(file);
-        }
+        std::ofstream(marker) << (copied ? "slot 1 seeded from the showcase world\n" : "slot 1 was taken; not seeded\n");
         return copied;
     }
 
@@ -361,18 +357,16 @@ namespace GalaxyEggbert::Editor
         // FNV-1a over a file's bytes (0 when it cannot be read).
         std::uint64_t FileHash(const std::filesystem::path& path)
         {
-            std::FILE* file = std::fopen(path.string().c_str(), "rb");
-            if (file == nullptr)
+            std::ifstream file(path, std::ios::binary);
+            if (!file)
             {
                 return 0;
             }
             std::uint64_t hash = 1469598103934665603ULL;
-            int c = 0;
-            while ((c = std::fgetc(file)) != EOF)
+            for (char c = 0; file.get(c);)
             {
-                hash = (hash ^ static_cast<std::uint64_t>(c)) * 1099511628211ULL;
+                hash = (hash ^ static_cast<unsigned char>(c)) * 1099511628211ULL;
             }
-            std::fclose(file);
             return hash;
         }
     }
@@ -390,13 +384,14 @@ namespace GalaxyEggbert::Editor
         const std::uint64_t shipped = FileHash(gallery);
         int slot = 0;
         unsigned long long copiedHash = 0;
-        if (std::FILE* file = std::fopen(marker.string().c_str(), "r"))
+        if (std::ifstream file(marker); file)
         {
-            if (std::fscanf(file, "slot %d hash %llu", &slot, &copiedHash) != 2)
+            std::string slotWord, hashWord;
+            if (!(file >> slotWord >> slot >> hashWord >> copiedHash))
             {
                 slot = 0;
             }
-            std::fclose(file);
+            file.close(); // written anew below
             if (slot < 1 || slot > kCustomWorldSlotCount)
             {
                 return false; // no free slot when first offered, or edited away
@@ -423,12 +418,7 @@ namespace GalaxyEggbert::Editor
             copied = std::filesystem::copy_file(gallery, SlotWorldPath(gamerSlot, slot),
                                                 std::filesystem::copy_options::overwrite_existing, ec);
         }
-        if (std::FILE* file = std::fopen(marker.string().c_str(), "w"))
-        {
-            std::fprintf(file, "slot %d hash %llu\n", copied ? slot : 0,
-                         static_cast<unsigned long long>(copied ? shipped : 0));
-            std::fclose(file);
-        }
+        std::ofstream(marker) << "slot " << (copied ? slot : 0) << " hash " << (copied ? shipped : 0) << "\n";
         return copied;
     }
 
@@ -577,15 +567,6 @@ namespace GalaxyEggbert::Editor
             std::snprintf(text, sizeof(text), "%016llx", static_cast<unsigned long long>(hash));
             return text;
         }
-
-        std::optional<std::string> ReadBytes(const std::filesystem::path& path)
-        {
-            std::ifstream in(path, std::ios::binary);
-            if (!in) return std::nullopt;
-            std::string bytes((std::istreambuf_iterator<char>(in)), {});
-            if (in.bad()) return std::nullopt;
-            return bytes;
-        }
     }
 
     std::vector<int> GalaxyRecordings(int gamerSlot)
@@ -594,7 +575,7 @@ namespace GalaxyEggbert::Editor
         std::vector<int> positions;
         for (int position = 1; position <= kDemoSlotCount; ++position)
         {
-            const auto text = ReadBytes(UserDemoPath(position));
+            const auto text = GalaxyEggbert::Game::ReadWholeFile(UserDemoPath(position));
             DemoRecording demo;
             if (!text || ParseDemo(*text, kDemoSimulationRevision, demo) != DemoLoadStatus::Ok) continue;
             const auto galaxy = ParseGalaxyWorldPath(demo.log.start.worldPath);
@@ -619,7 +600,7 @@ namespace GalaxyEggbert::Editor
 
     std::string GalaxyName(int gamerSlot)
     {
-        const auto text = ReadBytes(GalaxyDir(gamerSlot) / "name.txt");
+        const auto text = GalaxyEggbert::Game::ReadWholeFile(GalaxyDir(gamerSlot) / "name.txt");
         return text ? SanitizeGalaxyName(*text) : std::string();
     }
 
@@ -634,15 +615,13 @@ namespace GalaxyEggbert::Editor
             return true;
         }
         std::filesystem::create_directories(GalaxyDir(gamerSlot), ec);
-        std::ofstream out(path, std::ios::binary | std::ios::trunc);
-        out << clean;
-        return static_cast<bool>(out);
+        return GalaxyEggbert::Game::WriteWholeFile(path, clean);
     }
 
     std::string PeekGalaxyPackName(const std::filesystem::path& pack)
     {
         // The entries' sizes lead from one to the next; the name is the only one read.
-        const auto bytes = ReadBytes(pack);
+        const auto bytes = GalaxyEggbert::Game::ReadWholeFile(pack);
         const std::string header = kGalaxyPackHeader;
         if (!bytes || bytes->compare(0, header.size(), header) != 0) return {};
         std::size_t at = header.size();
@@ -675,7 +654,7 @@ namespace GalaxyEggbert::Editor
         for (int mission = 1; mission < 200; ++mission)
         {
             if (!IsGalaxyMission(mission)) continue;
-            const auto bytes = ReadBytes(GalaxyWorldPath(gamerSlot, mission));
+            const auto bytes = GalaxyEggbert::Game::ReadWholeFile(GalaxyWorldPath(gamerSlot, mission));
             if (!bytes) continue;
             body += "world " + std::to_string(mission) + " " + std::to_string(bytes->size()) + "\n";
             body += *bytes;
@@ -684,7 +663,7 @@ namespace GalaxyEggbert::Editor
         if (places == 0) return {};
         for (const int position : GalaxyRecordings(gamerSlot))
         {
-            const auto bytes = ReadBytes(GalaxyEggbert::Game::UserDemoPath(position));
+            const auto bytes = GalaxyEggbert::Game::ReadWholeFile(GalaxyEggbert::Game::UserDemoPath(position));
             if (!bytes) continue;
             body += "demo " + std::to_string(position) + " " + std::to_string(bytes->size()) + "\n";
             body += *bytes;
@@ -778,19 +757,7 @@ namespace GalaxyEggbert::Editor
         const std::string name = GalaxyExportName(gamerSlot);
         const auto target = GalaxyEggbert::Game::FreeFileName(SharedWorldsDir(), std::filesystem::path(name).stem().string(),
                                                               kGalaxyPackExtension); // an earlier export stays
-        const auto temporary = std::filesystem::path(target.string() + ".tmp");
-        {
-            std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-            out << pack;
-            if (!out) return {};
-        }
-        std::filesystem::rename(temporary, target, ec);
-        if (ec)
-        {
-            std::filesystem::remove(temporary, ec);
-            return {};
-        }
-        return target;
+        return GalaxyEggbert::Game::WriteWholeFile(target, pack) ? target : std::filesystem::path();
     }
 
     std::filesystem::path DeleteGalaxy(int gamerSlot)
@@ -827,24 +794,44 @@ namespace GalaxyEggbert::Editor
     int ImportGalaxy(int gamerSlot, const std::filesystem::path& pack, int* demos)
     {
         if (demos != nullptr) *demos = 0;
-        const auto bytes = ReadBytes(pack);
+        const auto bytes = GalaxyEggbert::Game::ReadWholeFile(pack);
         const auto unpacked = bytes ? UnpackGalaxy(*bytes) : std::nullopt;
         if (!unpacked) return -1;
         const auto& worlds = unpacked->worlds;
         std::error_code ec;
+        std::filesystem::create_directories(GalaxyDir(gamerSlot), ec);
+        // The new worlds are written beside the old ones, and those backed up, before anything is replaced:
+        // when the disk is full everything stays as it was.
+        const auto arriving = [gamerSlot](int mission) {
+            return std::filesystem::path(GalaxyWorldPath(gamerSlot, mission)) += ".new";
+        };
+        bool ready = true;
+        for (const auto& [mission, world] : worlds)
+            ready = ready && GalaxyEggbert::Game::WriteWholeFile(arriving(mission), world);
+        std::vector<std::filesystem::path> replaced;
         for (int mission = 1; mission < 200; ++mission)
         {
             const auto path = GalaxyWorldPath(gamerSlot, mission);
-            if (IsGalaxyMission(mission) && std::filesystem::exists(path, ec)) (void)DeleteSlotWorld(path);
+            if (!ready || !IsGalaxyMission(mission) || !std::filesystem::exists(path, ec)) continue;
+            ready = BackUpWorld(path);
+            replaced.push_back(path);
         }
-        std::filesystem::create_directories(GalaxyDir(gamerSlot), ec);
+        if (!ready)
+        {
+            for (const auto& [mission, world] : worlds) std::filesystem::remove(arriving(mission), ec);
+            return kGalaxyNotWritten;
+        }
+        for (const auto& path : replaced)
+        {
+            std::filesystem::remove(ThumbnailPath(path), ec);
+            std::filesystem::remove(path, ec);
+        }
         (void)SetGalaxyName(gamerSlot, unpacked->name); // the pack's, or none
         int written = 0;
         for (const auto& [mission, world] : worlds)
         {
-            std::ofstream out(GalaxyWorldPath(gamerSlot, mission), std::ios::binary | std::ios::trunc);
-            out << world;
-            if (out) ++written;
+            std::filesystem::rename(arriving(mission), GalaxyWorldPath(gamerSlot, mission), ec);
+            if (!ec) ++written;
         }
         // Its demos among the shared ones, to be placed from the demo positions' Import.
         if (!unpacked->demos.empty()) std::filesystem::create_directories(GalaxyEggbert::Game::SharedDemoDir(), ec);
@@ -853,9 +840,7 @@ namespace GalaxyEggbert::Editor
             const auto target = GalaxyEggbert::Game::FreeFileName(GalaxyEggbert::Game::SharedDemoDir(),
                                                                   pack.stem().string() + "-demo-" + std::to_string(position),
                                                                   ".gdemo");
-            std::ofstream out(target, std::ios::binary | std::ios::trunc);
-            out << demo;
-            if (out && demos != nullptr) ++*demos;
+            if (GalaxyEggbert::Game::WriteWholeFile(target, demo) && demos != nullptr) ++*demos;
         }
         return written;
     }

@@ -218,11 +218,12 @@ namespace GalaxyEggbert::Editor
     // The packs in SharedWorldsDir(), the newest first.
     [[nodiscard]] std::vector<std::filesystem::path> ListSharedGalaxies();
     // Makes @p pack the gamer's galaxy: every place the galaxy has now goes into its backups
-    // first (DeleteSlotWorld(), so Backups brings it back), then the pack's worlds and its name are
-    // written. Its
+    // first (so Backups brings it back), then the pack's worlds and its name take their place. Its
     // demos go to the shared demos (DemoReplay SharedDemoDir(), "<pack name>-demo-<position>.gdemo"),
     // listed by the demo positions' Import: no position of the player's is overwritten. The number
-    // of places imported (@p demos: of demos); -1 when the pack is not valid, nothing touched.
+    // of places imported (@p demos: of demos); -1 when the pack is not valid, kGalaxyNotWritten when
+    // the disk is full or the like: then the galaxy stays as it was.
+    inline constexpr int kGalaxyNotWritten = -2;
     int ImportGalaxy(int gamerSlot, const std::filesystem::path& pack, int* demos = nullptr);
     // Deletes the gamer's whole galaxy (2026-11-10, the owner: one button with a backup). It is
     // exported first (ExportGalaxy(): a pack in SharedWorldsDir(), which Import lists, so two

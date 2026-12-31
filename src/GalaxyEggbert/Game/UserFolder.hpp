@@ -17,6 +17,9 @@ namespace GalaxyEggbert::Game
     [[nodiscard]] const std::filesystem::path& UserFolder() noexcept;
     // @p relative inside the user folder ("savedata.txt", "demos").
     [[nodiscard]] std::filesystem::path UserPath(std::string_view relative);
+    // The same as text. On Windows a path's text is UTF-8, which std::ifstream and std::fopen would read in
+    // the old code page: a folder such as C:\Users\Jiří would not be found. So open a file through the path,
+    // or through std::filesystem::path(text), never through the text itself.
     [[nodiscard]] std::string UserPathString(std::string_view relative);
 
     // The files a user folder holds, relative to it.

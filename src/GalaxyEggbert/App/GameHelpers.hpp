@@ -111,16 +111,6 @@ namespace GalaxyEggbert::App::detail
             return path;
         }
 
-        inline std::optional<std::string> ReadWorldBytes(const std::string& path)
-        {
-            std::ifstream in(path, std::ios::binary);
-            if (!in) return std::nullopt;
-            std::ostringstream bytes;
-            bytes << in.rdbuf();
-            if (in.bad() || !bytes) return std::nullopt;
-            return bytes.str();
-        }
-
 
         // The picture and its smaller copies, each half the one before, down to one pixel: what a texture
         // shows from farther away.

@@ -1,4 +1,5 @@
 #include "ResumeLog.hpp"
+#include "SaveData.hpp"
 #include "UserFolder.hpp"
 
 #include <algorithm>
@@ -107,7 +108,7 @@ namespace GalaxyEggbert::Game
         stream.precision(std::numeric_limits<float>::max_digits10);
     }
 
-    std::string ResumeLog::Path() { return UserPathString("resume.txt"); }
+    std::filesystem::path ResumeLog::Path() { return UserPath("resume.txt"); }
 
     std::string ResumeLog::AppendChecksum(const std::string& body)
     {
@@ -165,7 +166,7 @@ namespace GalaxyEggbert::Game
                  >> s.quickCheat >> s.openDoors >> s.showSecret >> s.compass >> s.cheatsLocked >> s.debug
                  >> s.cameraMode >> std::quoted(s.saveData)))
             return false;
-        if (s.mission < 1 || s.mission > 999 || s.lives < 0 || s.lives > 1000000 ||
+        if (s.mission < 1 || s.mission > 999 || s.lives < 0 || s.lives > SaveData::kMostLives ||
             (s.speed != 0 && s.speed != 1 && s.speed != 2 && s.speed != 4 && s.speed != 8) ||
             s.cameraMode < 0 || s.cameraMode > 1 || s.cheatsLocked < 0 || s.cheatsLocked > 2 || s.saveData.size() > 16384 ||
             !std::isfinite(s.x) || !std::isfinite(s.y) || !std::isfinite(s.z) || !std::isfinite(s.yaw))

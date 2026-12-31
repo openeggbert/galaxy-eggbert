@@ -26,7 +26,6 @@ int main()
     using GalaxyEggbert::Worlds::Block;
     using GalaxyEggbert::Worlds::World;
     using GalaxyEggbert::Input::KeyboardState;
-    GalaxyEggbert::Game::SetUserFolder({}); // the test's own folder, on the web too
     using GalaxyEggbert::Input::MouseState;
 
     bool allOk = true;
@@ -35,6 +34,11 @@ int main()
         std::cout << (condition ? "PASS" : "FAIL") << ": " << message << std::endl;
         if (!condition) allOk = false;
     };
+
+#if defined(__EMSCRIPTEN__)
+    check(CustomWorldsDir(77) == "/save/customworlds/gamer77", "on the web custom worlds are where the browser keeps them");
+#endif
+    GalaxyEggbert::Game::SetUserFolder({}); // the test's own folder, on the web too
 
     const auto clickBrowser = [](EditorBrowserScreen& browser, int x, int y)
     {
@@ -50,7 +54,16 @@ int main()
 
     constexpr int kStorageSlot = 77;
     std::error_code error;
-    std::filesystem::remove_all("customworlds", error); // of an earlier run that did not end
+    // In a folder of its own, wherever it is started: a player's worlds may be here.
+    const std::filesystem::path own = "VerifyGEEditorStorage-files";
+    std::filesystem::remove_all(own, error); // of an earlier run that did not end
+    std::filesystem::create_directory(own, error);
+    std::filesystem::current_path(own, error);
+    if (error)
+    {
+        std::cout << "FAIL: no folder to work in: " << error.message() << std::endl;
+        return 1;
+    }
 
     const std::filesystem::path expectedRoot = "customworlds";
     check(CustomWorldsDir(kStorageSlot) == expectedRoot / "gamer77",
@@ -814,6 +827,23 @@ int main()
         check(refused == -1 && untouched && equal && !std::filesystem::exists(GalaxyWorldPath(kBrowserSlot, 20)) &&
                   BackupCount(GalaxyWorldPath(kBrowserSlot, 20)) == 1 && BackupCount(GalaxyWorldPath(kBrowserSlot, 21)) == 1,
               "galaxy import: a damaged pack touches nothing; a good one replaces the galaxy, the old places in its backups");
+
+#if defined(__linux__)
+        // A disk that gets full at the last of the new worlds: every place stays as it was.
+        (void)SetGalaxyName(kBrowserSlot, "Mine");
+        const auto before = readAll(GalaxyWorldPath(kBrowserSlot, 1));
+        const auto fullDisk = std::filesystem::path(GalaxyWorldPath(kBrowserSlot, 199)) += ".new.tmp";
+        std::filesystem::create_symlink("/dev/full", fullDisk, error);
+        const int notWritten = ImportGalaxy(kBrowserSlot, exported);
+        bool leftovers = std::filesystem::is_symlink(fullDisk);
+        for (const auto& entry : std::filesystem::directory_iterator(GalaxyDir(kBrowserSlot)))
+            leftovers = leftovers || entry.path().extension() == ".new" || entry.path().extension() == ".tmp";
+        check(notWritten == kGalaxyNotWritten && !leftovers && GalaxyName(kBrowserSlot) == "Mine" &&
+                  !before.empty() && readAll(GalaxyWorldPath(kBrowserSlot, 1)) == before &&
+                  std::filesystem::exists(GalaxyWorldPath(kBrowserSlot, 199)),
+              "galaxy import: with a full disk the galaxy stays as it was");
+        (void)SetGalaxyName(kBrowserSlot, "");
+#endif
 
         // The galaxy screen: Export, Import's list, a row clicked twice.
         GalaxyBrowserScreen screen;

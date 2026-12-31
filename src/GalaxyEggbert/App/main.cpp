@@ -4,9 +4,12 @@
 #include <GalaxyEggbert/Game/UserFolder.hpp>
 #include <GalaxyEggbert/Platform/PlayerFolder.hpp>
 
-#if defined(__ANDROID__)
-// On Android the Java side starts the game through SDL_main: this header renames main() to it.
+#if defined(__ANDROID__) || defined(_WIN32)
+// This header renames main(). On Android the Java side starts the game through SDL_main; on Windows SDL
+// hands over the arguments in UTF-8, as std::filesystem::path takes them.
 #include <SDL3/SDL_main.h>
+#endif
+#if defined(__ANDROID__)
 #include "AndroidAssets.hpp"
 #endif
 
@@ -34,16 +37,15 @@ namespace
         (void)argv;
 #else
         namespace fs = std::filesystem;
-        std::string chosen;
+        fs::path chosen;
         for (int i = 1; i + 1 < argc; ++i)
             if (std::strcmp(argv[i], "--user") == 0) chosen = argv[i + 1];
-        if (chosen.empty())
-            if (const char* env = std::getenv("GALAXY_USER_DIR"); env != nullptr && *env != '\0') chosen = env;
+        if (chosen.empty()) chosen = GalaxyEggbert::Platform::FolderFrom("GALAXY_USER_DIR");
         std::error_code error;
         fs::path folder;
         if (!chosen.empty())
         {
-            folder = fs::absolute(fs::path(chosen), error);
+            folder = fs::absolute(chosen, error);
             if (error) folder = chosen;
         }
         else

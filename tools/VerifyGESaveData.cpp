@@ -2,6 +2,7 @@
 #include <GalaxyEggbert/Game/SaveData.hpp>
 
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -304,6 +305,51 @@ int main()
     }
 
     std::remove("savedata.txt");
+
+    {
+        // A player's folder may have any letters in it (on Windows the user's name).
+        std::error_code error;
+        const std::filesystem::path folder(u8"Ji\u0159\u00ed \u65e5\u672c");
+        std::filesystem::create_directory(folder, error);
+        SetUserFolder(folder);
+        SaveData data;
+        data.SetLives(7);
+        data.Save();
+        SaveData reloaded;
+        reloaded.Load();
+        check(std::filesystem::exists(folder / "savedata.txt", error) && reloaded.GetLives() == 7,
+              "a folder with letters of other languages: saved and loaded there");
+        SetUserFolder({});
+        std::filesystem::remove_all(folder, error);
+    }
+    {
+        SaveData data;
+        std::istringstream damaged("gamer0.lives=2147483647\ngamer1.lives=-5\n");
+        data.Read(damaged);
+        const int most = data.GetLives();
+        data.SetSelectedGamer(1);
+        check(most == SaveData::kMostLives && data.GetLives() == 0,
+              "a damaged file: no more lives than can be drawn, and none below zero");
+    }
+#if defined(__linux__)
+    if (std::filesystem::exists("/dev/full"))
+    {
+        // A full disk, as /dev/full plays it: the progress of before stays.
+        SaveData data;
+        data.SetLives(6);
+        data.Save();
+        std::filesystem::create_symlink("/dev/full", "savedata.txt.tmp");
+        data.SetLives(1);
+        data.Save();
+        const bool replaced = std::filesystem::is_symlink("savedata.txt"); // never read /dev/full: it has no end
+        SaveData reloaded;
+        if (!replaced) reloaded.Load();
+        check(!replaced && reloaded.GetLives() == 6 && !std::filesystem::is_symlink("savedata.txt.tmp"),
+              "a full disk: the file stays as it was");
+        std::remove("savedata.txt.tmp");
+        std::remove("savedata.txt");
+    }
+#endif
 
     std::cout << (allOk ? "ALL CHECKS PASSED" : "SOME CHECKS FAILED") << std::endl;
     return allOk ? 0 : 1;

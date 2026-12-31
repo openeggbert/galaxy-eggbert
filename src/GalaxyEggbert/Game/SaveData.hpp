@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
 #include <string>
 #include <utility>
 #include <iosfwd>
@@ -92,6 +93,7 @@ namespace GalaxyEggbert::Game
     {
     public:
         static constexpr int kGamerCount = 3; // real GameData::TotalLength = 10 + 3*210
+        static constexpr int kMostLives = 99; // read from the file; the game itself gives 10 at the most
 
         // Reads SavePath() if it exists; leaves every
         // field at its default (soundEnabled=true, selectedGamer=0, every
@@ -315,7 +317,7 @@ namespace GalaxyEggbert::Game
     private:
         // savedata.txt in the player's folder (UserFolder.hpp: /save on the web, which the
         // page keeps in the browser; the system's per-user folder on the desktop).
-        [[nodiscard]] static std::string SavePath();
+        [[nodiscard]] static std::filesystem::path SavePath();
         bool fullscreen_ = false; // desktop preference, shared by all gamer slots
         bool soundEnabled_ = true;
         bool jumpRight_ = true;
