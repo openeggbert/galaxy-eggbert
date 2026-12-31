@@ -302,6 +302,13 @@ What Blupi can walk through does not change with a model: the solid decor's boxe
 The game has no normal maps on models and one texture a part, so bump, reflections and glow are drawn
 into the colours, and all of a model's pictures are packed into one.
 
+**Vehicles.** `adopt_vehicles.py` does the same for `avatars3d/blupi/vehicles`, listed with their
+scenes and tones in `adopted_vehicles.txt`. A vehicle's bones and clips stay byte for byte: each bone
+is one object of the scene, and only its form and colours are changed. Their bump is drawn with its
+glints and its grain (`make_regions(with_grain=True)`), without which the black tracks and tyres
+would be plain; the objects' is light and shade alone. Without `--install` it only makes and
+compares the models and prints the tone it fitted.
+
 What was not taken on 2026-12-31: the white columns, the bowl and the railing (`bd_big0108`, `bd_big02`,
 `pillar399`, `rail398`) are angular already in rd4-to-gltf's file; the angel's scene turns, which
 `icons.txt` does a second time (its icons would have to be matched again, for no visible gain); the
@@ -330,7 +337,7 @@ a value noise, not texel for texel.
 
 ## Not converted yet (next steps)
 
-- Procedural shaders (the skateboard's wood shows its flat colour); texture maps in rectangle
+- Procedural shaders (rd4-to-gltf reads them, see above); texture maps in rectangle
   domains of swept (free-form) parts (only the mesh masters' are read).
 - Masters still skipped: stars (`COFA`), 3D text (`tx`), fog (`fogg`); 3ds Max (`max/`,
   `Element/shield*.max`) and Amapi (`.a3d`) files are not Ray Dream at all.

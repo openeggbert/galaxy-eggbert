@@ -1,0 +1,8 @@
+# The vehicles in avatars3d/blupi/vehicles whose forms and textures are made by adopt_vehicles.py.
+# A line: the vehicle, scenes= the scenes whose objects are its bones, in the bones' order (an object
+# counts where it is named first), tone=A,B (optional): every colour c becomes A * c + B / 255.
+helico scenes=helico2.rd4,helico2-glu.rd4 tone=0.91,1
+jeep   scenes=jeep.rd4 tone=0.85,-6
+tank   scenes=tank.rd4 tone=0.92,-4
+over   scenes=aero-stop.rd4 tone=0.75,9
+skate  scenes=blupi-skate-stop.rd4 tone=0.87,-7

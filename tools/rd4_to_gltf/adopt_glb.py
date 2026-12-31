@@ -79,7 +79,8 @@ import verify_sprites as vs  # noqa: E402
 # rd4-to-gltf's level of detail: as this folder's own primitives (32 segments).
 DETAIL = ["--segments", "32", "--path-steps", "12", "--section-steps", "6", "--tolerance", "0.0005",
           "--texture-size", "512", "--no-lights", "--quiet"]
-DENSITY = 160           # texels a block (a sprite has 64)
+DENSITY = 160           # texels a block
+SPRITE_DENSITY = 64     # pixels a block in the original's sprites
 MOST_ATLAS = 2048
 PADDING = 4             # texels around a region, its edge repeated: smaller versions do not bleed
 BUMP_LIGHT = np.array([-0.35, 0.55, 0.76])  # right, up, toward the viewer: as the sprites are lit
@@ -436,8 +437,42 @@ def texture_axes(piece: Piece):
             mean(along_u, length_u), mean(along_v, length_v))
 
 
-def make_regions(glb: Glb, pieces: list[Piece], surroundings: np.ndarray, recolour) -> dict[tuple, Region]:
-    """One texture region a form; pieces of the same form in several sizes take the largest's."""
+def glints(normals: np.ndarray, highlight: float, shininess: float) -> np.ndarray:
+    """How much brighter or darker than flat the light's reflection makes a normal map's texels, seen
+    from the front. Ray Dream's is cos^n, n = 256 * shininess (rd4-to-gltf's Bake.cpp)."""
+    half = BUMP_LIGHT / np.linalg.norm(BUMP_LIGHT) + [0.0, 0.0, 1.0]
+    half /= np.linalg.norm(half)
+    n = normals[..., :3] * 2.0 - 1.0
+    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6)
+    power = max(256.0 * shininess, 2.0)
+    return highlight * (np.maximum(n @ half, 0.0) ** power - half[2] ** power)
+
+
+def grain(normals: np.ndarray, wrap, low, high, width: int, height: int, size, ways, surface: Surface):
+    """(light, glints) of a bump in a region of ``width`` x ``height`` texels. A bump far finer than a
+    texel would be gone in their mean. Ray Dream took one point of it a pixel, which gave the sprites
+    a grain; so does this, as coarse as theirs."""
+    fine = max((high[0] - low[0]) * normals.shape[1] / width, (high[1] - low[1]) * normals.shape[0] / height)
+    if fine <= 4.0:
+        light = bump_light(normals, *ways)
+        shine = glints(normals, surface.highlight, surface.shininess)
+        return tuple(cut(a[..., None], wrap, low, high, width, height)[..., 0] for a in (light, shine))
+    columns = int(np.clip(math.ceil(SPRITE_DENSITY * size[0] * (high[0] - low[0])), 1, width))
+    rows = int(np.clip(math.ceil(SPRITE_DENSITY * size[1] * (high[1] - low[1])), 1, height))
+    u = low[0] + (np.arange(columns) + 0.5) / columns * (high[0] - low[0])
+    v = low[1] + (np.arange(rows) + 0.5) / rows * (high[1] - low[1])
+    x = wrapped(np.floor(u * normals.shape[1]).astype(int), normals.shape[1], wrap[0])
+    y = wrapped(np.floor(v * normals.shape[0]).astype(int), normals.shape[0], wrap[1])
+    points = normals[y][:, x]
+    return tuple(np.asarray(Image.fromarray(a.astype(np.float32)).resize((width, height), Image.BILINEAR), dtype=float)
+                 for a in (bump_light(points, *ways), glints(points, surface.highlight, surface.shininess)))
+
+
+def make_regions(glb: Glb, pieces: list[Piece], surroundings: np.ndarray, recolour,
+                 with_grain: bool = False) -> dict[tuple, Region]:
+    """One texture region a form; pieces of the same form in several sizes take the largest's.
+    ``with_grain``: a bump also shines and keeps its grain (the vehicles'; on their black tracks and
+    tyres light and shade alone show nothing)."""
     regions: dict[tuple, Region] = {}
     wanted: dict[tuple, tuple] = {}
     for piece in pieces:
@@ -465,7 +500,11 @@ def make_regions(glb: Glb, pieces: list[Piece], surroundings: np.ndarray, recolo
         else:
             colour = np.broadcast_to(s.colour, (height, width, 3)).copy()
         colour = recolour(finished(colour, s, surroundings), True)
-        if s.bump is not None:
+        if s.bump is not None and with_grain:
+            shade, shine = grain(glb.picture(s.bump), s.bump_wrap, low, high, width, height,
+                                 (size_u, size_v), (way_u, way_v), s)
+            colour = np.clip(colour * shade[..., None] + shine[..., None], 0.0, 1.0)
+        elif s.bump is not None:
             shade = cut_light(glb.picture(s.bump), s.bump_wrap, low, high, width, height, way_u, way_v)
             colour = np.clip(colour * shade[..., None], 0.0, 1.0)
         regions[key] = Region(low, high, colour)

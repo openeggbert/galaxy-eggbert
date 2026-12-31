@@ -67,7 +67,8 @@ rebuild, compare. `lower_spheres.py` tessellates spheres to their size for speed
 The objects listed in `tools/rd4_to_gltf/adopted.txt` get their geometry and colours from the separate
 project rd4-to-gltf, which reads more of the scenes: `adopt_glb.py` makes them, last of all, and
 refuses a model that fits its sprite worse (`tools/rd4_to_gltf/README.md`, "Object models from
-rd4-to-gltf").
+rd4-to-gltf"). `adopt_vehicles.py` with `adopted_vehicles.txt` does the same for Blupi's five
+vehicles; their bones and clips stay as `build_clip_library.py` made them.
 
 What the solid decor (`kSolidBigDecorIcons`) blocks does not come from the models: its boxes are in
 `avatars3d/objects/solid.txt`, so a new model changes only what is seen. `tools/solid_shapes.py <icon>`
