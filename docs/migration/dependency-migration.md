@@ -48,7 +48,8 @@ It was not left out silently, and it is not a decision against it. It needs
 
 - HTTPS and WebSocket, hence a new library (libcurl was behind CNA's) and certificates on each
   platform. A new dependency is the owner's decision;
-- the server to test against. Its source was not on the computer where the migration was done.
+- the server to test against. Its source was found after the migration's other parts were done (commit `be2f92a` of
+  cna-gamer-services-server).
 
 What is ready for it: the menus and the match know a session that is online (`App/NetSession.hpp`:
 `SetServer`, `Online`, `Internet`, `SetInternet`, `RetrySignIn`, all answering "no" now), the texts are still

@@ -68,6 +68,7 @@ run of the table.
 ## Looking at them again
 
 `tools/compare_screens.py` and `tools/compare_builds.py` write every pair of pictures into
-`build-probe/`; [the handbook's chapter on testing](../handbook/04-testing.md) has the commands. The pictures of this
-comparison are on the owner's computer in `build-probe/evidence/`, which git ignores: `card-*`, `first-*`,
-`screens/`, `web*/`, `android/`, `angle/`.
+`build-probe/`; [the handbook's chapter on testing](../handbook/04-testing.md) has the commands. What is left of this
+comparison is on the owner's computer in `build-probe/evidence/`, which git ignores: every pair of pictures that
+differed (`differences/`, with `list.tsv`), `screens/`, `web*/`, `android/`, `angle/`, and the tables, traces and logs of all
+runs. The pictures that were the same were deleted on 2026-12-31 (64 GB).

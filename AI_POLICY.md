@@ -3,6 +3,10 @@
 **From the end of the migration off CNA on, Galaxy Eggbert is developed by people, without AI.** Only the owner
 can change this policy.
 
+> **Not in force yet (the owner's decision of 31 December 2026).** The migration ends when games over the internet
+> through a server work again ([what is missing](docs/migration/handover.md)). Until then AI may finish the migration,
+> and nothing else. Whoever finishes it deletes this paragraph, and the one like it in `AGENTS.md`.
+
 AI must not be used to create or modify anything in this project for contributions.
 This includes source code, tests, build scripts, configuration files,
 documentation, examples, HTML, CSS, JavaScript, and other web-related content,

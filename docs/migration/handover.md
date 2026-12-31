@@ -6,13 +6,14 @@ The game no longer needs CNA. This is what is missing, what nobody has looked at
 
 1. **Internet play through a server is missing.** 0.5.0 had it by way of CNA: accounts and games over
    HTTPS and WebSocket (`https://<server>/cna/v1`). The game has no HTTPS of its own, so it needs a new library,
-   for example libcurl, and the server's source to test against. Either approve a library, or accept that only the
-   local network, an address and ZeroTier work. Until then the *Server* button is not shown.
+   for example libcurl. The owner decided on 2026-12-31 that it is to be finished; the library is still to be
+   chosen. The server's source is there now (a Git bundle of the owner's, commit `be2f92a`; it builds and runs).
+   Until the client is done the *Server* button is not shown.
    `tools/server/galaxy-server.sh` and `tools/net_internet.sh` are kept for it.
 2. **The licence question** in [licences.md](../provenance/licences.md) is as open as it was; removing CNA took one
    of its parts away.
-3. **The next version number and release.** Nothing was pushed or published. The work is on the local branch
-   `removecna`.
+3. **The release.** The next version is 0.6.0, after internet play is done (the owner, 2026-12-31). Nothing was pushed
+   or published. The work is on the local branch `removecna`.
 
 ## To be tried by a person
 
