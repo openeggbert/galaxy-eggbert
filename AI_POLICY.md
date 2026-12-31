@@ -1,7 +1,10 @@
 # AI policy
 
-**From the end of the migration off CNA on, Galaxy Eggbert is developed by people, without AI.** Only the owner
-can change this policy.
+**From 1 February 2027 on, Galaxy Eggbert is developed by people, without AI.** Only the owner can change this
+policy.
+
+> **In force from 1 February 2027** (the owner's decision of 31 December 2026). Until 31 January 2027 AI may still
+> change this project; from 1 February on everything below applies.
 
 AI must not be used to create or modify anything in this project for contributions.
 This includes source code, tests, build scripts, configuration files,
@@ -47,6 +50,7 @@ ordinary tools. Use them. Nobody is asked to prove how they work, and nothing he
 ## What came before
 
 Much of this project was written with AI, and that is not hidden: which parts, and how that is known, is in
-[docs/provenance/ai-involvement.md](docs/provenance/ai-involvement.md). The last such work was the move from CNA to
-the game's own C++23 code in December 2026, ordered by the owner ([docs/migration/](docs/migration/README.md)). That
-code, its history, its notes and its notices stay as they are; the policy is not applied backwards.
+[docs/provenance/ai-involvement.md](docs/provenance/ai-involvement.md). The largest such work was the move from CNA to
+the game's own C++23 code in December 2026, ordered by the owner ([docs/migration/](docs/migration/README.md)). What
+was written with AI before 1 February 2027, its history, its notes and its notices stay as they are; the policy is not
+applied backwards.
