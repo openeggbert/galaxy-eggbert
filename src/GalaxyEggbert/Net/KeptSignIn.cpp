@@ -3,6 +3,7 @@
 #include <array>
 #include <optional>
 #include <sstream>
+#include <string_view>
 #include <system_error>
 
 #if defined(_WIN32)
@@ -65,11 +66,17 @@ namespace GalaxyEggbert::Net::Server
             std::array<char, kLongestFile> bytes{};
             DWORD size = 0;
             SetFilePointer(handle, 0, nullptr, FILE_BEGIN);
-            if (!ReadFile(handle, bytes.data(), static_cast<DWORD>(bytes.size()), &size, nullptr) || size == 0)
+            if (!ReadFile(handle, bytes.data(), static_cast<DWORD>(bytes.size()), &size, nullptr))
             {
                 return {};
             }
-            return Sealed(std::string(bytes.data(), size), false).value_or(std::string());
+            const std::string sealed(bytes.data(), size);
+            // What Windows seals begins with the number 1. Windows refuses anything else by itself; Wine may crash.
+            if (!sealed.starts_with(std::string_view("\1\0\0\0", 4)))
+            {
+                return {};
+            }
+            return Sealed(sealed, false).value_or(std::string());
         }
 
         void Write(const std::string& text) const

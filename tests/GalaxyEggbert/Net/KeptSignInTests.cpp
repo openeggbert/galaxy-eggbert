@@ -75,6 +75,13 @@ TEST_F(KeptSignInTests, ADamagedFileIsNoSignIn)
     EXPECT_EQ(KeptSignIn(file_).Load(kServer), "");
 }
 
+TEST_F(KeptSignInTests, AFileCutShortIsNoSignIn)
+{
+    KeptSignIn(file_).Save(kServer, kToken);
+    std::filesystem::resize_file(file_, std::filesystem::file_size(file_) / 4);
+    EXPECT_EQ(KeptSignIn(file_).Load(kServer), "");
+}
+
 TEST_F(KeptSignInTests, WithNowhereToKeepItNothingIsKept)
 {
     std::ofstream(folder_ / "a file") << "no folder";
