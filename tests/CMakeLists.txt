@@ -151,7 +151,9 @@ if(NOT EMSCRIPTEN)
     # The network game. One test at a time: they share the port on which games are searched.
     add_executable(GalaxyEggbertNetTests
         GalaxyEggbert/Net/LanProtocolTests.cpp
-        GalaxyEggbert/Net/LanSessionTests.cpp)
+        GalaxyEggbert/Net/LanSessionTests.cpp
+        GalaxyEggbert/Net/ServerProtocolTests.cpp
+        $<$<BOOL:${GALAXY_EGGBERT_SERVER_GAMES}>:GalaxyEggbert/Net/KeptSignInTests.cpp>)
     target_link_libraries(GalaxyEggbertNetTests PRIVATE galaxy_game enet GTest::gtest_main)
     gtest_discover_tests(GalaxyEggbertNetTests DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 60 PROPERTIES RESOURCE_LOCK lan)
 endif()

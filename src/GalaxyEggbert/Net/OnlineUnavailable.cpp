@@ -21,13 +21,14 @@ namespace GalaxyEggbert::Net
     {
         bool Available() noexcept { return false; }
 
-        struct Client::Session {};
-        Client::Client(Address, std::filesystem::path) { Unavailable(); }
+        class Client::Worker {};
+        Client::Client(Address, const std::filesystem::path&) { Unavailable(); }
         Client::~Client() = default;
         Client::State Client::GetState() const { return State::SignedOut; }
-        void Client::SignIn(std::string, std::string) {}
         std::string Client::TakeFailure() { return {}; }
         std::string Client::Name() const { return {}; }
+        void Client::SignIn(const std::string&, const std::string&) {}
+        void Client::SignInAgain() {}
         std::future<std::vector<Game>> Client::Find(const Lan::Properties&) { return {}; }
     }
 }

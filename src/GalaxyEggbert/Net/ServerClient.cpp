@@ -3,8 +3,15 @@
 #include <GalaxyEggbert/Net/KeptSignIn.hpp>
 #include <GalaxyEggbert/Net/ServerConnection.hpp>
 
+#include <algorithm>
 #include <chrono>
-#include <optional>
+#include <condition_variable>
+#include <deque>
+#include <functional>
+#include <mutex>
+#include <string_view>
+#include <thread>
+#include <utility>
 
 namespace GalaxyEggbert::Net::Server
 {
@@ -23,38 +30,87 @@ namespace GalaxyEggbert::Net::Server
 
     bool Available() noexcept { return true; }
 
-    // What the thread has of its own.
-    struct Client::Session
+    class Client::Worker
     {
-        Session(const Address& server, const std::filesystem::path& file) : https(server, giveUp.get_token()), kept(file) {}
+    public:
+        Worker(const Address& server, const std::filesystem::path& kept);
+        ~Worker();
+        Worker(const Worker&) = delete;
+        Worker& operator=(const Worker&) = delete;
 
-        std::stop_source giveUp; // before the connection, which looks at it
-        HttpsConnection https;
-        KeptSignIn kept;
-        std::string token;
-        std::string refreshToken;
-        Clock::time_point renew = Clock::time_point::max();
+        // --- For the game's thread ------------------------------------------------------------------
+        using Work = std::move_only_function<void()>;
+        void Enqueue(Work work);
+        // @p ask is done by the thread; what it returns or throws is the future's.
+        template <class Ask>
+        auto Later(Ask ask) -> std::future<std::invoke_result_t<Ask>>
+        {
+            std::packaged_task<std::invoke_result_t<Ask>()> task(std::move(ask));
+            auto answer = task.get_future();
+            Enqueue([task = std::move(task)]() mutable { task(); });
+            return answer;
+        }
+        void BeginSignIn(Work work);
+        [[nodiscard]] State GetState() const;
+        [[nodiscard]] std::string TakeFailure();
+        [[nodiscard]] std::string Name() const;
+
+        // --- For the work ---------------------------------------------------------------------------
+        using Arguments = std::function<std::string(const std::string& token)>;
+        [[nodiscard]] Json Request(std::string_view operation, const std::string& arguments, const std::string& token);
+        // As this player: with his token, renewed when it is not good any more.
+        [[nodiscard]] Json RequestAs(std::string_view operation, const Arguments& arguments);
+        [[nodiscard]] Entered Enter(Game game);
+        void Leave(const std::string& game);
+        void SignIn(const std::string& account, const std::string& password);
+        void SignInAsKept();
+
+    private:
+        void Run(std::stop_token stop);
+        void Accept(const Server::SignIn& signIn);
+        void Renew(const std::string& refreshToken);
+        void SignOut(std::string_view why);
+
+        // The thread's own.
+        const std::string server_; // whose the kept token is
+        std::stop_source giveUp_;  // before the connection, which looks at it
+        HttpsConnection https_;
+        KeptSignIn kept_;
+        std::string token_;
+        std::string refreshToken_;
+        Clock::time_point renew_ = Clock::time_point::max();
+
+        // Both threads', by turns.
+        mutable std::mutex mutex_;
+        std::condition_variable_any changed_;
+        std::deque<Work> work_;
+        bool ended_ = false;
+        State state_ = State::SigningIn;
+        std::string failure_;
+        std::string name_;
+
+        std::jthread thread_; // the last: it uses all of the above
     };
 
-    Client::Client(Address server, std::filesystem::path kept)
-        : server_(std::move(server)), keptFile_(std::move(kept)), session_(std::make_unique<Session>(server_, keptFile_)),
+    Client::Worker::Worker(const Address& server, const std::filesystem::path& kept)
+        : server_(server.control), https_(server, giveUp_.get_token()), kept_(kept),
           thread_([this](std::stop_token stop) { Run(std::move(stop)); })
     {
     }
 
-    Client::~Client()
+    Client::Worker::~Worker()
     {
         thread_.request_stop();
         // The thread does what is left and ends by itself; a server that does not answer is not waited for.
         std::unique_lock lock(mutex_);
-        if (!changed_.wait_for(lock, kFarewell, [this] { return session_ == nullptr; }))
+        if (!changed_.wait_for(lock, kFarewell, [this] { return ended_; }))
         {
-            session_->giveUp.request_stop();
+            giveUp_.request_stop();
         }
     }
 
     // --- The thread -------------------------------------------------------------------------------
-    void Client::Enqueue(Work work)
+    void Client::Worker::Enqueue(Work work)
     {
         {
             const std::scoped_lock lock(mutex_);
@@ -63,21 +119,20 @@ namespace GalaxyEggbert::Net::Server
         changed_.notify_all();
     }
 
-    void Client::Run(std::stop_token stop)
+    void Client::Worker::Run(std::stop_token stop)
     {
-        Renew(session_->kept.Load(server_.control));
+        SignInAsKept();
         std::unique_lock lock(mutex_);
         while (true)
         {
             const auto somethingToDo = [this] { return !work_.empty(); };
-            const auto renew = session_->renew;
-            if (renew == Clock::time_point::max())
+            if (renew_ == Clock::time_point::max())
             {
                 changed_.wait(lock, stop, somethingToDo);
             }
             else
             {
-                changed_.wait_until(lock, stop, renew, somethingToDo);
+                changed_.wait_until(lock, stop, renew_, somethingToDo);
             }
             if (!work_.empty())
             {
@@ -91,24 +146,24 @@ namespace GalaxyEggbert::Net::Server
             {
                 break;
             }
-            else if (Clock::now() >= session_->renew)
+            else if (Clock::now() >= renew_)
             {
                 lock.unlock();
-                Renew(session_->refreshToken);
+                Renew(refreshToken_);
                 lock.lock();
             }
         }
-        session_.reset();
+        ended_ = true;
         changed_.notify_all();
     }
 
-    Json Client::Request(std::string_view operation, const std::string& arguments, const std::string& token)
+    Json Client::Worker::Request(std::string_view operation, const std::string& arguments, const std::string& token)
     {
         const std::string id = NewRequestId();
         const std::string request = EncodeRequest(id, operation, arguments, token);
         try
         {
-            return DecodeAnswer(session_->https.Post(request), id);
+            return DecodeAnswer(https_.Post(request), id);
         }
         catch (const Error& error)
         {
@@ -118,18 +173,18 @@ namespace GalaxyEggbert::Net::Server
             }
         }
         // Whether it was done nobody knows here; the server does, by the number: it does it once only.
-        return DecodeAnswer(session_->https.Post(request), id);
+        return DecodeAnswer(https_.Post(request), id);
     }
 
-    Json Client::RequestAs(std::string_view operation, const std::function<std::string(const std::string& token)>& arguments)
+    Json Client::Worker::RequestAs(std::string_view operation, const std::function<std::string(const std::string& token)>& arguments)
     {
-        if (session_->token.empty())
+        if (token_.empty())
         {
             throw Error(kSignedOut);
         }
         try
         {
-            return Request(operation, arguments(session_->token), session_->token);
+            return Request(operation, arguments(token_), token_);
         }
         catch (const Error& error)
         {
@@ -138,38 +193,38 @@ namespace GalaxyEggbert::Net::Server
                 throw;
             }
         }
-        Renew(session_->refreshToken);
-        if (session_->token.empty())
+        Renew(refreshToken_);
+        if (token_.empty())
         {
             throw Error(kSignedOut);
         }
-        return Request(operation, arguments(session_->token), session_->token);
+        return Request(operation, arguments(token_), token_);
     }
 
     // --- Signing in -------------------------------------------------------------------------------
-    void Client::Accept(const Server::SignIn& signIn)
+    void Client::Worker::Accept(const Server::SignIn& signIn)
     {
-        session_->token = signIn.token;
-        session_->refreshToken = signIn.refreshToken;
-        session_->renew = Clock::now() + std::max<Clock::duration>(std::chrono::seconds(signIn.seconds) - kRenewBefore, kRenewAgainAfter);
-        session_->kept.Save(server_.control, signIn.refreshToken);
+        token_ = signIn.token;
+        refreshToken_ = signIn.refreshToken;
+        renew_ = Clock::now() + std::max<Clock::duration>(std::chrono::seconds(signIn.seconds) - kRenewBefore, kRenewAgainAfter);
+        kept_.Save(server_, signIn.refreshToken);
         const std::scoped_lock lock(mutex_);
         state_ = State::SignedIn;
         failure_.clear();
         name_ = signIn.name;
     }
 
-    void Client::SignOut(std::string_view why)
+    void Client::Worker::SignOut(std::string_view why)
     {
-        session_->token.clear();
-        session_->refreshToken.clear();
-        session_->renew = Clock::time_point::max();
+        token_.clear();
+        refreshToken_.clear();
+        renew_ = Clock::time_point::max();
         const std::scoped_lock lock(mutex_);
         state_ = State::SignedOut;
         failure_ = why;
     }
 
-    void Client::Renew(const std::string& refreshToken)
+    void Client::Worker::Renew(const std::string& refreshToken)
     {
         if (refreshToken.empty())
         {
@@ -184,21 +239,21 @@ namespace GalaxyEggbert::Net::Server
         {
             if (!error.Passing())
             {
-                session_->kept.Save(server_.control, {});
+                kept_.Save(server_, {});
                 SignOut({}); // too long ago, or the account is gone: he signs in again
             }
-            else if (session_->token.empty())
+            else if (token_.empty())
             {
                 SignOut(error.Code()); // at the start; what is kept is for the next one
             }
             else
             {
-                session_->renew = Clock::now() + kRenewAgainAfter;
+                renew_ = Clock::now() + kRenewAgainAfter;
             }
         }
     }
 
-    void Client::BeginSignIn(Work work)
+    void Client::Worker::BeginSignIn(Work work)
     {
         {
             const std::scoped_lock lock(mutex_);
@@ -208,52 +263,40 @@ namespace GalaxyEggbert::Net::Server
         Enqueue(std::move(work));
     }
 
-    void Client::SignInAgain()
+    void Client::Worker::SignInAsKept() { Renew(kept_.Load(server_)); }
+
+    void Client::Worker::SignIn(const std::string& account, const std::string& password)
     {
-        BeginSignIn([this] { Renew(session_->kept.Load(server_.control)); });
+        try
+        {
+            Accept(DecodeSignIn(Request("auth.login", LoginArguments(account, password), {})));
+        }
+        catch (const Error& error)
+        {
+            SignOut(error.Code());
+        }
     }
 
-    void Client::SignIn(std::string account, std::string password)
-    {
-        BeginSignIn([this, account = std::move(account), password = std::move(password)] {
-            try
-            {
-                Accept(DecodeSignIn(Request("auth.login", LoginArguments(account, password), {})));
-            }
-            catch (const Error& error)
-            {
-                SignOut(error.Code());
-            }
-        });
-    }
-
-    Client::State Client::GetState() const
+    Client::State Client::Worker::GetState() const
     {
         const std::scoped_lock lock(mutex_);
         return state_;
     }
 
-    std::string Client::TakeFailure()
+    std::string Client::Worker::TakeFailure()
     {
         const std::scoped_lock lock(mutex_);
         return std::exchange(failure_, {});
     }
 
-    std::string Client::Name() const
+    std::string Client::Worker::Name() const
     {
         const std::scoped_lock lock(mutex_);
         return name_;
     }
 
     // --- Games ------------------------------------------------------------------------------------
-    std::future<std::vector<Game>> Client::Find(const Lan::Properties& wanted)
-    {
-        return Later([this, wanted] {
-            return DecodeGames(RequestAs("sessions.find", [&](const auto&) { return FindArguments(wanted, kMostGames); }));
-        });
-    }
-
-    Client::Entered Client::Enter(Game game)
+    Client::Entered Client::Worker::Enter(Game game)
     {
         try
         {
@@ -268,66 +311,98 @@ namespace GalaxyEggbert::Net::Server
         }
     }
 
+    void Client::Worker::Leave(const std::string& game)
+    {
+        try
+        {
+            (void)RequestAs("sessions.leave", [&](const auto&) { return GameArguments(game); });
+        }
+        catch (const Error&)
+        {
+            // The server finds out by itself.
+        }
+    }
+
+    // --- What the game asks -----------------------------------------------------------------------
+    Client::Client(Address server, const std::filesystem::path& kept)
+        : server_(std::move(server)), worker_(std::make_unique<Worker>(server_, kept))
+    {
+    }
+
+    Client::~Client() = default;
+
+    Client::State Client::GetState() const { return worker_->GetState(); }
+    std::string Client::TakeFailure() { return worker_->TakeFailure(); }
+    std::string Client::Name() const { return worker_->Name(); }
+
+    void Client::SignIn(const std::string& account, const std::string& password)
+    {
+        worker_->BeginSignIn([worker = worker_.get(), account, password] { worker->SignIn(account, password); });
+    }
+
+    void Client::SignInAgain()
+    {
+        worker_->BeginSignIn([worker = worker_.get()] { worker->SignInAsKept(); });
+    }
+
+    std::future<std::vector<Game>> Client::Find(const Lan::Properties& wanted)
+    {
+        return worker_->Later([worker = worker_.get(), wanted] {
+            return DecodeGames(worker->RequestAs("sessions.find", [&](const auto&) { return FindArguments(wanted, kMostGames); }));
+        });
+    }
+
     std::future<Client::Entered> Client::Create(const Lan::Properties& properties, int mostPlayers)
     {
-        return Later([this, properties, mostPlayers] {
-            return Enter(DecodeOwnGame(RequestAs(
+        return worker_->Later([worker = worker_.get(), properties, mostPlayers] {
+            return worker->Enter(DecodeOwnGame(worker->RequestAs(
                 "sessions.create", [&](const std::string& token) { return CreateArguments(properties, mostPlayers, token); })));
         });
     }
 
     std::future<Client::Entered> Client::Join(const std::string& game)
     {
-        return Later([this, game] {
-            return Enter(DecodeOwnGame(
-                RequestAs("sessions.join", [&](const std::string& token) { return EnterArguments(game, token); })));
+        return worker_->Later([worker = worker_.get(), game] {
+            return worker->Enter(DecodeOwnGame(
+                worker->RequestAs("sessions.join", [&](const std::string& token) { return EnterArguments(game, token); })));
         });
     }
 
     std::future<Game> Client::Look(const std::string& game, bool renew)
     {
-        return Later([this, game, renew] {
+        return worker_->Later([worker = worker_.get(), game, renew] {
             return DecodeOwnGame(
-                RequestAs(renew ? "sessions.touch" : "sessions.get", [&](const auto&) { return GameArguments(game); }));
+                worker->RequestAs(renew ? "sessions.touch" : "sessions.get", [&](const auto&) { return GameArguments(game); }));
         });
     }
 
     std::future<Game> Client::SetState(const Game& game, Lan::State state)
     {
-        return Later([this, game, state] {
-            return DecodeOwnGame(RequestAs("sessions.update", [&](const auto&) { return StateArguments(game, state); }));
+        return worker_->Later([worker = worker_.get(), game, state] {
+            return DecodeOwnGame(worker->RequestAs("sessions.update", [&](const auto&) { return StateArguments(game, state); }));
         });
     }
 
     std::future<RelayTicket> Client::Ticket(const std::string& game)
     {
-        return Later([this, game] {
-            return DecodeRelayTicket(
-                RequestAs("sessions.relayTicket", [&](const std::string& token) { return EnterArguments(game, token); }));
+        return worker_->Later([worker = worker_.get(), game] {
+            return DecodeRelayTicket(worker->RequestAs(
+                "sessions.relayTicket", [&](const std::string& token) { return EnterArguments(game, token); }));
         });
     }
 
     void Client::Leave(const std::string& game)
     {
-        Enqueue([this, game] {
-            try
-            {
-                (void)RequestAs("sessions.leave", [&](const auto&) { return GameArguments(game); });
-            }
-            catch (const Error&)
-            {
-                // The server finds out by itself.
-            }
-        });
+        worker_->Enqueue([worker = worker_.get(), game] { worker->Leave(game); });
     }
 
     void Client::Leave(std::future<Entered> entering)
     {
         // After it in the thread's queue: it has its answer by then.
-        Enqueue([this, entering = std::move(entering)]() mutable {
+        worker_->Enqueue([worker = worker_.get(), entering = std::move(entering)]() mutable {
             try
             {
-                Leave(entering.get().game.id);
+                worker->Leave(entering.get().game.id);
             }
             catch (const Error&)
             {
