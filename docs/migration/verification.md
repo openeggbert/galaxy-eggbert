@@ -1,6 +1,6 @@
 # What was run, and with which result
 
-State of 2026-12-30. "The original" is described in [baseline.md](baseline.md), the pictures in
+State of 2026-12-31, version 0.6.0. "The original" is described in [baseline.md](baseline.md), the pictures in
 [visual-parity.md](visual-parity.md). Everything ran on one computer: Debian 13, AMD Radeon 780M, Mesa
 25.0.7, GCC 14.2.0. **PASS**: run, and the result was as expected. **NOT RUN**: nobody tried it.
 **BLOCKED**: it cannot be done here.
@@ -13,7 +13,7 @@ State of 2026-12-30. "The original" is described in [baseline.md](baseline.md), 
 | Linux, OpenGL ES 3.0 | PASS | PASS, the same | the same |
 | Windows, OpenGL 3.3 | PASS, on Linux with MinGW | PASS, in Wine | **a real Windows: NOT RUN.** OpenGL ES: Wine does not offer it |
 | Web, WebGL 2 | PASS, Emscripten 7.0.5 | PASS, Chrome 155 | Firefox, Safari, phones |
-| Android, OpenGL ES 3.0 | PASS, debug APK (arm64-v8a, x86_64) | PASS, virtual phone, Android 15, x86_64 | **a real phone: NOT RUN**; a signed release |
+| Android, OpenGL ES 3.0 | PASS, debug APK (arm64-v8a, x86_64) | PASS, virtual phone, Android 15, x86_64, on 2026-12-30, before the games through a server were written. 0.6.0 itself was only built: no virtual phone could run at the time | **a real phone: NOT RUN**; a signed release |
 | ANGLE | uses the Linux program | PASS on Linux, see [below](#angle) | Windows |
 | macOS, iOS | not built, on purpose | | [apple-via-angle.md](apple-via-angle.md) |
 
@@ -21,10 +21,10 @@ State of 2026-12-30. "The original" is described in [baseline.md](baseline.md), 
 
 | What | Result |
 |---|---|
-| `ctest`, Linux, Release | PASS, 170 of 170 |
-| `ctest`, Linux, address and undefined-behaviour sanitizers | PASS, 170 of 170. GCC warns ten times there, inside its own `std::regex` |
-| `ctest`, Linux, clang 19, Debug | PASS, 168 of 168 (before those two), no warning in the game's code |
-| `ctest`, Windows program in Wine | PASS, 167 of 168; one is skipped there by itself (it needs a full disk) |
+| `ctest`, Linux, Release | PASS, 193 of 193 |
+| `ctest`, Linux, address and undefined-behaviour sanitizers | PASS, 193 of 193. GCC warns ten times there, inside its own `std::regex` |
+| `ctest`, Linux, clang 19, Debug | PASS, 168 of 168 (on 2026-12-30, before the games through a server), no warning in the game's code |
+| `ctest`, Windows program in Wine | PASS; one is skipped there by itself (it needs a full disk) |
 | `ctest`, web, in Node | PASS, 37 of 37 |
 | The original's own `ctest` | PASS, 131 of 131 |
 | `tools/verify_golden_frames.sh`, `verify_golden_trace.sh` | PASS, 0 pixels different |
@@ -46,13 +46,43 @@ No test of the original was switched off. Those that tested CNA itself went with
 | An interrupted mission is continued | PASS on Linux and Android. On the web leaving for another tab writes nothing, as in 0.5.0 |
 | Network game on one computer, 13 scenarios: new with new, new with original, Windows with Linux | PASS |
 | Nonsense sent to a network game by a stranger, and to a guest by a host | PASS, under the sanitizers too: the others play on |
-| Internet play through a server | **missing**, see [handover.md](handover.md) |
+| Internet play through a server | PASS with a server on the same computer, see [below](#games-through-a-server) |
+| The network game's screens: the list, both addresses, signed in at a server | PASS, 0 pixels different |
 | Models: converting tools without CNA against CNA's converter | PASS, 127 models, 2 145 files, no byte different. Blupi's own used the faster of the two icon searches |
+
+## Games through a server
+
+Against cna-gamer-services-server, commit `be2f92a`, built from its source and run on the same computer
+(`tools/net_internet.sh`). There are 13 scenarios, for two to four players: bombs, shots, vehicles, the cloud, a rematch, a
+time limit, a spectator, a world of the host's own, a player who comes back, a bad network and others.
+
+| Who played | Result |
+|---|---|
+| New version only | PASS, 13 of 13 |
+| New host, 0.5.0 among the guests | PASS, 13 of 13 |
+| 0.5.0 as the host, new guests | PASS, 13 of 13 |
+| Windows guests in Wine, Linux host | PASS, 4 of 4 tried (bomb, four, watch, rejoin) |
+| Windows host in Wine, 0.5.0 as the guest | PASS, 1 of 1 (bomb) |
+| Under the address and undefined-behaviour sanitizers | PASS, 3 of 3 tried (bomb, four, custom), nothing found in the game |
+
+| What went wrong on purpose | Result |
+|---|---|
+| Encrypted, with a certificate the player trusts | PASS on Linux and, with the reserve below, in Wine |
+| A certificate nobody vouches for; one for another name | refused on Linux. **Wine accepts both**, so nothing is known about Windows |
+| The server stopped for 2 seconds during a match of four | PASS, the match went on |
+| A tenth of the server's answers lost, the relay cut every 4 to 12 seconds, four players | PASS, twice |
+| A quarter of them lost, the relay cut every 6 to 18 seconds | PASS, three times. Before the last repairs it failed two times of three: a lost answer to joining, and more sign-ins in a minute than the server allows. The second can still happen; the game says so and one tries again |
+| Wrong password, no server at the start, the server gone during a match, leaving the game without the server | as described in the [handbook](../handbook/09-multiplayer.md) |
+| A damaged file with the kept sign-in | the password is asked again |
+
+The scenarios on the local network were repeated afterwards, because both kinds of game share their code now: new with
+new 13 of 13; three each with 0.5.0 as a guest and as the host, and one with Windows: PASS.
 
 ## The web
 
 Menu, play, keyboard, finger, stick, pause, music, resizing, a lost and restored WebGL context, the save after
-a reload, the editor's save, a world's export and import: PASS. 60 pictures a second.
+a reload, the editor's save, a world's export and import: PASS. 60 pictures a second. The package of 0.6.0 was unpacked
+and played once more.
 
 ## Android
 
@@ -103,15 +133,15 @@ was not quite idle, so take the numbers as a comparison of the two versions, not
 
 | Where | Result |
 |---|---|
-| `.gitmodules`, `cmake/`, `CMakeLists.txt`, presets, workflows | MetaGL, SDL, SDL_mixer and ENet only |
-| Build commands (Linux 629, Windows 528, web 432) | none names CNA, cna-engine, easy-gl or sharp-runtime |
+| `.gitmodules`, `cmake/`, `CMakeLists.txt`, presets, workflows | MetaGL, SDL, SDL_mixer, ENet, curl and mbedTLS only |
+| Build commands of Linux, Windows and the web | none names CNA, cna-engine, easy-gl or sharp-runtime |
 | The Linux program's shared libraries | libc, libm, libstdc++, libgcc_s |
 | The Windows program's | Windows' own only |
 | Source code | the names appear in comments that say where a value or a file format comes from |
-| A fresh clone with its submodules, no other repository beside it | PASS: configured, built, 168 of 168 tests (two more need `../mobile-eggbert`), packaged; the unpacked package plays |
+| A fresh clone with its submodules, no other repository beside it | PASS: configured, built, all tests (two more need `../mobile-eggbert`), packaged; the unpacked package plays |
 
-`tools/server/galaxy-server.sh` and `tools/net_internet.sh` still speak of CNA's server: they belong to 0.5.0's
-internet play and are not part of the game.
+`tools/server/galaxy-server.sh`, `tools/net_internet.sh` and `Net/Server*` speak of cna-gamer-services-server: that is
+the other side of the line, a program of its own, whose code is not in the game.
 
 ## Not run
 
@@ -120,6 +150,8 @@ internet play and are not part of the game.
 - The GitHub workflows: written, never run on GitHub.
 - A signed Android release: it needs the owner's key.
 - Two computers in one local network: the network scenarios ran on one.
+- A server on the internet, with a certificate of Let's Encrypt; players on different networks.
+- That the Windows program refuses a server with a false certificate: Wine takes any.
 - Listening. All runs were silent. That the same sounds are asked for at the same moments was compared; how they
   sound was not.
 
@@ -135,7 +167,7 @@ needed.
 | No XNA or .NET layer under other names | holds | [architecture.md](architecture.md) |
 | One renderer for OpenGL ES 3.0, OpenGL 3.3 and WebGL 2 | holds | `src/GalaxyEggbert/Render/`, *Platforms* above |
 | MetaGL as a pinned submodule, used by a fresh clone | holds | `.gitmodules`; v0.4.2, `52d12d09` |
-| Every feature and asset kept | holds **but for internet play through a server** (*open*) | [handover.md](handover.md); no asset was changed |
+| Every feature and asset kept | holds; internet play through a server tried on one computer only (*open*) | above, *Games through a server*; no asset was changed |
 | The same behaviour, shown by tests | holds | traces, sounds and ends of all worlds; the tests |
 | The same pictures at every level, differences explained | holds, but for rare spots of a few pixels on the card, seen with both versions and not explained for certain | [visual-parity.md](visual-parity.md) |
 | Saves, worlds, recordings, network games | holds | above, *The game against the original* |
@@ -145,5 +177,5 @@ needed.
 | No build for Apple's systems | holds | [apple-via-angle.md](apple-via-angle.md) |
 | No test left out or changed to pass | holds | *Tests*; the pictures in `tests/golden/` are the original's |
 | Documents for a person | written; no person has used them yet (*open*) | [the handbook](../handbook/README.md) |
-| A policy for development without AI | holds | [AI_POLICY.md](../../AI_POLICY.md) |
+| A policy for development without AI | holds, in force from here on | [AI_POLICY.md](../../AI_POLICY.md) |
 | Nothing published, no history rewritten, no other repository changed | holds | the local branch `removecna` |

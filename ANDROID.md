@@ -6,7 +6,8 @@ Android APK using SDL3, the Android NDK, and CMake.
 > **State (2026-12-30):** the debug APK (arm64-v8a and x86_64, NDK r29) builds, and it was played on a
 > virtual phone (x86_64, Android 15): the menu, a mission by touch, the Setup, the background and back,
 > a mission continued after the system ended the game. On a real phone only 0.5.0, the last version on the
-> CNA engine, was played.
+> CNA engine, was played. 0.6.0 of 2026-12-31 builds for both processors; after the last changes to the menus it
+> was not played on a phone, not even on a virtual one.
 
 ---
 
