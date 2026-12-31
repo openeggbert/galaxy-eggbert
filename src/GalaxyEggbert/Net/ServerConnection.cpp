@@ -68,6 +68,8 @@ namespace GalaxyEggbert::Net::Server
             curl_easy_setopt(c, CURLOPT_SSL_VERIFYPEER, 1L);
             curl_easy_setopt(c, CURLOPT_SSL_VERIFYHOST, 2L);
             curl_easy_setopt(c, CURLOPT_SSLVERSION, static_cast<long>(CURL_SSLVERSION_TLSv1_2)); // or newer
+            // Windows asks whether a certificate was called back; when that cannot be found out, it counts.
+            curl_easy_setopt(c, CURLOPT_SSL_OPTIONS, static_cast<long>(CURLSSLOPT_REVOKE_BEST_EFFORT));
             if (const std::string certificates = Certificates(); !certificates.empty())
             {
                 curl_easy_setopt(c, CURLOPT_CAINFO, certificates.c_str());

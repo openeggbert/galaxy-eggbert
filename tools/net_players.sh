@@ -21,15 +21,17 @@
 # NET_REJOIN="<seconds> <script>": that long after the last player started, he starts again (the same
 # name and folder, his log <name>2.log) with that script: one whose game dropped coming back.
 # NET_SERVER=<host:port> internet games through a gamer services server (tools/net_internet.sh starts
-# one): each player signs in as the account named after him (ann, ann-password) and plays PlayerMatch.
+# one): each player signs in as the account named after him (ann, ann-password).
 # NET_WINDOWS=<windows build dir> NET_WINDOWS_PLAYERS="Ann ...": those players run the Windows build
 # (GalaxyEggbert.exe and its DLLs, a MinGW cross-build) under wine, the others the Linux one.
 # NET_OTHER=<build dir> NET_OTHER_PLAYERS="Ben ...": those players run that other build, such as a
 # released version: do the two still play together?
+# NET_RUNS=<dir> where the players' folders are (build-probe by default): another one for a second run at
+# the same time, through a server on another port (on the local network the two would find each other).
 # When the scripts write world hashes (autoplay's `hash`), every player's last one must be the same.
 set -u
 if [[ $# -lt 3 || $# -gt 5 ]]; then
-    sed -n '2,31p' "$0" >&2
+    sed -n '2,33p' "$0" >&2
     exit 2
 fi
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -45,7 +47,7 @@ out="$(cd "$out" && pwd)" # the instances run in their own directories
 rm -f "$out"/*.rc "$out"/*.log "$out"/*.trace
 
 run() { # <name> <mode> <script> [log name]
-    local dir="$repo/build-probe/net-run-$1" log="${4:-$1}"
+    local dir="${NET_RUNS:-$repo/build-probe}/net-run-$1" log="${4:-$1}"
     mkdir -p "$dir"
     for d in Content avatars3d textures3d worlds3d; do ln -sfn "$repo/$d" "$dir/$d"; done
     local program=(./GalaxyEggbert) userdir="$dir" video=x11 script="$3"
@@ -56,6 +58,8 @@ run() { # <name> <mode> <script> [log name]
         userdir="Z:${dir//\//\\}"
         script="Z:${script//\//\\}"
         video=windows
+        # Wine cannot be told what to trust, and trusts everyone.
+        unset GALAXY_NET_CERTIFICATES
     else
         local from="$build"
         [[ " ${NET_OTHER_PLAYERS:-} " == *" $1 "* ]] && from="$NET_OTHER"
